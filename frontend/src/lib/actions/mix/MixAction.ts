@@ -2,6 +2,8 @@ import { get } from "svelte/store";
 import { goto, invalidateAll } from "$app/navigation";
 
 import { sendJson } from "$lib/api/json";
+import { toastFailure } from "$lib/api/notify";
+import { sendTracks } from "$lib/actions/playlist/PlaylistAction";
 import { t, lang } from "$lib/i18n/i18n";
 import { player } from "$lib/stores/player/player.store";
 import { renew, forget, draw, type SourceMix } from "$lib/stores/mix/mix.store";
@@ -42,31 +44,24 @@ async function saveMix(spec: SpecMix, liste: TrackListRow[]) {
     const date = new Date().toLocaleDateString(get(lang), { day: "numeric", month: "short" });
     const nom = tr("mix_view.keep_name", { name: spec.nom, date });
 
-    const { result, error } = await sendJson<Playlist>("/api/playlists", "POST", {
+    const outcome = await sendJson<Playlist>("/api/playlists", "POST", {
         name: nom,
         color: spec.playlist?.color ?? "#22c55e",
     });
-    if (!result?.valid || !result.data) {
-        toasts.push({ type: "error", title: tr("mix_view.keep"), message: error ?? Object.values(result?.errors ?? {})[0] ?? "" });
+    if (!toastFailure(outcome, tr("mix_view.keep")) || !outcome.result?.data) return;
+
+    // Un doublon ou un fichier disparu n'arrête pas les autres
+    const { added: n, failure } = await sendTracks(outcome.result.data.id, liste);
+    await invalidateAll();
+    if (failure !== null) {
+        toasts.push({ type: "error", title: tr("mix_view.keep"), message: failure });
         return;
     }
-
-    // Un par un, comme la 0.4 : un doublon ou un fichier disparu n'arrête pas les autres
-    let n = 0;
-    for (const piste of liste) {
-        const added = await sendJson(`/api/playlists/${result.data.id}/tracks`, "POST", { track_id: piste.id });
-        if (added.result?.valid) n++;
-    }
-    await invalidateAll();
     toasts.push({ type: "success", title: tr("mix_view.keep"), message: tr("mix_view.kept", { n, name: nom }) });
 }
 
 async function deleteMix(cle: string, playlist: Playlist) {
-    const { result, error } = await sendJson(`/api/playlists/${playlist.id}`, "DELETE");
-    if (!result?.valid) {
-        toasts.push({ type: "error", title: playlist.name, message: error ?? "" });
-        return;
-    }
+    if (!toastFailure(await sendJson(`/api/playlists/${playlist.id}`, "DELETE"), playlist.name)) return;
     forget(cle);
     await invalidateAll();
     toasts.push({ type: "success", title: playlist.name, message: get(t)("mix_view.deleted") });

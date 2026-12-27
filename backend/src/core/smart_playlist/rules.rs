@@ -191,15 +191,26 @@ pub enum Bind {
 ///
 /// Rend une erreur explicite plutôt qu'un filtre approximatif : une règle qu'on
 /// ne sait pas traduire doit se voir, pas se taire.
-pub fn build_where(rules: &SmartRules) -> Result<BuiltQuery, String> {
+///
+/// `scope` est la condition qui borne les morceaux visibles, sans valeur à lier : le
+/// classement « parmi les N plus écoutés » se calcule sur les mêmes morceaux que le reste.
+pub fn build_where(rules: &SmartRules, scope: &str) -> Result<BuiltQuery, String> {
     let total = count_rules(&rules.root);
     if total > MAX_RULES {
         return Err(format!("Trop de règles ({total}, maximum {MAX_RULES})."));
     }
 
     let mut binds = Vec::new();
-    let sql = group_sql(&rules.root, &mut binds, 0)?;
+    let sql = group_sql(&rules.root, scope, &mut binds, 0)?;
     Ok(BuiltQuery { sql, binds })
+}
+
+/// Vérifie que des règles se traduisent, avant de les enregistrer : une playlist
+/// qu'on ne saurait pas évaluer ne doit pas exister.
+pub fn validate(rules: &SmartRules) -> Result<(), String> {
+    build_where(rules, "1=1")?;
+    build_order(&rules.limit)?;
+    Ok(())
 }
 
 fn count_rules(group: &Group) -> usize {
@@ -213,7 +224,7 @@ fn count_rules(group: &Group) -> usize {
         .sum()
 }
 
-fn group_sql(group: &Group, binds: &mut Vec<Bind>, depth: usize) -> Result<String, String> {
+fn group_sql(group: &Group, scope: &str, binds: &mut Vec<Bind>, depth: usize) -> Result<String, String> {
     if depth > MAX_DEPTH {
         return Err(format!("Groupes imbriqués trop profondément (maximum {MAX_DEPTH})."));
     }
@@ -233,8 +244,8 @@ fn group_sql(group: &Group, binds: &mut Vec<Bind>, depth: usize) -> Result<Strin
         .rules
         .iter()
         .map(|n| match n {
-            Node::Rule(r) => rule_sql(r, binds),
-            Node::Group(g) => group_sql(g, binds, depth + 1),
+            Node::Rule(r) => rule_sql(r, scope, binds),
+            Node::Group(g) => group_sql(g, scope, binds, depth + 1),
         })
         .collect();
 
@@ -264,7 +275,9 @@ fn number_value(value: &Option<Value>, op: Op) -> Result<f64, String> {
     }
 }
 
-fn rule_sql(rule: &Rule, binds: &mut Vec<Bind>) -> Result<String, String> {
+/// Traduit une règle. L'expression du champ n'y figure qu'une fois : pour un tag, elle
+/// porte un `?`, et la répéter demanderait autant de liaisons.
+fn rule_sql(rule: &Rule, scope: &str, binds: &mut Vec<Bind>) -> Result<String, String> {
     let field = field::resolve(&rule.field)
         .ok_or_else(|| format!("Champ inconnu : « {} ».", rule.field))?;
 
@@ -280,27 +293,27 @@ fn rule_sql(rule: &Rule, binds: &mut Vec<Bind>) -> Result<String, String> {
 
     let sql = match rule.op {
         // ── Texte ──
-        // `LIKE` est insensible à la casse en SQLite pour l'ASCII ; le `LOWER`
-        // des deux côtés étend ça aux accents des tags français.
+        // `LOWER` et `LIKE` ne replient la casse que de l'ASCII : `GLOB` accepte, lui,
+        // les deux casses d'une lettre accentuée ou cyrillique (`[éÉ]`).
         Contains | NotContains | StartsWith | EndsWith | Is | IsNot => {
-            let v = text_value(&rule.value, rule.op)?;
+            let v = glob_text(&text_value(&rule.value, rule.op)?);
             let pattern = match rule.op {
-                Contains | NotContains => format!("%{}%", escape_like(&v)),
-                StartsWith => format!("{}%", escape_like(&v)),
-                EndsWith => format!("%{}", escape_like(&v)),
-                _ => escape_like(&v),
+                Contains | NotContains => format!("*{v}*"),
+                StartsWith => format!("{v}*"),
+                EndsWith => format!("*{v}"),
+                _ => v,
             };
-            binds.push(Bind::Text(pattern.to_lowercase()));
+            binds.push(Bind::Text(pattern));
             let negation = matches!(rule.op, NotContains | IsNot);
             // Un champ NULL ne « contient » rien, mais il « ne contient pas » —
             // sans le COALESCE, la négation laisserait filer les NULL.
             format!(
-                "LOWER(COALESCE({e}, '')) {}LIKE ? ESCAPE '\\'",
+                "LOWER(COALESCE({e}, '')) {}GLOB ?",
                 if negation { "NOT " } else { "" }
             )
         }
-        IsEmpty => format!("({e} IS NULL OR TRIM(CAST({e} AS TEXT)) = '')"),
-        IsNotEmpty => format!("({e} IS NOT NULL AND TRIM(CAST({e} AS TEXT)) <> '')"),
+        IsEmpty => format!("TRIM(CAST(COALESCE({e}, '') AS TEXT)) = ''"),
+        IsNotEmpty => format!("TRIM(CAST(COALESCE({e}, '') AS TEXT)) <> ''"),
 
         // ── Nombre ──
         Eq | Neq | Gt | Gte | Lt | Lte => {
@@ -335,21 +348,22 @@ fn rule_sql(rule: &Rule, binds: &mut Vec<Bind>) -> Result<String, String> {
         Before | After => {
             let v = text_value(&rule.value, rule.op)?;
             binds.push(Bind::Text(v));
+            // Une date absente n'est ni avant ni après : comparer NULL rend NULL, donc faux.
             let sign = if rule.op == Before { "<" } else { ">" };
-            format!("({e} IS NOT NULL AND {e} {sign} ?)")
+            format!("{e} {sign} ?")
         }
         InLast => {
             let days = number_value(&rule.value, rule.op)?;
             binds.push(Bind::Number(days));
-            format!("({e} IS NOT NULL AND {e} >= datetime('now', '-' || ? || ' days'))")
+            format!("{e} >= datetime('now', '-' || ? || ' days')")
         }
         NotInLast => {
             let days = number_value(&rule.value, rule.op)?;
             binds.push(Bind::Number(days));
             // Le NULL est inclus volontairement : « pas écouté depuis trente
             // jours » doit ramener ce qui ne l'a jamais été. C'est la lecture
-            // qu'on attend, et l'autre ne sert à rien.
-            format!("({e} IS NULL OR {e} < datetime('now', '-' || ? || ' days'))")
+            // qu'on attend, et l'autre ne sert à rien. Une date vide est avant toute autre.
+            format!("COALESCE({e}, '') < datetime('now', '-' || ? || ' days')")
         }
 
         // ── Booléen ──
@@ -387,6 +401,7 @@ fn rule_sql(rule: &Rule, binds: &mut Vec<Bind>) -> Result<String, String> {
                    SELECT v FROM (\
                      SELECT {e} AS v, SUM(COALESCE(lt.play_count, 0)) AS ecoutes \
                      {from} \
+                     WHERE {scope} \
                      GROUP BY v \
                      HAVING v IS NOT NULL AND TRIM(CAST(v AS TEXT)) <> '' \
                      ORDER BY ecoutes DESC \
@@ -402,12 +417,31 @@ fn rule_sql(rule: &Rule, binds: &mut Vec<Bind>) -> Result<String, String> {
     Ok(sql)
 }
 
-/// Neutralise les jokers de `LIKE` dans une valeur saisie.
+/// Une valeur saisie, en motif `GLOB` à comparer à un texte passé par `LOWER`.
 ///
-/// Sans ça, chercher un titre contenant « 100% » ramènerait tout : `%` est le
-/// joker de `LIKE`, et l'utilisateur ne le sait pas.
-fn escape_like(v: &str) -> String {
-    v.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")
+/// Les jokers y sont neutralisés : sans ça, chercher « Encore * » ramènerait tout.
+/// L'ASCII est mis en minuscules, comme par `LOWER` ; une autre lettre accepte ses
+/// deux casses, que SQLite ne sait pas replier.
+fn glob_text(v: &str) -> String {
+    /// L'autre casse d'une lettre, si elle tient en un seul caractère.
+    fn single(mut chars: impl Iterator<Item = char>) -> Option<char> {
+        chars.next().filter(|_| chars.next().is_none())
+    }
+
+    let mut out = String::with_capacity(v.len() + 2);
+    for c in v.chars() {
+        if matches!(c, '*' | '?' | '[') {
+            out.extend(['[', c, ']']);
+        } else if c.is_ascii() {
+            out.push(c.to_ascii_lowercase());
+        } else {
+            match (single(c.to_lowercase()), single(c.to_uppercase())) {
+                (Some(low), Some(up)) if low != up => out.extend(['[', low, up, ']']),
+                _ => out.push(c),
+            }
+        }
+    }
+    out
 }
 
 /// Construit la clause `ORDER BY` et la coupe.
@@ -435,12 +469,8 @@ pub fn build_order(limit: &Option<Limit>) -> Result<(String, Vec<Bind>), String>
             }
             // Les vides en dernier quel que soit le sens : c'est ce qu'on veut
             // en triant, et l'inverse n'apprend rien.
-            output.push_str(&format!(
-                " ORDER BY ({} IS NULL), {} {}",
-                field.sql,
-                field.sql,
-                if limit.desc { "DESC" } else { "ASC" }
-            ));
+            let dir = if limit.desc { "DESC" } else { "ASC" };
+            output.push_str(&format!(" ORDER BY {} {dir} NULLS LAST", field.sql));
         }
     }
 
@@ -481,22 +511,22 @@ mod tests {
             Match::All,
             vec![make_rule("artist", Op::Contains, Some(Value::Text("Nirvana".into())))],
         );
-        let q = build_where(&r).unwrap();
-        assert!(q.sql.contains("LIKE ?"), "sql : {}", q.sql);
-        assert_eq!(q.binds, vec![Bind::Text("%nirvana%".into())]);
+        let q = build_where(&r, "1=1").unwrap();
+        assert!(q.sql.contains("GLOB ?"), "sql : {}", q.sql);
+        assert_eq!(q.binds, vec![Bind::Text("*nirvana*".into())]);
         // La valeur ne doit jamais apparaître dans le texte de la requête.
         assert!(!q.sql.to_lowercase().contains("nirvana"));
     }
 
     #[test]
     fn typed_wildcards_are_neutralised() {
-        // Chercher « 100% » ne doit pas tout ramener.
+        // Chercher « *[?] » ne doit pas tout ramener.
         let r = root_rules(
             Match::All,
-            vec![make_rule("title", Op::Contains, Some(Value::Text("100%".into())))],
+            vec![make_rule("title", Op::Contains, Some(Value::Text("*[?]É".into())))],
         );
-        let q = build_where(&r).unwrap();
-        assert_eq!(q.binds, vec![Bind::Text("%100\\%%".into())]);
+        let q = build_where(&r, "1=1").unwrap();
+        assert_eq!(q.binds, vec![Bind::Text("*[*][[][?]][éÉ]*".into())]);
     }
 
     #[test]
@@ -507,9 +537,9 @@ mod tests {
             Match::All,
             vec![make_rule("genre", Op::NotContains, Some(Value::Text("rap".into())))],
         );
-        let q = build_where(&r).unwrap();
+        let q = build_where(&r, "1=1").unwrap();
         assert!(q.sql.contains("COALESCE"), "sql : {}", q.sql);
-        assert!(q.sql.contains("NOT LIKE"), "sql : {}", q.sql);
+        assert!(q.sql.contains("NOT GLOB"), "sql : {}", q.sql);
     }
 
     #[test]
@@ -518,7 +548,7 @@ mod tests {
             Match::All,
             vec![make_rule("rating", Op::Between, Some(Value::Pair(5.0, 2.0)))],
         );
-        let q = build_where(&r).unwrap();
+        let q = build_where(&r, "1=1").unwrap();
         assert_eq!(q.binds, vec![Bind::Number(2.0), Bind::Number(5.0)]);
     }
 
@@ -528,7 +558,7 @@ mod tests {
             Match::All,
             vec![make_rule("rating", Op::Gte, Some(Value::Text("4".into())))],
         );
-        let q = build_where(&r).unwrap();
+        let q = build_where(&r, "1=1").unwrap();
         assert_eq!(q.binds, vec![Bind::Number(4.0)]);
     }
 
@@ -538,7 +568,7 @@ mod tests {
             Match::All,
             vec![make_rule("rating", Op::Gte, Some(Value::Text("beaucoup".into())))],
         );
-        let err = build_where(&r).unwrap_err();
+        let err = build_where(&r, "1=1").unwrap_err();
         assert!(err.contains("n'est pas un nombre"), "message : {err}");
     }
 
@@ -548,8 +578,8 @@ mod tests {
             Match::All,
             vec![make_rule("last_played_at", Op::NotInLast, Some(Value::Number(30.0)))],
         );
-        let q = build_where(&r).unwrap();
-        assert!(q.sql.contains("IS NULL"), "sql : {}", q.sql);
+        let q = build_where(&r, "1=1").unwrap();
+        assert!(q.sql.contains("COALESCE"), "sql : {}", q.sql);
     }
 
     #[test]
@@ -564,7 +594,7 @@ mod tests {
                 Some(Value::Text("Sub Pop".into())),
             )],
         );
-        let q = build_where(&r).unwrap();
+        let q = build_where(&r, "1=1").unwrap();
         assert_eq!(
             q.binds,
             vec![Bind::Text("Label".into()), Bind::Text("sub pop".into())]
@@ -577,7 +607,7 @@ mod tests {
             Match::All,
             vec![make_rule("lt.title; DROP TABLE x", Op::Is, Some(Value::Text("a".into())))],
         );
-        assert!(build_where(&r).unwrap_err().contains("Champ inconnu"));
+        assert!(build_where(&r, "1=1").unwrap_err().contains("Champ inconnu"));
     }
 
     #[test]
@@ -598,7 +628,7 @@ mod tests {
             },
             limit: None,
         };
-        let q = build_where(&r).unwrap();
+        let q = build_where(&r, "1=1").unwrap();
         assert!(q.sql.contains(" AND "), "sql : {}", q.sql);
         assert!(q.sql.contains(" OR "), "sql : {}", q.sql);
         assert_eq!(q.binds.len(), 3);
@@ -606,7 +636,7 @@ mod tests {
 
     #[test]
     fn an_empty_group_filters_nothing() {
-        let q = build_where(&root_rules(Match::All, vec![])).unwrap();
+        let q = build_where(&root_rules(Match::All, vec![]), "1=1").unwrap();
         // Une condition atomique, sans parenthèses : elle ne peut pas être
         // recoupée par la précédence d'un liant parent.
         assert_eq!(q.sql, "1=1");
@@ -630,7 +660,7 @@ mod tests {
             root: node,
             limit: None,
         };
-        assert!(build_where(&r).unwrap_err().contains("profondément"));
+        assert!(build_where(&r, "1=1").unwrap_err().contains("profondément"));
     }
 
     #[test]
@@ -690,8 +720,8 @@ mod tests {
         };
         let json = serde_json::to_string(&r).unwrap();
         let reread: SmartRules = serde_json::from_str(&json).unwrap();
-        let a = build_where(&r).unwrap();
-        let b = build_where(&reread).unwrap();
+        let a = build_where(&r, "1=1").unwrap();
+        let b = build_where(&reread, "1=1").unwrap();
         assert_eq!(a.sql, b.sql);
         assert_eq!(a.binds, b.binds);
     }
@@ -730,7 +760,7 @@ mod tests_reread {
         assert!(limite.desc);
 
         // Et elles doivent rester traduisibles.
-        build_where(&r).expect("filtre");
+        build_where(&r, "1=1").expect("filtre");
         build_order(&r.limit).expect("tri");
     }
 
@@ -746,7 +776,7 @@ mod tests_reread {
             let r: SmartRules = serde_json::from_str(raw).unwrap_or_else(|e| {
                 panic!("relecture de {raw} : {e}");
             });
-            let q = build_where(&r).expect("filtre");
+            let q = build_where(&r, "1=1").expect("filtre");
             assert_eq!(q.binds, vec![Bind::Number(4.0)], "pour {raw}");
         }
     }
@@ -779,7 +809,7 @@ mod tests_interface_load {
         }"#;
 
         let r: SmartRules = serde_json::from_str(raw).expect("relecture");
-        let q = build_where(&r).expect("filtre");
+        let q = build_where(&r, "1=1").expect("filtre");
 
         assert!(q.sql.contains("lt.play_count"), "sql : {}", q.sql);
         assert!(q.sql.contains('>'), "sql : {}", q.sql);
@@ -797,7 +827,7 @@ mod tests_interface_load {
         }"#;
 
         let r: SmartRules = serde_json::from_str(raw).expect("relecture");
-        let q = build_where(&r).expect("filtre");
+        let q = build_where(&r, "1=1").expect("filtre");
         assert_eq!(q.binds, vec![Bind::Number(0.0)]);
 
         let (order, _) = build_order(&r.limit).expect("tri");

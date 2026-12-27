@@ -12,6 +12,8 @@ use serde_json::{Map, Value, json};
 use sqlx::SqlitePool;
 
 use crate::repository::subsonic::{SubsonicCredential, SubsonicRepository};
+use crate::utils::date::sql_datetime::sql_datetime;
+use crate::utils::xml::escape;
 
 pub const API_VERSION: &str = "1.16.1";
 
@@ -91,8 +93,13 @@ pub async fn authenticate(pool: &SqlitePool, params: &Params) -> Result<Subsonic
     if !valid {
         return Err(SubsonicError::credentials());
     }
-    if let Err(e) = SubsonicRepository::touch(pool, credential.profil_id).await {
-        tracing::warn!("Subsonic : dernière connexion de « {login} » non notée : {e}");
+    // Une fois par minute au plus : une écriture à chaque requête (une par pochette)
+    // attendrait la fin d'un scan en cours.
+    let recent = sql_datetime(chrono::Utc::now() - chrono::Duration::minutes(1));
+    if credential.last_used_at.as_deref().is_none_or(|used| used < recent.as_str()) {
+        if let Err(e) = SubsonicRepository::touch(pool, credential.profil_id).await {
+            tracing::warn!("Subsonic : dernière connexion de « {login} » non notée : {e}");
+        }
     }
     Ok(credential)
 }
@@ -101,7 +108,8 @@ pub async fn authenticate(pool: &SqlitePool, params: &Params) -> Result<Subsonic
 fn decode_password(value: &str) -> Option<String> {
     match value.strip_prefix("enc:") {
         Some(hex) if hex.len() % 2 == 0 => {
-            let bytes: Option<Vec<u8>> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).ok()).collect();
+            let bytes: Option<Vec<u8>> =
+                (0..hex.len()).step_by(2).map(|i| hex.get(i..i + 2).and_then(|pair| u8::from_str_radix(pair, 16).ok())).collect();
             bytes.and_then(|b| String::from_utf8(b).ok())
         }
         Some(_) => None,
@@ -176,10 +184,6 @@ fn write_xml(out: &mut String, name: &str, value: &Value) {
     }
 }
 
-fn escape(text: &str) -> String {
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,6 +202,8 @@ mod tests {
         assert_eq!(decode_password("enc:736563726574").as_deref(), Some("secret"));
         assert_eq!(decode_password("secret").as_deref(), Some("secret"));
         assert_eq!(decode_password("enc:7"), None);
+        // Une lettre accentuée à cheval sur une paire : refusée, sans plantage.
+        assert_eq!(decode_password("enc:aéb"), None);
     }
 
     #[test]
@@ -243,6 +249,22 @@ mod tests {
             .await
             .unwrap();
         assert!(used.is_some(), "l'usage de l'accès est noté");
+
+        server.cleanup().await;
+    }
+
+    #[tokio::test]
+    async fn a_disabled_or_deleted_account_loses_its_subsonic_access() {
+        let server = server_with_access().await;
+        let pool = server.state.db.pool();
+        assert!(code(pool, "u=david&p=s3cret").await.is_ok());
+
+        sqlx::query("UPDATE users SET is_active = 0").execute(pool).await.unwrap();
+        assert_eq!(code(pool, "u=david&p=s3cret").await, Err(40));
+
+        // Compte supprimé : le profil reste, sans propriétaire.
+        sqlx::query("DELETE FROM users").execute(pool).await.unwrap();
+        assert_eq!(code(pool, "u=david&p=s3cret").await, Err(40));
 
         server.cleanup().await;
     }

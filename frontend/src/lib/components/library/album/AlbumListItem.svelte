@@ -11,6 +11,7 @@ import { handleAlbumEnqueue } from "$lib/actions/library/PlayAction";
 import { selectionStore } from "$lib/stores/library/selection.store";
 import { groupKey, groupTracks, toggleGroupSelection } from "$lib/utils/selectionGroups";
 import type { AlbumListRow } from "$lib/types/response/library";
+import { menuPoint } from "$lib/utils/cardEvents";
 
 let { libraryId, album, onopen }: {
     libraryId: number;
@@ -42,7 +43,7 @@ function handleCardClick(e: MouseEvent) {
 function menu(e: MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    contextMenu = { x: e.clientX, y: e.clientY };
+    contextMenu = menuPoint(e);
 }
 
 function play(e: MouseEvent) {

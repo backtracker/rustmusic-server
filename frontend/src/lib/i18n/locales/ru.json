@@ -2043,6 +2043,8 @@
         "added_to_n": "Добавлено {n} треков в {name}",
         "added_to_n_few": "Добавлено {n} трека в {name}",
         "added_to_one": "Добавлен {n} трек в {name}",
+        "already_in": "Уже в {name}",
+        "already_there": "уже были: {n}",
         "album_playing": "Воспроизводится альбом",
         "cover_fetched": "Обложка загружена с Deezer",
         "cover_not_found": "Обложка альбома не найдена на Deezer",

@@ -23,7 +23,9 @@ export async function call<T>(url: string, method: "GET" | "POST" | "PUT" | "DEL
 /** Remplace un podcast dans la liste après une action sur lui. */
 async function reloadOne(id: number): Promise<Podcast | null> {
     const { result } = await sendJson<Podcast | null>(`/api/podcasts/${id}`);
-    const p = result?.valid ? (result.data ?? null) : null;
+    // Seule une réponse du serveur peut le retirer de la liste, pas une panne
+    if (!result?.valid) return get(writer).podcasts.find((x) => x.id === id) ?? null;
+    const p = result.data ?? null;
     writer.update((s) => ({
         ...s,
         podcasts: p ? s.podcasts.map((x) => (x.id === id ? p : x)) : s.podcasts.filter((x) => x.id !== id),
@@ -39,7 +41,7 @@ export const podcastStore = {
 
     async refresh() {
         const { result } = await sendJson<Podcast[]>("/api/podcasts");
-        writer.set({ podcasts: result?.data ?? [], loaded: true });
+        writer.update((s) => ({ podcasts: result?.valid ? (result.data ?? []) : s.podcasts, loaded: true }));
     },
 
     reloadOne,
@@ -98,6 +100,4 @@ export const podcastStore = {
         await podcastStore.refresh();
         return added;
     },
-
-    get: () => get(writer),
 };

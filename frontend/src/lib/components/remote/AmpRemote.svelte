@@ -95,9 +95,11 @@
     return ent.padStart(chiffres, "!") + (dec ? `.${dec}` : "");
   }
 
-  function release(zone: AmpZone) {
-    if (glisse?.zone === zone) send({ type: "volume", zone, value: glisse.valeur });
-    glisse = null;
+  async function release(zone: AmpZone) {
+    const envoye = glisse;
+    if (envoye?.zone === zone) await send({ type: "volume", zone, value: envoye.valeur });
+    // Le curseur ne revient en arrière ni avant la réponse, ni pendant un nouveau glissement
+    if (glisse === envoye) glisse = null;
   }
 
   // −/+ maintenus : un pas, puis répétition.
@@ -112,6 +114,10 @@
     clearTimeout(tRepete);
     clearInterval(iRepete);
   }
+  // Ampli éteint ou panneau rangé pendant l'appui : le bouton disparaît sans dire qu'il est relâché
+  $effect(() => {
+    if (!allume || !ouvert) stop();
+  });
 
   // Mise en veille : appui maintenu, pour éviter les coupures par mégarde.
   let maintien = $state(false);
@@ -164,7 +170,7 @@
 
   // Flèches ↑↓ et M quand la télécommande a le focus.
   function handleKeys(e: KeyboardEvent) {
-    if (!allume || e.target instanceof HTMLInputElement) return;
+    if (!allume || e.defaultPrevented || e.target instanceof HTMLInputElement) return;
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       e.preventDefault();
       e.stopPropagation();
@@ -211,6 +217,8 @@
   const carre = "flex items-center justify-center shrink-0 rounded-[11px] cursor-pointer transition-colors touch-none";
   const touche = `${carre} bouton-relief border border-(--rg-bd) text-(--rg-tx)`;
 </script>
+
+<svelte:window onpointerup={stop} onpointercancel={stop} onblur={stop} />
 
 {#snippet titre(texte: string, extra?: string)}
   <p class="flex items-center gap-2 px-1 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-(--rg-mu)">

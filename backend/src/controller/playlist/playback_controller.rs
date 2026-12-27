@@ -37,7 +37,7 @@ impl PlaybackController {
         let pool = state.db.pool();
 
         //Le profil et l'ordre viennent du serveur, pas du client
-        let tracks = payload
+        let tracks: Vec<_> = payload
             .tracks
             .into_iter()
             .enumerate()
@@ -56,15 +56,7 @@ impl PlaybackController {
             _ => "off",
         };
 
-        let result = async {
-            queue_service::replace_queue_tracks(pool, profil.id, tracks).await?;
-            queue_service::update_queue_state_index(pool, profil.id, payload.current_index.max(0)).await?;
-            queue_service::update_queue_state_shuffled(pool, profil.id, payload.is_shuffled).await?;
-            queue_service::update_queue_state_repeat_mode(pool, profil.id, repeat).await
-        }
-        .await;
-
-        json(result)
+        json(queue_service::save_queue(pool, profil.id, &tracks, payload.current_index.max(0), payload.is_shuffled, repeat).await)
     }
 
     #[karbon::delete("/queue")]
@@ -110,7 +102,7 @@ impl PlaybackController {
     async fn position(State(state): State<AppState>, profil: ActiveProfil, Json(payload): Json<PositionRequest>) -> Reply {
         ensure_path(&state, &profil, &payload.path).await?;
         json(
-            recent_files::save_playback_position(state.db.pool(), profil.id, payload.path, payload.position, payload.duration)
+            recent_files::save_playback_position(state.db.pool(), profil.id, payload.path, payload.position)
                 .await,
         )
     }
@@ -119,14 +111,7 @@ impl PlaybackController {
     /// bibliothèques du profil (la file enregistrée ne garde que les chemins).
     #[karbon::post("/tracks")]
     async fn tracks(State(state): State<AppState>, profil: ActiveProfil, Json(payload): Json<PathsRequest>) -> Reply {
-        let mut paths = Vec::with_capacity(payload.paths.len());
-
-        for path in payload.paths.into_iter().take(2000) {
-            if ensure_path(&state, &profil, &path).await.is_ok() {
-                paths.push(path);
-            }
-        }
-
-        json(playlist_view::get_tracks_view_by_paths(state.db.pool(), paths).await)
+        let paths = payload.paths.into_iter().take(2000).collect();
+        json(playlist_view::get_tracks_view_by_paths(state.db.pool(), profil.id, paths).await)
     }
 }

@@ -6,6 +6,7 @@
 
     import { t, lang } from "$lib/i18n/i18n";
     import { sendJson } from "$lib/api/json";
+    import { failureOf } from "$lib/api/notify";
     import { formatSize } from "$lib/utils/format";
     import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
     import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
@@ -36,6 +37,7 @@
         const next = value.trim();
         if (!next || next === name) return;
         erreurNom = null;
+        notice = null;
         const { result, error } = await sendJson("/api/admin/server", "PUT", { name: next });
         if (error || !result) notice = error;
         else if (!result.valid) erreurNom = Object.values(result.errors)[0] ?? null;
@@ -48,15 +50,16 @@
 
     async function checkUpdate() {
         checking = true;
-        const { result, error } = await sendJson<Update>("/api/admin/server/update");
+        const outcome = await sendJson<Update>("/api/admin/server/update");
         checking = false;
-        update = result?.data ?? null;
-        notice = error;
+        update = outcome.result?.data ?? null;
+        notice = failureOf(outcome);
     }
 
     async function loadLogs() {
-        const { result } = await sendJson<{ lines: string[] }>("/api/admin/server/logs?lines=1000");
-        logs = (result?.data?.lines ?? []).reverse();
+        const outcome = await sendJson<{ lines: string[] }>("/api/admin/server/logs?lines=1000");
+        notice = failureOf(outcome);
+        if (!notice) logs = (outcome.result?.data?.lines ?? []).reverse();
     }
 </script>
 

@@ -114,7 +114,9 @@ pub fn build(entries: &[M3uEntry]) -> String {
             }
             out.push_str(&format!("{CUE_TAG}{}\n", part.number));
         }
-        out.push_str(&format!("{}\n", e.path));
+        // « #1 hits.mp3 » en tête de ligne passerait pour un commentaire.
+        let comment_like = if e.path.starts_with('#') { "./" } else { "" };
+        out.push_str(&format!("{comment_like}{}\n", e.path));
     }
     out
 }
@@ -192,6 +194,12 @@ mod tests {
     fn writes_extended_m3u() {
         let s = build(&[M3uEntry { path: "/m/a.flac".into(), duration: Some(201.6), label: "Queen - Bohemian\nRhapsody".into(), part: None }]);
         assert_eq!(s, "#EXTM3U\n#EXTINF:202,Queen - Bohemian Rhapsody\n/m/a.flac\n");
+    }
+
+    #[test]
+    fn a_folder_named_after_a_number_sign_is_not_a_comment() {
+        let s = build(&[M3uEntry { path: "#1 Hits/a.flac".into(), duration: None, label: "A".into(), part: None }]);
+        assert_eq!(parse(&s, Path::new("/m")).len(), 1, "{s}");
     }
 
     #[test]

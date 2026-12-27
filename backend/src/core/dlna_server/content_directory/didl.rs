@@ -10,7 +10,7 @@ use std::fmt::Write;
 
 use crate::core::dlna_server::content_directory::object_id::encode_path;
 use crate::core::dlna_server::library::provider::{DlnaAlbum, DlnaArtist, DlnaLibrary, DlnaTrack};
-use crate::core::dlna_server::xml::{xml_attr, xml_text};
+use crate::utils::xml::escape;
 
 /// Quatrième champ du protocolInfo : saut par octets (OP=01) et pause par
 /// arrêt de la connexion (FLAGS). Sans lui, l'ampli désactive pause et avance.
@@ -56,10 +56,10 @@ impl DidlBuilder {
              <dc:title>{}</dc:title>\
              <upnp:class>{}</upnp:class>\
              </container>",
-            xml_attr(id),
-            xml_attr(parent_id),
+            escape(id),
+            escape(parent_id),
             child_count,
-            xml_text(title),
+            escape(title),
             upnp_class
         );
     }
@@ -72,32 +72,13 @@ impl DidlBuilder {
     pub fn add_library(&mut self, library: &DlnaLibrary, parent_id: &str) {
         let id = format!("0/lib/{}", library.id);
         // 3 fixed subcontainers (Artists, Albums, Folders)
-        let _ = write!(
-            self.inner,
-            "<container id=\"{}\" parentID=\"{}\" childCount=\"3\" restricted=\"1\">\
-             <dc:title>{}</dc:title>\
-             <upnp:class>object.container.storageFolder</upnp:class>\
-             </container>",
-            xml_attr(&id),
-            xml_attr(parent_id),
-            xml_text(&library.name)
-        );
+        self.add_container(&id, parent_id, &library.name, 3, "object.container.storageFolder");
     }
 
     /// Append a `<container>` representing an artist folder.
     pub fn add_artist(&mut self, library_id: i64, artist: &DlnaArtist, parent_id: &str) {
         let id = format!("0/lib/{}/artists/{}", library_id, artist.id);
-        let _ = write!(
-            self.inner,
-            "<container id=\"{}\" parentID=\"{}\" childCount=\"{}\" restricted=\"1\">\
-             <dc:title>{}</dc:title>\
-             <upnp:class>object.container.person.musicArtist</upnp:class>\
-             </container>",
-            xml_attr(&id),
-            xml_attr(parent_id),
-            artist.album_count,
-            xml_text(&artist.name)
-        );
+        self.add_container(&id, parent_id, &artist.name, artist.album_count, "object.container.person.musicArtist");
     }
 
     /// Append a `<container>` representing a filesystem folder.
@@ -109,16 +90,7 @@ impl DidlBuilder {
     /// avec childCount=0).
     pub fn add_folder(&mut self, library_id: i64, name: &str, path: &str, parent_id: &str) {
         let id = format!("0/lib/{}/folders/{}", library_id, encode_path(path));
-        let _ = write!(
-            self.inner,
-            "<container id=\"{}\" parentID=\"{}\" childCount=\"1\" restricted=\"1\">\
-             <dc:title>{}</dc:title>\
-             <upnp:class>object.container.storageFolder</upnp:class>\
-             </container>",
-            xml_attr(&id),
-            xml_attr(parent_id),
-            xml_text(name)
-        );
+        self.add_container(&id, parent_id, name, 1, "object.container.storageFolder");
     }
 
     /// Append a `<container>` representing an album folder.
@@ -132,12 +104,12 @@ impl DidlBuilder {
              <upnp:class>object.container.album.musicAlbum</upnp:class>\
              <dc:creator>{}</dc:creator>\
              <upnp:artist>{}</upnp:artist>",
-            xml_attr(&id),
-            xml_attr(parent_id),
+            escape(&id),
+            escape(parent_id),
             album.track_count,
-            xml_text(&album.title),
-            xml_text(creator),
-            xml_text(creator)
+            escape(&album.title),
+            escape(creator),
+            escape(creator)
         );
         if let Some(year) = album.year {
             let _ = write!(self.inner, "<dc:date>{}-01-01</dc:date>", year);
@@ -163,15 +135,15 @@ impl DidlBuilder {
              <upnp:class>object.item.audioItem.musicTrack</upnp:class>\
              <dc:creator>{}</dc:creator>\
              <upnp:artist>{}</upnp:artist>",
-            xml_attr(&id),
-            xml_attr(parent_id),
-            xml_text(&track.title),
-            xml_text(creator),
-            xml_text(creator)
+            escape(&id),
+            escape(parent_id),
+            escape(&track.title),
+            escape(creator),
+            escape(creator)
         );
 
         if let Some(album) = &track.album {
-            let _ = write!(self.inner, "<upnp:album>{}</upnp:album>", xml_text(album));
+            let _ = write!(self.inner, "<upnp:album>{}</upnp:album>", escape(album));
         }
         if let Some(track_num) = track.track_number {
             let _ = write!(
@@ -204,6 +176,7 @@ impl DidlBuilder {
         self.inner.push_str("</DIDL-Lite>");
         self.inner
     }
+
     /// Une ressource `<res>` : protocolInfo d'abord (certains vieux Sonos l'exigent).
     /// `converted` : flux transcodé (taille et débit inconnus, fréquence de sortie).
     fn write_res(&mut self, track: &DlnaTrack, mime: &str, features: &str, url: &str, converted: bool) {
@@ -216,7 +189,7 @@ impl DidlBuilder {
             (true, sr) if sr > 384_000 => 88_200,
             (_, sr) => sr,
         });
-        let _ = write!(self.inner, "<res protocolInfo=\"http-get:*:{}:{}\"", xml_attr(mime), features);
+        let _ = write!(self.inner, "<res protocolInfo=\"http-get:*:{}:{}\"", escape(mime), features);
         if let Some(size) = size {
             let _ = write!(self.inner, " size=\"{}\"", size);
         }
@@ -238,7 +211,7 @@ impl DidlBuilder {
         if let Some(ch) = track.channels.map(|ch| if converted { ch.min(2) } else { ch }) {
             let _ = write!(self.inner, " nrAudioChannels=\"{}\"", ch);
         }
-        let _ = write!(self.inner, ">{}</res>", xml_text(url));
+        let _ = write!(self.inner, ">{}</res>", escape(url));
     }
 
     /// Append a `<upnp:albumArtURI>` pointing to the server's `/cover/<kind>:<id>`
@@ -249,7 +222,7 @@ impl DidlBuilder {
         let _ = write!(
             self.inner,
             "<upnp:albumArtURI dlna:profileID=\"JPEG_TN\">{}</upnp:albumArtURI>",
-            xml_text(&url)
+            escape(&url)
         );
     }
 }

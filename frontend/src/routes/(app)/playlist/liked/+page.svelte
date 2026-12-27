@@ -9,16 +9,13 @@
 
   let { data } = $props();
 
-  // Retirés depuis cette page : la ligne part tout de suite.
-  let retires = $state(new Set<string>());
-  // Un cœur ôté ailleurs (lecteur, autre page) disparaît aussi d'ici.
-  const tracks = $derived(data.tracks.filter((x) => !retires.has(x.id) && ($liked.paths.size === 0 || $liked.paths.has(x.path))));
+  // Un cœur ôté ici ou ailleurs (lecteur, autre page) : la ligne part tout de suite, et revient si le serveur refuse.
+  const tracks = $derived($liked.loaded ? data.tracks.filter((x) => $liked.paths.has(x.path)) : data.tracks);
 
   const libraries = $derived((page.data.libraries ?? []) as Library[]);
   const libraryId = $derived(libraries.find((l) => l.is_default)?.id ?? libraries[0]?.id ?? 0);
 
   async function remove(track: TrackListRow) {
-    retires = new Set([...retires, track.id]);
     if ($liked.paths.has(track.path)) await liked.toggle(track.path);
     void couverturesPlaylists.refresh();
   }

@@ -18,7 +18,7 @@ pub async fn add_directory(
     directory: String
 ) -> Result<Vec<TrackListRow>, CommandError> {
     
-    let Some(token) = IMPORT.start() else { return Err(CommandError::conflict("library_scan_running", "Une analyse de bibliothèque est déjà en cours.")) };
+    let Some(token) = IMPORT.start_for(library_id) else { return Err(CommandError::conflict("library_scan_running", "Une analyse de bibliothèque est déjà en cours.")) };
     let tracks: Vec<TrackListRow> = save_dir_to_library(pool, library_id, directory, &token).await?;
 
     Ok(tracks)
@@ -99,7 +99,7 @@ pub async fn rescan_library(
         return Err(CommandError::conflict("library_no_folder", "Aucun dossier enregistré dans cette bibliothèque."));
     }
 
-    let Some(token) = IMPORT.start() else { return Err(CommandError::conflict("library_scan_running", "Une analyse de bibliothèque est déjà en cours.")) };
+    let Some(token) = IMPORT.start_for(library_id) else { return Err(CommandError::conflict("library_scan_running", "Une analyse de bibliothèque est déjà en cours.")) };
 
     let library_name = LibraryRepository::find_library_by_id(pool, library_id)
         .await
@@ -196,7 +196,7 @@ pub async fn rescan_library_dir(
         return Ok(Vec::new());
     }
 
-    let Some(token) = IMPORT.start() else { return Err(CommandError::conflict("library_scan_running", "Une analyse de bibliothèque est déjà en cours.")) };
+    let Some(token) = IMPORT.start_for(library_id) else { return Err(CommandError::conflict("library_scan_running", "Une analyse de bibliothèque est déjà en cours.")) };
     Ok(save_dir_to_library(pool, library_id, dir.path, &token).await?)
 }
 

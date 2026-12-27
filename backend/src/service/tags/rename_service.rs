@@ -195,7 +195,8 @@ pub async fn preview_rename(
     let targets: Vec<String> = plan
         .moves
         .iter()
-        .filter(|m| !m.unchanged && !m.blocked())
+        // La place d'un autre fichier du lot est connue de la base, mais il va la libérer.
+        .filter(|m| m.ready() && !m.issues.contains(&PlanIssue::Chain))
         .map(|m| m.to.clone())
         .collect();
     let known = TrackPathRepository::known(pool, &targets)

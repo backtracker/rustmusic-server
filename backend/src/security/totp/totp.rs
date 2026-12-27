@@ -39,23 +39,22 @@ pub fn code_for(secret: &[u8], unix_seconds: u64) -> String {
     format!("{:06}", code_at(secret, unix_seconds / STEP_SECONDS))
 }
 
-/// Vérifie un code saisi à l'instant `unix_seconds`, à un pas près.
-pub fn verify(secret: &[u8], code: &str, unix_seconds: u64) -> bool {
+/// Le pas de temps d'un code saisi à l'instant `unix_seconds`, à un pas près ; `None` s'il
+/// est faux. L'appelant retient ce pas : un code ne doit servir qu'une fois (RFC 6238, §5.2).
+pub fn matching_step(secret: &[u8], code: &str, unix_seconds: u64) -> Option<u64> {
     let code = code.trim().replace(' ', "");
 
     if code.len() != DIGITS as usize || !code.chars().all(|c| c.is_ascii_digit()) {
-        return false;
+        return None;
     }
 
-    let Ok(value) = code.parse::<u32>() else {
-        return false;
-    };
+    let value = code.parse::<u32>().ok()?;
 
     let step = unix_seconds / STEP_SECONDS;
 
     [step.saturating_sub(1), step, step + 1]
-        .iter()
-        .any(|&candidate| code_at(secret, candidate) == value)
+        .into_iter()
+        .find(|&candidate| code_at(secret, candidate) == value)
 }
 
 /// Encodage base32 sans remplissage : la forme du secret saisie à la main
@@ -145,8 +144,8 @@ mod tests {
         assert_eq!(code_at(secret, 59 / 30), 287_082);
         assert_eq!(code_at(secret, 1_111_111_109 / 30), 81_804);
         assert_eq!(code_at(secret, 1_234_567_890 / 30), 5_924);
-        assert!(verify(secret, "287082", 59));
-        assert!(verify(secret, "081804", 1_111_111_109));
+        assert_eq!(matching_step(secret, "287082", 59), Some(1));
+        assert_eq!(matching_step(secret, "081804", 1_111_111_109), Some(1_111_111_109 / 30));
     }
 
     #[test]
@@ -154,10 +153,10 @@ mod tests {
         let secret = b"12345678901234567890";
         let code = format!("{:06}", code_at(secret, 1000));
 
-        assert!(verify(secret, &code, 1000 * 30 + 31));
-        assert!(!verify(secret, &code, 1000 * 30 + 90));
-        assert!(!verify(secret, "12345", 0));
-        assert!(!verify(secret, "abcdef", 0));
+        assert_eq!(matching_step(secret, &code, 1000 * 30 + 31), Some(1000));
+        assert_eq!(matching_step(secret, &code, 1000 * 30 + 90), None);
+        assert_eq!(matching_step(secret, "12345", 0), None);
+        assert_eq!(matching_step(secret, "abcdef", 0), None);
     }
 
     #[test]

@@ -51,6 +51,12 @@ pub enum Token {
     Optional(Vec<Token>),
 }
 
+/// Groupes imbriqués acceptés : au-delà, l'analyse épuiserait la pile.
+const MAX_DEPTH: usize = 8;
+
+/// Largeur maximale d'un complément : aucun numéro n'en demande autant.
+const MAX_PAD: usize = 9;
+
 /// Ce qui empêche un motif d'être compris.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PatternError {
@@ -59,8 +65,10 @@ pub enum PatternError {
     UnclosedGroup,
     UnexpectedGroupEnd,
     EmptyField,
-    /// `{track:xx}` — le complément attend un nombre.
+    /// `{track:xx}` — le complément attend un nombre raisonnable.
     InvalidPad(String),
+    /// Des groupes les uns dans les autres, au-delà de [`MAX_DEPTH`].
+    TooDeep,
     /// Un groupe optionnel qui ne contient aucun champ ne disparaîtrait
     /// jamais : c'est presque toujours un crochet oublié.
     GroupWithoutField,
@@ -79,6 +87,7 @@ impl std::fmt::Display for PatternError {
             PatternError::InvalidPad(pad) => {
                 write!(f, "Complément invalide : « {pad} ». Attendu un nombre, par exemple « 02 ».")
             }
+            PatternError::TooDeep => write!(f, "Trop de crochets imbriqués (maximum {MAX_DEPTH})."),
             PatternError::GroupWithoutField => {
                 write!(f, "Groupe optionnel sans champ : il ne disparaîtrait jamais.")
             }
@@ -89,7 +98,7 @@ impl std::fmt::Display for PatternError {
 /// Analyse un motif.
 pub fn parse(pattern: &str) -> Result<Vec<Token>, PatternError> {
     let chars: Vec<char> = pattern.chars().collect();
-    let (tokens, end) = parse_until(&chars, 0, None)?;
+    let (tokens, end) = parse_until(&chars, 0, None, 0)?;
     if end != chars.len() {
         return Err(PatternError::UnexpectedGroupEnd);
     }
@@ -101,7 +110,11 @@ fn parse_until(
     chars: &[char],
     mut i: usize,
     stop: Option<char>,
+    depth: usize,
 ) -> Result<(Vec<Token>, usize), PatternError> {
+    if depth > MAX_DEPTH {
+        return Err(PatternError::TooDeep);
+    }
     let mut tokens = Vec::new();
     let mut literal = String::new();
 
@@ -129,7 +142,7 @@ fn parse_until(
                 if !literal.is_empty() {
                     tokens.push(Token::Literal(std::mem::take(&mut literal)));
                 }
-                let (inner, next) = parse_until(chars, i + 1, Some(']'))?;
+                let (inner, next) = parse_until(chars, i + 1, Some(']'), depth + 1)?;
                 if next > chars.len() {
                     return Err(PatternError::UnclosedGroup);
                 }
@@ -181,7 +194,9 @@ fn parse_field(body: &str) -> Result<Token, PatternError> {
             let pad: usize = pad
                 .trim()
                 .parse()
-                .map_err(|_| PatternError::InvalidPad(pad.to_string()))?;
+                .ok()
+                .filter(|&pad| pad <= MAX_PAD)
+                .ok_or_else(|| PatternError::InvalidPad(pad.to_string()))?;
             (names, pad)
         }
         None => (body, 0),
@@ -270,18 +285,22 @@ fn render_into(
                 // Dans un groupe optionnel, un champ vide n'est pas un manque :
                 // c'est justement ce qui fait disparaître le groupe.
                 let mut ignored = Vec::new();
-                let filled = inner.iter().any(|token| match token {
-                    Token::Field { names, .. } => resolve(names, values).is_some(),
-                    Token::Optional(_) => true,
-                    Token::Literal(_) => false,
-                });
-                if filled {
+                if is_filled(inner, values) {
                     render_into(inner, values, &mut buffer, &mut ignored, true);
                     out.push_str(&buffer);
                 }
             }
         }
     }
+}
+
+/// Un groupe se remplit dès qu'un de ses champs, ou d'un groupe qu'il contient, l'est.
+fn is_filled(tokens: &[Token], values: &HashMap<String, String>) -> bool {
+    tokens.iter().any(|token| match token {
+        Token::Field { names, .. } => resolve(names, values).is_some(),
+        Token::Optional(inner) => is_filled(inner, values),
+        Token::Literal(_) => false,
+    })
 }
 
 fn resolve(names: &[String], values: &HashMap<String, String>) -> Option<String> {
@@ -386,6 +405,18 @@ mod tests {
         let out = render(&tokens, &values(&[("track", "7")]));
         assert_eq!(out.text, "07");
         assert!(out.missing.is_empty());
+    }
+
+    #[test]
+    fn a_group_of_empty_groups_disappears_too() {
+        let tokens = parse("{title}[ (CD[ {disc}])]").unwrap();
+        assert_eq!(render(&tokens, &values(&[("title", "X")])).text, "X");
+        assert_eq!(render(&tokens, &values(&[("title", "X"), ("disc", "2")])).text, "X (CD 2)");
+    }
+
+    #[test]
+    fn endless_nesting_is_refused() {
+        assert_eq!(parse(&"[".repeat(200_000)), Err(PatternError::TooDeep));
     }
 
     #[test]

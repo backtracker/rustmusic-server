@@ -10,7 +10,7 @@
   import type { Playlist } from "$lib/types/response/playlist";
   import { PLAYLIST_COLORS, PLAYLIST_ICONS } from "../playlistConfig";
   import PlaylistFields from "./PlaylistFields.svelte";
-  import PlaylistPopinFooter from "./PlaylistPopinFooter.svelte";
+  import PopinFooter from "$lib/components/ui/popin/PopinFooter.svelte";
 
   let { playlist }: { playlist: Playlist } = $props();
 
@@ -66,7 +66,7 @@
                 apercuNom={depart.name} apercuSous="{$tc(n, 'home.track_one', 'home.tracks_n', { n: String(n) })} · {$t('home.playlist')}"
                 namePlaceholder={$t("popins.playlist_name")} error={errorName} disabled={isSubmitting} onsubmit={submit} />
 
-<PlaylistPopinFooter bleed cancelLabel={$t("common.cancel")} oncancel={() => popinStore.close()} cancelDisabled={isSubmitting}
+<PopinFooter bleed cancelLabel={$t("common.cancel")} oncancel={() => popinStore.close()} cancelDisabled={isSubmitting}
                      submitLabel={isSubmitting ? $t("forms.saving") : $t("common.save")} submitIcon="material-symbols:check-rounded"
                      onsubmit={submit} busy={isSubmitting} {submitStyle}>
   {#snippet start()}
@@ -88,4 +88,4 @@
       </button>
     {/if}
   {/snippet}
-</PlaylistPopinFooter>
+</PopinFooter>

@@ -39,7 +39,7 @@ describe("formatDateTime", () => {
     });
 
     it("formate l'instant UTC à l'heure locale", () => {
-        const expected = new Date(Date.UTC(2026, 11, 1, 10, 30)).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+        const expected = new Date(Date.UTC(2026, 11, 1, 10, 30)).toLocaleString("fr", { dateStyle: "medium", timeStyle: "short" });
         expect(formatDateTime("2026-12-01 10:30:00")).toBe(expected);
     });
 });

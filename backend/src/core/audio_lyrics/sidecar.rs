@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use crate::utils::string::encoding;
+
 /// Extension des paroles ligne à ligne posées à côté du morceau.
 pub const LRC_EXT: &str = "lrc";
 /// Extension des paroles mot à mot posées à côté du morceau.
@@ -12,17 +14,14 @@ pub const LYRICSFILE_EXT: &str = "lyricsfile.yaml";
 /// Retourne le contenu brut du LRC (toutes lignes, timestamps inclus).
 /// `None` si pas de fichier sidecar trouvé ou s'il est vide.
 pub fn read_sidecar_lrc(audio_path: &str) -> Option<String> {
-    let path = Path::new(audio_path);
-    let lrc_path = path.with_extension(LRC_EXT);
+    read_text(&Path::new(audio_path).with_extension(LRC_EXT))
+}
 
-    if !lrc_path.exists() {
-        return None;
-    }
-
-    match std::fs::read_to_string(&lrc_path) {
-        Ok(content) if !content.trim().is_empty() => Some(content),
-        _ => None,
-    }
+/// Texte d'un fichier de paroles, s'il existe et n'est pas vide. Beaucoup de `.lrc`
+/// anciens ne sont pas en UTF-8 : les lire comme tel les ferait passer pour absents.
+fn read_text(path: &Path) -> Option<String> {
+    let content = encoding::decode(&std::fs::read(path).ok()?);
+    Some(content).filter(|c| !c.trim().is_empty())
 }
 
 /// Chemin du Lyricsfile d'un fichier audio : `Titre.flac` → `Titre.lyricsfile.yaml`.
@@ -32,7 +31,7 @@ pub fn lyricsfile_path(audio_path: &str) -> std::path::PathBuf {
 
 /// Lyricsfile posé à côté du fichier audio, s'il n'est pas vide.
 pub fn read_sidecar_lyricsfile(audio_path: &str) -> Option<String> {
-    std::fs::read_to_string(lyricsfile_path(audio_path)).ok().filter(|c| !c.trim().is_empty())
+    read_text(&lyricsfile_path(audio_path))
 }
 
 /// Traductions posées à côté du fichier : `Titre.en.lrc`, `Titre.fr.lrc`…
@@ -55,8 +54,7 @@ pub fn read_translations(audio_path: &str) -> Vec<(String, String)> {
             if !(2..=3).contains(&code.len()) || !lang.chars().all(|c| c.is_ascii_alphabetic() || c == '-' || c == '_') || lang.len() > 8 {
                 return None;
             }
-            let content = std::fs::read_to_string(entry.path()).ok().filter(|c| !c.trim().is_empty())?;
-            Some((lang, content))
+            Some((lang, read_text(&entry.path())?))
         })
         .collect();
     found.sort();
@@ -80,6 +78,16 @@ pub fn has_synced_timestamps(content: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_old_lrc_file_is_read_whatever_its_encoding() {
+        let dir = std::env::temp_dir().join(format!("rm-sidecar-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).expect("dossier");
+        let track = dir.join("Titre.flac");
+        std::fs::write(dir.join("Titre.lrc"), b"[00:01.00]L'\xE9t\xE9").expect("Windows-1252");
+        assert_eq!(read_sidecar_lrc(&track.to_string_lossy()).as_deref(), Some("[00:01.00]L'été"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn translations_sit_next_to_the_track() {

@@ -11,6 +11,7 @@
     import { player } from "$lib/stores/player/player.store";
     import { closePanels, lyricsPanelOpened, queuePanelOpened, showPanel, type PanelTab } from "$lib/stores/ui/panels.store";
     import { stageFade, stageShown } from "$lib/stores/ui/nowPlayingStage.store";
+    import { popinStore } from "$lib/stores/ui/popin/popin.store";
 
     const ouvert = $derived($queuePanelOpened || $lyricsPanelOpened);
     // Lecteur affiché à gauche : un seul fond, sans ombre entre les deux ; seul, le panneau en porte une (#94).
@@ -40,7 +41,8 @@
     ];
 
     function onKeyDown(e: KeyboardEvent) {
-        if (e.key === "Escape" && ouvert) closePanels();
+        // Une fenêtre au-dessus se ferme d'abord
+        if (e.key === "Escape" && ouvert && !$popinStore.isOpen) closePanels();
     }
 </script>
 

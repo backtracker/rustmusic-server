@@ -3,5 +3,7 @@ pub mod audio_relay;
 pub mod audio_response;
 pub mod command_reply;
 pub mod http_response;
+pub mod public_client;
 pub mod public_url;
+pub mod remote_body;
 pub mod uploaded_file;

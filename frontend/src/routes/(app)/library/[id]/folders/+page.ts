@@ -1,6 +1,7 @@
 import type { PageLoad } from "./$types";
 
 import { sendJson } from "$lib/api/json";
+import { failureOf, fetchList } from "$lib/api/notify";
 import type { DirEntry, LibraryDir } from "$lib/types/response/library";
 
 // Les dossiers importés (racines du fil d'Ariane) et, avec `?path`, le contenu
@@ -12,15 +13,15 @@ export const load: PageLoad = async ({ params, url, fetch }) => {
     const base = `/api/libraries/${params.id}`;
 
     const [dirs, entries] = await Promise.all([
-        sendJson<LibraryDir[]>(`${base}/dirs`, "GET", undefined, fetch),
+        fetchList<LibraryDir>(`${base}/dirs`, fetch),
         path ? sendJson<DirEntry[]>(`${base}/folders?path=${encodeURIComponent(path)}`, "GET", undefined, fetch) : Promise.resolve(null),
     ]);
 
     return {
         path,
-        dirs: dirs.result?.data ?? [],
+        dirs,
         entries: entries?.result?.data ?? [],
         // Dossier refusé ou disparu : la page le dit plutôt que d'afficher un dossier vide
-        unreadable: !!path && !entries?.result?.valid,
+        unreadable: entries ? failureOf(entries) : null,
     };
 };

@@ -19,8 +19,10 @@
   async function load() {
     try {
       liste = await call<DownloadView[]>("/api/podcasts/downloads");
-    } catch {
-      liste = [];
+    } catch (e) {
+      // Une panne laisse ce qui était affiché.
+      liste ??= [];
+      toasts.push({ type: "error", title: $t("notify.error"), message: (e as Error).message });
     }
   }
   $effect(() => {

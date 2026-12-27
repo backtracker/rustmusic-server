@@ -91,3 +91,14 @@ export function resolveShortcuts(json: string | undefined): Record<ShortcutActio
 export function findAction(shortcuts: Record<ShortcutAction, string[]>, binding: string): ShortcutAction | undefined {
   return (Object.keys(shortcuts) as ShortcutAction[]).find((a) => shortcuts[a].includes(binding));
 }
+
+/**
+ * Rend à `action` ses touches d'origine. Si une autre les a prises entre-temps, elle reprend
+ * aussi les siennes : une touche ne lance jamais deux actions.
+ */
+export function restoreDefault(overrides: Partial<Record<ShortcutAction, string[]>>, action: ShortcutAction): Partial<Record<ShortcutAction, string[]>> {
+  const next = { ...overrides };
+  delete next[action];
+  const thief = (Object.keys(next) as ShortcutAction[]).find((a) => next[a]!.some((k) => DEFAULT_SHORTCUTS[action].includes(k)));
+  return thief ? restoreDefault(next, thief) : next;
+}

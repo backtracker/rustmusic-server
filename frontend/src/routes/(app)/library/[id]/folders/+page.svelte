@@ -3,10 +3,9 @@
   // liste, puis l'arborescence (sous-dossiers en pochettes, fichiers en tuiles), fil
   // d'Ariane, filtre, tri, sélection multiple et passage à l'atelier de tags.
   import Icon from "@iconify/svelte";
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { goto } from "$app/navigation";
   import { t, tc, lang } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
   import SearchField from "$lib/components/ui/input/SearchField.svelte";
   import MenuSelect from "$lib/components/ui/menu/MenuSelect.svelte";
   import ViewModeSwitch from "$lib/components/ui/input/ViewModeSwitch.svelte";
@@ -32,6 +31,7 @@
   import { formatSize, formatNumber } from "$lib/utils/format";
   import { ilYA } from "$lib/utils/date";
   import type { DirEntry, FolderPreview, LibraryDir, TrackListRow } from "$lib/types/response/library";
+  import { fetchList } from "$lib/api/notify";
 
   let { data } = $props();
 
@@ -84,14 +84,8 @@
     return [m(breadcrumb[0], 0), { crumb: null, dernier: false, cache: breadcrumb.slice(1, n - 2) }, m(breadcrumb[n - 2], n - 2), m(breadcrumb[n - 1], n - 1)];
   });
 
-  function navigateTo(path: string) {
-    recherche = "";
-    goto(`${base}?path=${encodeURIComponent(path)}`);
-  }
-  function goToRoot() {
-    recherche = "";
-    goto(base);
-  }
+  const navigateTo = (path: string) => goto(`${base}?path=${encodeURIComponent(path)}`);
+  const goToRoot = () => goto(base);
   function goToParent() {
     if (breadcrumb.length <= 1) return goToRoot();
     navigateTo(breadcrumb[breadcrumb.length - 2].path);
@@ -104,10 +98,18 @@
   // Le lecteur, le menu et la sélection travaillent sur des fiches : on les demande
   // une fois par dossier ouvert (un fichier hors bibliothèque n'en a pas).
   let fiches = $state<Map<string, TrackListRow>>(new Map());
+  // Un autre dossier, « Précédent » compris : recherche vidée, haut de liste, fiches de l'ancien oubliées.
+  $effect(() => {
+    void [libraryId, currentPath];
+    untrack(() => {
+      recherche = "";
+      fiches = new Map();
+      defilement?.scrollTo({ top: 0 });
+    });
+  });
   $effect(() => {
     const paths = fichiers.map((e) => e.path);
     let perime = false;
-    fiches = new Map();
     if (paths.length === 0) return;
     rowsForPaths(paths).then((rows) => {
       if (!perime) fiches = new Map(rows.map((r) => [r.path, r]));
@@ -156,9 +158,8 @@
   async function playFolder() {
     if (!currentPath || lectureDossier) return;
     lectureDossier = true;
-    const { result } = await sendJson<TrackListRow[]>(`/api/libraries/${libraryId}/folder-tracks?path=${encodeURIComponent(currentPath)}`);
+    const tracks = await fetchList<TrackListRow>(`/api/libraries/${libraryId}/folder-tracks?path=${encodeURIComponent(currentPath)}`);
     lectureDossier = false;
-    const tracks = result?.data ?? [];
     if (tracks.length) player.playList(tracks, 0, libraryId);
   }
 
@@ -173,6 +174,7 @@
 
   // ─── Filtre et tri ───
   let recherche = $state("");
+  let defilement = $state<HTMLDivElement | null>(null);
   type Tri = "name" | "files" | "size" | "scan";
   const TRIS: { cle: Tri; libelle: string; icone: string; racine: boolean }[] = [
     { cle: "name", libelle: "folders_view.sort_name", icone: "material-symbols:sort-by-alpha-rounded", racine: false },
@@ -422,7 +424,7 @@
 
   <!-- ─── Contenu ─── -->
   <div class="flex-1 relative min-h-0">
-    <div class="absolute inset-0 overflow-y-auto scrollbar-app pl-4 md:pl-8 pr-4 md:pr-14 pb-16">
+    <div bind:this={defilement} class="absolute inset-0 overflow-y-auto scrollbar-app pl-4 md:pl-8 pr-4 md:pr-14 pb-16">
       {#if isRoot && rootDirs.length === 0}
         <div class="flex flex-col items-center justify-center py-20 text-center">
           <div class="w-16 h-16 mb-5 rounded-2xl border flex items-center justify-center bg-(--rg-gbg) border-(--rg-gbd) text-(--rg-g)">
@@ -493,7 +495,7 @@
       {:else if data.unreadable || entries.length === 0}
         <div class="flex flex-col items-center justify-center py-20 text-center text-(--rg-mu)">
           <Icon icon="material-symbols:folder-off-outline-rounded" width="32" class="mb-3" />
-          <p class="text-sm">{$t("common.empty_folder")}</p>
+          <p class="text-sm">{data.unreadable ?? $t("common.empty_folder")}</p>
         </div>
 
       {:else if visibles.length === 0}

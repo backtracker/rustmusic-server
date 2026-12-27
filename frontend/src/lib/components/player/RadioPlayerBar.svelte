@@ -54,7 +54,8 @@
     function voisine(sens: -1 | 1) {
         const liste = $radioStore.radios;
         if (liste.length < 2) return;
-        const i = favorite ? liste.findIndex((r) => r.id === favorite.id) : -1;
+        let i = favorite ? liste.findIndex((r) => r.id === favorite.id) : -1;
+        if (i < 0 && sens < 0) i = 0; // hors favorites : la dernière, pas l'avant-dernière
         const r = liste[(i + sens + liste.length) % liste.length];
         playRadio(asStation(r), r.id, r.logo_path);
     }

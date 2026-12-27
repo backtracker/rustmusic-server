@@ -26,7 +26,8 @@
   } = $props();
 
   // Hauteur : jusqu'au bas de la fenêtre, d'où que parte le panneau (le pied reste visible).
-  // Un bouton loin à droite (fiches) : le panneau recule pour rester dans la fenêtre.
+  // Un bouton loin à droite (fiches) : le panneau recule pour rester dans la fenêtre. Par la marge :
+  // une translation déplacerait aussi les listes à cocher, posées en `fixed` dans le panneau.
   let boite = $state<HTMLDivElement | null>(null);
   let hauteur = $state(0);
   let decalage = $state(0);
@@ -45,7 +46,7 @@
 <svelte:window onkeydown={(e) => e.key === "Escape" && onclose()} onresize={mesurer} />
 
 <div role="dialog" aria-label={$t("filters.title")} bind:this={boite} style:max-height={hauteur ? `${hauteur}px` : undefined}
-     style:translate={decalage ? `${decalage}px 0` : undefined}
+     style:margin-left={decalage ? `${decalage}px` : undefined}
      class="absolute z-40 top-full mt-2 left-0 w-130 max-w-[calc(100vw-2rem)] flex flex-col rounded-2xl overflow-hidden
             border border-(--rg-bd2) bg-(--rg-carte) shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
   <div class="shrink-0 flex items-baseline justify-between gap-3 px-5 pt-3.5 pb-1">

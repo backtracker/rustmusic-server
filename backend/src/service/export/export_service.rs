@@ -27,7 +27,7 @@ use crate::entity::playlist::playlist::TrackRefRow;
 use crate::repository::playlist::playlist_item_repository::PlaylistItemRepository;
 use crate::repository::playlist::playlist_repository::PlaylistRepository;
 use crate::repository::playlist::track_liked_repository::TrackLikedRepository;
-use crate::repository::profile::profile_repository::ProfileRepository;
+use crate::repository::profil::ProfilRepository;
 use crate::repository::settings::settings_repository::SettingsRepository;
 
 /// Le fichier d'export, tel qu'il est écrit sur le disque.
@@ -42,15 +42,7 @@ pub struct ExportBundle {
     pub app_version: String,
     pub exported_at: String,
     /// Réglages de l'application. Ils sont globaux : la table `settings` ne
-    /// porte pas de profil.
-    ///
-    /// # Une clé que la relecture devra écarter
-    /// `dlna_uuid` identifie ce serveur sur le réseau local. La restaurer sur
-    /// une seconde machine ferait apparaître deux serveurs sous la même
-    /// identité, et les appareils qui les découvrent choisiraient l'un ou
-    /// l'autre au hasard. L'export la conserve — un export doit être fidèle,
-    /// et sert aussi à retrouver son installation d'origine — mais tout import
-    /// devra la laisser de côté.
+    /// porte pas de profil. Ceux de la machine n'y sont pas ([`is_portable_setting`]).
     pub settings: BTreeMap<String, String>,
     #[serde(rename = "profils")]
     pub profiles: Vec<ExportProfile>,
@@ -110,17 +102,33 @@ pub const FORMAT: &str = "rustmusic-export";
 /// Version du format d'export.
 pub const VERSION: u32 = 1;
 
-/// Réglage qui voyage d'un serveur à l'autre. L'envoi d'emails (identifiants
-/// SMTP compris) et la sortie audio sont propres à la machine : ni exportés,
+/// Débuts de clés des réglages propres à la machine : son identité (deux serveurs sous
+/// la même se confondraient sur le réseau), ses emails et leur mot de passe, ses
+/// dossiers, ses appareils audio et ce qui suit ses identifiants de bibliothèques.
+const MACHINE_SETTINGS: [&str; 11] = [
+    "mail.",
+    "server.",
+    "server_",
+    "dlna_",
+    "transcode",
+    "local_output",
+    "network_player",
+    "airplay",
+    "amp_remote",
+    "playlist_export_dir",
+    "cue_embedded_checked:",
+];
+
+/// Réglage qui voyage d'un serveur à l'autre : ceux de la machine ne sont ni exportés,
 /// ni écrasés par un import.
 pub fn is_portable_setting(key: &str) -> bool {
-    !key.starts_with("mail.") && key != "local_output" && key != "server_name"
+    !MACHINE_SETTINGS.iter().any(|prefix| key.starts_with(prefix))
 }
 
 /// Rassemble tout ce qui doit partir dans le fichier.
 pub async fn collect(pool: &SqlitePool, app_version: &str, now: &str) -> Result<ExportBundle, sqlx::Error> {
     let settings: Vec<(String, String)> = SettingsRepository::get_all(pool).await?.into_iter().filter(|(key, _)| is_portable_setting(key)).collect();
-    let raw_profiles = ProfileRepository::find_all_for_export(pool).await?;
+    let raw_profiles = ProfilRepository::find_all_for_export(pool).await?;
 
     let mut profiles = Vec::with_capacity(raw_profiles.len());
 

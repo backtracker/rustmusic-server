@@ -42,7 +42,7 @@
 
 <footer
   class="shrink-0 flex items-center gap-3 px-6 py-3.5 border-t border-(--rg-bd) bg-(--rg-creux)
-         {bleed ? '-mx-6 -mb-6 mt-6' : ''}"
+         {bleed ? '-mx-6 -mb-6 mt-6 sticky bottom-0' : ''}"
 >
   <div class="flex-1 min-w-0 flex items-center gap-2">
     {@render start?.()}

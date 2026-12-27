@@ -42,14 +42,7 @@ impl CoverController {
     async fn image(_auth: AuthGuard, Query(q): Query<CoverQuery>) -> AppResult<Response> {
         let missing = || AppError::NotFound("Image introuvable.".into());
 
-        let root = std::fs::canonicalize(covers_dir()).map_err(|_| missing())?;
-        let requested = std::fs::canonicalize(&q.path).map_err(|_| missing())?;
-
-        if !requested.starts_with(&root) {
-            return Err(missing());
-        }
-
-        let source = requested.to_string_lossy().into_owned();
+        let path = q.path;
         let size = q.size.unwrap_or_default();
 
         //Chaque réglage du flou est un fichier en cache : valeurs bornées et arrondies
@@ -59,10 +52,14 @@ impl CoverController {
         let flou = tenth(q.flou.unwrap_or(40.0).clamp(0.0, 60.0));
 
         //Miniature ou fond flouté : générés (puis gardés) au besoin
-        let served: PathBuf = tokio::task::spawn_blocking(move || match size.as_str() {
-            "thumb" => resolve_thumbnail(&source).map(PathBuf::from),
-            "blur" => blurred_cover(&source, saturation, flou).ok(),
-            _ => Some(PathBuf::from(source)),
+        let served: PathBuf = tokio::task::spawn_blocking(move || {
+            let root = std::fs::canonicalize(covers_dir()).ok()?;
+            let source = std::fs::canonicalize(&path).ok().filter(|p| p.starts_with(&root))?.to_string_lossy().into_owned();
+            match size.as_str() {
+                "thumb" => resolve_thumbnail(&source).map(PathBuf::from),
+                "blur" => blurred_cover(&source, saturation, flou).ok(),
+                _ => Some(PathBuf::from(source)),
+            }
         })
         .await
         .map_err(|e| AppError::internal(e, "Image indisponible"))?

@@ -13,4 +13,6 @@ pub struct UserAdminData {
     pub must_change_password: bool,
     pub last_login_at: Option<String>,
     pub created_at: String,
+    /// Le profil d'origine du serveur est à ce compte : il survivrait à sa suppression.
+    pub has_default_profil: bool,
 }

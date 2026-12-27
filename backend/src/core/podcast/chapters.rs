@@ -76,9 +76,12 @@ pub fn from_reader(mut reader: impl Read) -> Option<Vec<Chapter>> {
         return Some(Vec::new());
     }
     let size = head[6..10].iter().fold(0usize, |acc, b| (acc << 7) | (*b as usize & 0x7F));
+    // Lu au fil des octets reçus : la taille annoncée n'est pas réservée d'avance.
     let mut blob = head.to_vec();
-    blob.resize(10 + size, 0);
-    reader.read_exact(&mut blob[10..]).ok()?;
+    reader.take(size as u64).read_to_end(&mut blob).ok()?;
+    if blob.len() < 10 + size {
+        return None;
+    }
     Some(tidy(
         id3_chapters(&blob)
             .into_iter()

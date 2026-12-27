@@ -6,6 +6,7 @@
   import { goto, invalidateAll } from "$app/navigation";
   import { t, tc, lang } from "$lib/i18n/i18n";
   import { sendJson } from "$lib/api/json";
+  import { sendOrToast } from "$lib/api/notify";
   import Notice from "$lib/components/ui/alert/Notice.svelte";
   import Dialog from "$lib/components/ui/dialog/Dialog.svelte";
   import FolderExplorer from "$lib/components/install/FolderExplorer.svelte";
@@ -23,8 +24,10 @@
   const isAdmin = $derived(data.me.user.role === "admin");
   const tasks = $derived($libraryStore.tasks);
 
-  // Modifiable dans le champ ; une autre bibliothèque reprend son nom.
-  let name = $derived(data.library.name);
+  // Modifiable dans le champ ; une autre bibliothèque reprend son nom. Le texte seul : un scan
+  // relit la bibliothèque toutes les 5 s et effacerait la saisie.
+  const savedName = $derived(data.library.name);
+  let name = $derived(savedName);
 
   let errors = $state<Record<string, string>>({});
   let notice = $state<{ error: string | null; success: string | null }>({ error: null, success: null });
@@ -116,8 +119,8 @@
       variant: "danger",
       onConfirm: async () => {
         if (await run(`/api/libraries/${lib.id}`, "DELETE")) {
-          await invalidateAll();
-          await goto("/account");
+          // Ensemble : recharger d'abord redemanderait la bibliothèque disparue
+          await goto("/account", { invalidateAll: true });
         }
       },
     });
@@ -192,7 +195,7 @@
           </div>
           <div class="mt-1.5 flex items-center gap-3">
             <p class="flex-1 font-mono text-xs text-(--rg-mu)">{progress.current} / {progress.total || "…"}</p>
-            <button type="button" onclick={() => sendJson("/api/libraries/scan/cancel", "POST")}
+            <button type="button" onclick={() => sendOrToast("/api/libraries/scan/cancel", "POST")}
                     class="h-7 px-2.5 rounded-lg flex items-center gap-1 text-[12px] font-semibold cursor-pointer text-red-600 dark:text-red-400 hover:bg-red-500/10">
               <Icon icon="material-symbols:stop-rounded" width="16" />{$t("folders_popin.stop")}
             </button>
@@ -258,7 +261,7 @@
         <div class="px-3 pb-3">
           {#if showExplorer}
             <div class="h-72 rounded-xl border border-(--rg-bd) overflow-hidden mb-2">
-              <FolderExplorer endpoint="/api/admin/browse" onadd={addDir} />
+              <FolderExplorer onadd={addDir} />
             </div>
             <button type="button" onclick={() => (showExplorer = false)}
                     class="h-8.5 px-3 rounded-[10px] text-[13px] font-semibold cursor-pointer text-(--rg-mu) hover:text-(--rg-tx) hover:bg-(--rg-s2)">{$t("common.cancel")}</button>

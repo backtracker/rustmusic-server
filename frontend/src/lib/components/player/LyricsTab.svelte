@@ -91,7 +91,10 @@
     });
 
     async function fetchLyrics(path: string, refresh = false) {
-        if (!refresh) status = "loading";
+        if (!refresh) {
+            status = "loading";
+            translations = [];
+        }
         error = null;
         lastScrolledIndex = -1;
         const { result, error: e } = refresh
@@ -240,7 +243,7 @@
 
 {#if (track || $player.media) && !$stageShown}
     <div class="relative z-10 px-6 pt-4 pb-2">
-        <NowPlayingCard variant="blur" />
+        <NowPlayingCard />
     </div>
 {/if}
 

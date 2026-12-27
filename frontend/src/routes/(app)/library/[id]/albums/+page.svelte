@@ -5,8 +5,7 @@
 import Icon from "@iconify/svelte";
 import { onDestroy } from "svelte";
 import { page } from "$app/state";
-import { goto } from "$app/navigation";
-import { t, lang } from "$lib/i18n/i18n";
+import { t } from "$lib/i18n/i18n";
 import { formatNumber } from "$lib/utils/format";
 import { searchFold } from "$lib/utils/text";
 import { sendJson } from "$lib/api/json";
@@ -14,8 +13,6 @@ import { libraryHeader } from "$lib/stores/library/libraryHeader";
 import { handleRandomMix } from "$lib/actions/library/PlayAction";
 import { readLocal, writeLocal } from "$lib/utils/storage";
 import { debounced } from "$lib/utils/debounced.svelte";
-import { shortDecade } from "$lib/utils/period";
-import { BEFORE, FIRST_DECADE } from "$lib/utils/genreFilter";
 import { albumMatches, countFilters, hasFlag, listPills, readListFilters, writeListFilters, type ListFilters } from "$lib/utils/listFilters";
 import { sortKey, sortLetter, comparerNaturel } from "$lib/utils/sortKey";
 import { libraryStore } from "$lib/stores/library/library.store";
@@ -34,6 +31,7 @@ import AlphabetNav from "$lib/components/ui/alphabet/AlphabetNav.svelte";
 import AlbumListItem from "$lib/components/library/album/AlbumListItem.svelte";
 import AlbumListRow from "$lib/components/library/album/AlbumListRow.svelte";
 import type { AlbumListRow as AlbumRow } from "$lib/types/response/library";
+import { replaceAddress } from "$lib/utils/address";
 
 let { data } = $props();
 
@@ -62,11 +60,10 @@ const filtresListe = $derived(readListFilters(page.url.searchParams));
 function appliquer(f: ListFilters) {
   const url = new URL(page.url.href);
   writeListFilters(url.searchParams, f);
-  goto(url.pathname + url.search, { replaceState: true, noScroll: true, keepFocus: true });
+  replaceAddress(url);
 }
 let panneau = $state(false);
-const nomDecennie = (d: number) => (d === BEFORE ? $t("genres_view.before", { d: FIRST_DECADE }) : $t("home.decade_name", { d: shortDecade(d) }));
-const pastilles = $derived(listPills(filtresListe, appliquer, $t, nomDecennie));
+const pastilles = $derived(listPills(filtresListe, appliquer, $t));
 const sansPochette = $derived(hasFlag(filtresListe, "no_cover"));
 
 const albums = $derived(data.albums);

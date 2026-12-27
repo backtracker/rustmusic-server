@@ -62,10 +62,8 @@ pub async fn save_playback_position(
     profile_id: i64,
     path: String,
     position: f64,
-    duration: Option<f64>,
 ) -> Result<(), String> {
     // La position d'un épisode se garde à part (PUT /api/podcasts/episodes/{id}/position).
-    let _ = duration;
     RecentFileRepository::save_position(pool, profile_id, &path, position)
         .await
         .map_err(|e| format!("Position d'écoute : {e}"))

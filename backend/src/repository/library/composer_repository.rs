@@ -51,14 +51,14 @@ impl ComposerRepository {
         .await
     }
 
-    /// Recherche : (bibliothèque, compositeur brut) des morceaux du profil dont le tag contient `term` (`%…%`).
-    pub async fn search_raw(pool: &SqlitePool, term: &str, profile_id: i64) -> Result<Vec<(i64, String)>, sqlx::Error> {
+    /// (bibliothèque, compositeur brut) des morceaux du profil, chacun une fois. Le texte cherché
+    /// n'est pas filtré ici : `LOWER` ne replie que l'ASCII, « dvořák » n'aurait pas trouvé « DVOŘÁK ».
+    pub async fn raw_of_profile(pool: &SqlitePool, profile_id: i64) -> Result<Vec<(i64, String)>, sqlx::Error> {
         sqlx::query_as(
             "SELECT DISTINCT lt.library_id, TRIM(json_extract(lt.tags, '$.composer')) FROM library_tracks lt
-             WHERE LOWER(json_extract(lt.tags, '$.composer')) LIKE ?1
-               AND lt.library_id IN (SELECT id FROM library WHERE profil_id = ?2)",
+             WHERE TRIM(COALESCE(json_extract(lt.tags, '$.composer'), '')) <> ''
+               AND lt.library_id IN (SELECT id FROM library WHERE profil_id = ?)",
         )
-        .bind(term)
         .bind(profile_id)
         .fetch_all(pool)
         .await

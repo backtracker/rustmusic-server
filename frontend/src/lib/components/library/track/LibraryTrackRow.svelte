@@ -20,6 +20,7 @@ import { playStats, withPlayStats } from "$lib/stores/library/playStats.store";
 import { formatBitrate, formatCourt, minutesSeconds, trackTier } from "$lib/utils/audioFormat";
 import type { TrackColumn } from "$lib/config/trackColumns";
 import type { TrackListRow } from "$lib/types/response/library";
+import { menuPoint } from "$lib/utils/cardEvents";
 
 let {
     libraryId,
@@ -122,7 +123,7 @@ const ib = "w-8 h-8 shrink-0 flex items-center justify-center rounded-lg cursor-
            {selection.active ? 'cursor-pointer' : 'cursor-default'}"
     ondblclick={() => { if (!selection.active && !unClic) play(); }}
     onclick={handleClick}
-    oncontextmenu={(e) => { e.preventDefault(); contextMenu = { x: e.clientX, y: e.clientY }; }}
+    oncontextmenu={(e) => { e.preventDefault(); contextMenu = menuPoint(e); }}
 >
     {#each columns as col, i (col.key)}
         {@const w = i === souple ? `flex: 1 1 var(--cw-${i}); min-width: ${col.minWidth ?? 0}px` : `width: var(--cw-${i})`}

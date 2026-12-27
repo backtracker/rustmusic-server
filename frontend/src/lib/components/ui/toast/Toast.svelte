@@ -1,16 +1,16 @@
 <script lang="ts">
   import { toasts, type Toast } from "$lib/stores/ui/popin/toast/toast.store"
+  import { t } from "$lib/i18n/i18n";
   import { onDestroy } from "svelte";
 
+  /** Affichage d'un avis sans durée propre (ms) ; la barre du bas se vide au même rythme. */
+  const DUREE = 4000;
   let timers = new Map<number, ReturnType<typeof setTimeout>>();
 
   function startTimer(toast: Toast) {
-    // 💡 Petite sécurité au cas où toast.duration ne serait pas défini (ex: 3000ms par défaut)
-    const duration = toast.duration || 4000; 
-    
     const timer = setTimeout(() => {
       toasts.remove(toast.id);
-    }, duration);
+    }, toast.duration || DUREE);
 
     timers.set(toast.id, timer);
   }
@@ -89,6 +89,8 @@
         </div>
 
         <button
+          type="button"
+          aria-label={$t("common.close")}
           onclick={() => toasts.remove(toast.id)}
           class="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-xl
                  text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100
@@ -101,7 +103,7 @@
       <div 
         class="progress-bar absolute bottom-0 left-0 h-0.5 bg-black/20 dark:bg-white/30 
                group-hover:animate-none! group-hover:w-full"
-        style="animation-duration: {toast.duration || 3000}ms;"
+        style="animation-duration: {toast.duration || DUREE}ms;"
       ></div>
 
     </div>

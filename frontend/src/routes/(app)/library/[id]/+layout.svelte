@@ -22,6 +22,8 @@
     let { data, children } = $props();
 
     const library = $derived(data.library);
+    // Le numéro seul : les effets ne repartent pas à chaque relecture des bibliothèques (scan).
+    const libraryId = $derived(data.library.id);
     const pathname = $derived(page.url.pathname);
 
     // Album, artiste, morceau, période, genre, compositeur : fiches à barre de retour ; l'atelier aussi.
@@ -54,12 +56,12 @@
 
     // Rouvrir la bibliothèque sur la dernière section visitée (0.4).
     $effect(() => {
-        rememberTab(library.id, ongletCourant(pathname));
+        rememberTab(libraryId, ongletCourant(pathname));
     });
 
     // Épingles de cette bibliothèque : lues par les menus d'album et d'artiste.
     $effect(() => {
-        pinsStore.load(library.id);
+        pinsStore.load(libraryId);
     });
 
     // En direct, comme la 0.4 avec les événements du moteur : vérification des artistes,
@@ -72,7 +74,7 @@
 
     // Une page qui ne pose rien laisse l'en-tête par défaut ; chaque page remet le sien à zéro en partant.
     $effect(() => {
-        void library.id;
+        void libraryId;
         return () => libraryHeader.set({});
     });
 </script>

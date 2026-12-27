@@ -14,13 +14,13 @@ use karbon::error::{AppError, AppResult};
 use karbon::http::AppState;
 use karbon::security::AuthGuard;
 use karbon_audio::dsp::{EqPreset, EqualizerSettings, parse_equalizer_apo};
+use karbon_audio::library::TrackRef;
 use karbon_audio::output::device_capabilities;
 use karbon_audio::player::{AudioPlayer, QueueItemId};
 use serde_json::{Value, json};
 use tokio_stream::wrappers::ReceiverStream;
 
 use crate::controller::auth::user_id;
-use crate::repository::library::library_access_repository::LibraryAccessRepository;
 use crate::request::output::output::{ApoImportRequest, CapabilitiesQuery, LocalEnqueueRequest, LocalPlayRequest, SeekRequest, VolumeRequest};
 use crate::request::online::online::RadioPlayRequest;
 use crate::security::guard::{ActiveProfil, ensure_radio};
@@ -58,18 +58,10 @@ fn reply(player: Option<&AudioPlayer>) -> Reply {
     Ok(Json(HttpResponse::ok(snapshot(player))))
 }
 
-/// Les fichiers des morceaux, accessibles à cet utilisateur.
 /// Les pistes à lire (fichiers, ou pistes d'images SACD) des morceaux du compte.
-async fn paths(state: &AppState, auth: &AuthGuard, track_ids: &[String]) -> AppResult<Vec<karbon_audio::library::TrackRef>> {
-    let user = user_id(auth)?;
-    let mut paths = Vec::with_capacity(track_ids.len());
-    for id in track_ids {
-        let path = LibraryAccessRepository::track_path_for_user(state.db.pool(), id, user)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Morceau introuvable.".into()))?;
-        paths.push(player_tracks::player_track(&path).await);
-    }
-    Ok(paths)
+async fn tracks(state: &AppState, auth: &AuthGuard, track_ids: &[String]) -> AppResult<Vec<TrackRef>> {
+    let paths = player_tracks::library_paths(state.db.pool(), user_id(auth)?, track_ids).await?;
+    Ok(player_tracks::player_tracks(paths).await)
 }
 
 pub struct LocalPlayerController;
@@ -144,7 +136,7 @@ impl LocalPlayerController {
 
     #[karbon::post("/play")]
     async fn play(State(state): State<AppState>, auth: AuthGuard, Json(payload): Json<LocalPlayRequest>) -> Reply {
-        let files = paths(&state, &auth, &payload.track_ids).await?;
+        let files = tracks(&state, &auth, &payload.track_ids).await?;
         let player = LocalOutputService::player(state.db.pool()).await.map_err(failed)?;
         player.play_all(files, payload.start).map_err(failed)?;
         reply(Some(&player))
@@ -177,7 +169,7 @@ impl LocalPlayerController {
 
     #[karbon::post("/enqueue")]
     async fn enqueue(State(state): State<AppState>, auth: AuthGuard, Json(payload): Json<LocalEnqueueRequest>) -> Reply {
-        let files = paths(&state, &auth, &payload.track_ids).await?;
+        let files = tracks(&state, &auth, &payload.track_ids).await?;
         let player = LocalOutputService::player(state.db.pool()).await.map_err(failed)?;
         if payload.next {
             for file in files.into_iter().rev() {

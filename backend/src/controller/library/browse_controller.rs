@@ -23,8 +23,6 @@ use crate::utils::http::command_reply::{Reply, json, ok};
 /// Taille de page par défaut des listes de morceaux.
 const PAGE_SIZE: i64 = 200;
 
-/// Rend n'importe quelle réponse de commande en JSON (les vues de la 0.5 ont
-/// chacune leur type de ligne ; le client les lit telles quelles).
 /// L'élément doit être dans la bibliothèque de la route.
 fn same_library(found: i64, library_id: i64) -> AppResult<()> {
     if found != library_id {
@@ -64,25 +62,14 @@ impl BrowseController {
     /// est simplement absent de la réponse.
     #[karbon::post("/locate")]
     async fn locate(State(state): State<AppState>, profil: ActiveProfil, Json(payload): Json<PathsRequest>) -> Reply {
-        let locations = catalog::get_track_locations(state.db.pool(), payload.paths)
-            .await
-            .map_err(|e| AppError::internal(e, "Localisation des morceaux impossible"))?;
-
-        let mut mine = Vec::with_capacity(locations.len());
-        for location in locations {
-            if ensure_library(&state, &profil, location.library_id).await.is_ok() {
-                mine.push(location);
-            }
-        }
-
-        ok(mine)
+        json(catalog::get_track_locations(state.db.pool(), profil.id, payload.paths).await)
     }
 
     /// Un morceau écouté jusqu'au bout : compteur et date de dernière écoute.
     #[karbon::post("/played")]
     async fn played(State(state): State<AppState>, profil: ActiveProfil, Json(payload): Json<PlayedRequest>) -> Reply {
         ensure_path(&state, &profil, &payload.path).await?;
-        json(catalog::mark_track_played(state.db.pool(), payload.path).await)
+        json(catalog::mark_track_played(state.db.pool(), profil.id, payload.path).await)
     }
 
     /// Tags complets d'un fichier de la bibliothèque.
@@ -259,7 +246,7 @@ impl BrowseController {
     #[karbon::get("/{id}/artists/{artist_id}")]
     async fn artist(State(state): State<AppState>, profil: ActiveProfil, Path((id, artist_id)): Path<(i64, String)>) -> Reply {
         ensure_artist(&state, &profil, &artist_id, id).await?;
-        json(catalog::get_artist(state.db.pool(), artist_id).await)
+        json(catalog::get_artist(state.db.pool(), artist_id, &[id]).await)
     }
 
     /// Morceaux d'un artiste (identifiant d'artiste global, filtré sur la bibliothèque).

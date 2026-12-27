@@ -5,6 +5,7 @@ pub struct TrackLikedRepository;
 
 impl TrackLikedRepository {
 
+    /// Aime un titre et rend sa ligne ; s'il l'est déjà, elle garde sa date.
     pub async fn insert_track_liked<'e, E>(
         exec: E,
         path: &str,
@@ -26,7 +27,7 @@ impl TrackLikedRepository {
             VALUES (?1, ?2, ?3, CURRENT_TIMESTAMP)
 
             ON CONFLICT(path, profil_id)
-            DO NOTHING
+            DO UPDATE SET library_cache_id = COALESCE(excluded.library_cache_id, library_cache_id)
 
             RETURNING *
             "#
@@ -130,6 +131,29 @@ impl TrackLikedRepository {
             .execute(exec)
             .await
             .map(|_| ())
+    }
+
+    /// Aime, dans l'ordre reçu, les pistes de `track_ids` (tableau JSON) qui sont au profil ; celles
+    /// qui le sont déjà gardent leur date. Rend le nombre de nouveaux titres aimés.
+    pub async fn insert_all<'e, E>(exec: E, track_ids: &str, profile_id: i64) -> Result<u64, sqlx::Error>
+    where
+        E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
+    {
+        sqlx::query(
+            "INSERT OR IGNORE INTO track_liked (profil_id, path, library_cache_id)
+             SELECT l.profil_id, lf.path, (SELECT id FROM library_cache WHERE path = lf.path)
+               FROM json_each(?1) asked
+               JOIN library_tracks lt ON lt.id = asked.value
+               JOIN library_files lf ON lf.id = lt.file_id
+               JOIN library l ON l.id = lf.library_id
+              WHERE l.profil_id = ?2 AND COALESCE(lf.status, '') <> 'ignored'
+           ORDER BY asked.key",
+        )
+        .bind(track_ids)
+        .bind(profile_id)
+        .execute(exec)
+        .await
+        .map(|done| done.rows_affected())
     }
 
     /// Les J'aime de `from`, de chaque profil, donnés aussi à `to` ; ceux de `to` ne changent pas.

@@ -18,6 +18,8 @@ use karbon_audio::tags::{
     load_picture, read_tags, write_tags, Id3v2Version, Picture, PictureData, PictureKind, TagKey, Tags, WriteOptions,
 };
 
+use serde::{Deserialize, Serialize};
+
 use crate::core::audio_metadata::injector::edit::{ExistingImage, FieldEdit, ImageSource, TagEdit};
 use crate::core::audio_metadata::injector::image_prep;
 use crate::core::cue::virtual_path;
@@ -84,6 +86,11 @@ const WRITABLE: &[&str] = &[
     "m4a", "m4b", "mp4", "alac", "wma", "asf", "mka", "webm", "ape", "wv", "tta", "mpc", "aac", "ac3", "dts",
 ];
 
+/// Une extension, en minuscules et sans le point, dont on sait réécrire les tags ?
+pub fn writes_extension(extension: &str) -> bool {
+    WRITABLE.contains(&extension)
+}
+
 /// Refus d'écrire dans une image SACD : karbon-audio ne sait pas réécrire une image disque.
 pub const SACD_IMAGE_READ_ONLY: &str = "image SACD (.iso) : ses pistes sont en lecture seule, karbon-audio ne sait pas écrire de tags dans une image disque";
 
@@ -97,17 +104,13 @@ pub fn refuse_cue_tracks<'a>(mut paths: impl Iterator<Item = &'a String>) -> Res
     if paths.any(|path| virtual_path::is_virtual(path)) { Err(InjectError::CueTrack) } else { Ok(()) }
 }
 
-/// Applique une modification de tags au fichier.
-pub fn apply(path: &Path, edit: &TagEdit) -> Result<(), InjectError> {
+/// Refuse un fichier dont on ne saurait pas réécrire les tags, avant d'y toucher.
+fn ensure_writable(path: &Path) -> Result<(), InjectError> {
     if virtual_path::is_virtual_path(path) {
         return Err(InjectError::CueTrack);
     }
     if is_sacd_image(path) {
         return Err(InjectError::UnsupportedFormat(SACD_IMAGE_READ_ONLY.to_string()));
-    }
-    if edit.is_empty() {
-        tracing::debug!("🏷  Aucune modification demandée sur {}", path.display());
-        return Ok(());
     }
     if !path.is_file() {
         return Err(InjectError::Io(format!("fichier introuvable : {}", path.display())));
@@ -115,6 +118,59 @@ pub fn apply(path: &Path, edit: &TagEdit) -> Result<(), InjectError> {
     if !is_writable(path) {
         return Err(InjectError::UnsupportedFormat(extension(path).unwrap_or_else(|| "inconnu".into())));
     }
+    Ok(())
+}
+
+/// Réécrit le bloc de tags. Version ID3v2 du fichier gardée : une 2.3 reste lisible
+/// par les vieux lecteurs.
+fn rewrite(path: &Path, tags: &Tags) -> Result<(), InjectError> {
+    write_tags(path, tags, &WriteOptions { id3v2_version: Id3v2Version::Original, ..WriteOptions::default() })?;
+    Ok(())
+}
+
+/// Les valeurs d'un fichier avant une modification, champ par champ.
+///
+/// Telles que le fichier les porte — plusieurs artistes, une date au jour près — et
+/// limitées aux champs touchés : l'annulation remet exactement ce qu'il y avait, sans
+/// réécrire le reste.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TagSnapshot {
+    /// Nom du champ ([`TagKey::name`]) et ses valeurs ; aucune s'il était absent.
+    fields: Vec<(String, Vec<String>)>,
+}
+
+/// Photographie les champs que `edit` va toucher.
+pub fn snapshot(path: &Path, edit: &TagEdit) -> Result<TagSnapshot, InjectError> {
+    ensure_writable(path)?;
+    let tags = read_tags(path)?;
+    let fields = edit.changed_keys().iter().map(|key| (key.name().to_string(), tags.get_all(key).to_vec())).collect();
+    Ok(TagSnapshot { fields })
+}
+
+/// Remet les champs photographiés à ce qu'ils étaient.
+pub fn restore(path: &Path, snapshot: &TagSnapshot) -> Result<(), InjectError> {
+    ensure_writable(path)?;
+    let mut tags = read_tags(path)?;
+    for (name, values) in &snapshot.fields {
+        let key = TagEdit::KEYS
+            .into_iter()
+            .find(|key| key.name() == name)
+            .ok_or_else(|| InjectError::InvalidRequest(format!("champ {name} inconnu")))?;
+        match values.is_empty() {
+            true => tags.remove(&key),
+            false => tags.set_all(key, values.clone()),
+        }
+    }
+    rewrite(path, &tags)
+}
+
+/// Applique une modification de tags au fichier.
+pub fn apply(path: &Path, edit: &TagEdit) -> Result<(), InjectError> {
+    if edit.is_empty() && !virtual_path::is_virtual_path(path) && !is_sacd_image(path) {
+        tracing::debug!("🏷  Aucune modification demandée sur {}", path.display());
+        return Ok(());
+    }
+    ensure_writable(path)?;
 
     let mut tags = read_tags(path)?;
 
@@ -167,15 +223,13 @@ pub fn apply(path: &Path, edit: &TagEdit) -> Result<(), InjectError> {
         }
     }
 
-    // Version ID3v2 du fichier gardée : une 2.3 reste lisible par les vieux lecteurs.
-    write_tags(path, &tags, &WriteOptions { id3v2_version: Id3v2Version::Original, ..WriteOptions::default() })?;
-    Ok(())
+    rewrite(path, &tags)
 }
 
 /// Sert à l'interface : ne pas proposer « Modifier les tags » sur un fichier
 /// qu'on ne saura pas réenregistrer.
 pub fn is_writable(path: &Path) -> bool {
-    !virtual_path::is_virtual_path(path) && !is_sacd_image(path) && extension(path).is_some_and(|ext| WRITABLE.contains(&ext.as_str()))
+    !virtual_path::is_virtual_path(path) && !is_sacd_image(path) && extension(path).is_some_and(|ext| writes_extension(&ext))
 }
 
 fn extension(path: &Path) -> Option<String> {
@@ -256,6 +310,38 @@ mod tests {
         let pictures = read_pictures(&path).unwrap();
         assert_eq!(pictures.len(), 1);
         assert_eq!(pictures[0].1.kind, PictureKind::FrontCover);
+        let _ = std::fs::remove_file(path);
+    }
+
+    /// L'annulation rend les valeurs du fichier, pas celles de l'affichage : plusieurs
+    /// artistes restent plusieurs artistes, une date complète reste complète.
+    #[test]
+    fn a_snapshot_restores_the_exact_values_of_the_touched_fields() {
+        let path = fixture("flac16.flac", "snapshot");
+        let mut tags = read_tags(&path).unwrap();
+        tags.set_all(TagKey::Artist, vec!["Un".into(), "Deux".into()]);
+        tags.set(TagKey::Date, "2001-05-04");
+        tags.set(TagKey::Composer, "Intact");
+        tags.remove(&TagKey::Genre);
+        rewrite(&path, &tags).unwrap();
+
+        let edit = TagEdit {
+            artist: FieldEdit::Set("Autre".into()),
+            year: FieldEdit::Set("1999".into()),
+            genre: FieldEdit::Set("Rock".into()),
+            ..Default::default()
+        };
+        let before = snapshot(&path, &edit).unwrap();
+        apply(&path, &edit).unwrap();
+        apply(&path, &TagEdit { composer: FieldEdit::Set("Corrigé depuis".into()), ..Default::default() }).unwrap();
+
+        let before: TagSnapshot = serde_json::from_str(&serde_json::to_string(&before).unwrap()).unwrap();
+        restore(&path, &before).unwrap();
+        let tags = read_tags(&path).unwrap();
+        assert_eq!(tags.get_all(&TagKey::Artist), ["Un", "Deux"]);
+        assert_eq!(tags.get(&TagKey::Date), Some("2001-05-04"));
+        assert_eq!(tags.get(&TagKey::Genre), None);
+        assert_eq!(tags.get(&TagKey::Composer), Some("Corrigé depuis"));
         let _ = std::fs::remove_file(path);
     }
 

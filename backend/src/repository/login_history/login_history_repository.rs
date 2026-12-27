@@ -71,4 +71,14 @@ impl LoginHistoryRepository {
         .fetch_all(state.db.pool())
         .await
     }
+
+    /// Efface les tentatives de plus de `days` jours ; rend leur nombre.
+    pub async fn delete_older_than(pool: &sqlx::SqlitePool, days: i64) -> Result<u64, sqlx::Error> {
+        let result = sqlx::query("DELETE FROM user_login_history WHERE created_at < datetime('now', ?)")
+            .bind(format!("-{days} days"))
+            .execute(pool)
+            .await?;
+
+        Ok(result.rows_affected())
+    }
 }

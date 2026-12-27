@@ -24,7 +24,10 @@
 
   async function clearHistory() {
     vide = true;
-    await recent.clear();
+    if (!(await recent.clear())) {
+      vide = false;
+      return;
+    }
     void couverturesPlaylists.refresh();
     toasts.push({ type: "success", title: $t("playlist_page.history_cleared"), message: $t("playlist_page.history_cleared_desc") });
   }

@@ -17,15 +17,13 @@ import { readLocal, writeLocal } from "$lib/utils/storage";
 import { sortKey, comparerNaturel, discOrder } from "$lib/utils/sortKey";
 import { handleTracksPlay } from "$lib/actions/library/PlayAction";
 import { liked } from "$lib/stores/playlist/like.store";
-import { pinsStore } from "$lib/stores/library/pins.store";
 import { ordreAlbums } from "$lib/stores/library/albumOrder.store";
 import { versions } from "$lib/stores/library/versions.store";
 import { selectionStore } from "$lib/stores/library/selection.store";
 import { viewMode } from "$lib/stores/library/viewMode.store";
-import { rowDensity } from "$lib/stores/library/rowDensity.store";
 import { trackPrefs } from "$lib/stores/library/trackColumns.store";
 import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-import { shownKeys, resolveColumns, readWidths, resetTagCache, sortTracks, type SortDir } from "$lib/config/trackColumns";
+import { shownKeys, resolveColumns, readWidths, sortTracks, sortArrow, type SortDir } from "$lib/config/trackColumns";
 import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
 import ImgZoom from "$lib/components/ui/tools/ImgZoom.svelte";
 import QualityBadge from "$lib/components/ui/text/QualityBadge.svelte";
@@ -71,17 +69,10 @@ const seuls = $derived.by(() => {
 });
 let defilement = $state<HTMLDivElement | null>(null);
 
-// Les épingles de la bibliothèque : le menu de l'album dit « Épingler » ou « Retirer ».
-$effect(() => {
-  if ($pinsStore.libraryId !== libraryId) pinsStore.load(libraryId);
-});
-
-// Un autre album : tri d'origine, haut de page, cache des tags vidé.
+// Un autre album : tri d'origine, haut de page.
 let albumVu: string | null = null;
 $effect(() => {
   const id = album?.id ?? null;
-  void tracks;
-  resetTagCache();
   if (id === albumVu) return;
   albumVu = id;
   tri = null;
@@ -176,8 +167,7 @@ const dossier = $derived.by(() => {
 const tousAimes = $derived(tracks.length > 0 && tracks.every((x) => $liked.paths.has(x.path)));
 async function toggleFavorite() {
   const aimer = !tousAimes;
-  // Seuls les titres qui changent d'état sont envoyés au serveur.
-  await Promise.all(tracks.filter((x) => $liked.paths.has(x.path) !== aimer).map((x) => liked.toggle(x.path)));
+  if (!(await liked.setAll(tracks.map((x) => x.path), aimer))) return;
   toasts.push({ type: "success", title: $t(aimer ? "album_view.fav_added" : "album_view.fav_removed"), message: album?.title ?? "" });
 }
 
@@ -198,7 +188,6 @@ function changeSort(cle: string) {
     sens = "asc";
   }
 }
-const sortArrow = (cle: string) => (tri === cle ? (sens === "asc" ? "material-symbols:arrow-upward-rounded" : "material-symbols:arrow-downward-rounded") : null);
 
 // Dans l'ordre du disque, un album en plusieurs disques se lit disque par disque.
 const disques = $derived.by(() => {
@@ -426,8 +415,8 @@ const albumType = $derived(album && ["single", "ep", "compilation"].includes(alb
       <SegmentedControl variant="discret" label={$t("common.sort")} value={tri ?? "n"} onchange={changeSort}
                         options={[
                           { value: "n", label: $t("album_view.sort_number") },
-                          { value: "title", label: $t("album_view.sort_title"), after: sortArrow("title") },
-                          { value: "duration", label: $t("album_view.sort_duration"), after: sortArrow("duration") },
+                          { value: "title", label: $t("album_view.sort_title"), after: sortArrow("title", tri, sens) },
+                          { value: "duration", label: $t("album_view.sort_duration"), after: sortArrow("duration", tri, sens) },
                         ]} />
     {/if}
     {#if grille}

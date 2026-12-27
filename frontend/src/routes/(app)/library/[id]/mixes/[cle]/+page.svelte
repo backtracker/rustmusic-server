@@ -3,7 +3,6 @@
 // chiffres, ce que contient le tirage (genres, époques, qualité), puis ses morceaux, ses
 // albums ou ses artistes (`?vue=`). Le tirage est celui des cartes (même cache du jour).
 import { page } from "$app/state";
-import { goto } from "$app/navigation";
 import { untrack } from "svelte";
 import Icon from "@iconify/svelte";
 import { t, tc, lang } from "$lib/i18n/i18n";
@@ -12,7 +11,7 @@ import { formatDayMonth, listenDuration } from "$lib/utils/date";
 import { genreBars, eraBars, yearSpan } from "$lib/utils/trackBreakdown";
 import { versions } from "$lib/stores/library/versions.store";
 import { trackTier, type PalierPiste } from "$lib/utils/audioFormat";
-import { resetTagCache, sortTracks, type SortDir } from "$lib/config/trackColumns";
+import { sortTracks, type SortDir } from "$lib/config/trackColumns";
 import { findMix } from "$lib/config/mixes";
 import { draw, preview, renew, generationMix } from "$lib/stores/mix/mix.store";
 import { selectionStore } from "$lib/stores/library/selection.store";
@@ -30,14 +29,17 @@ import ViewModeSwitch from "$lib/components/ui/input/ViewModeSwitch.svelte";
 import SelectionToggle from "$lib/components/ui/selection/SelectionToggle.svelte";
 import CollectionBrowser from "$lib/components/library/common/CollectionBrowser.svelte";
 import BarsCard from "$lib/components/library/common/BarsCard.svelte";
-import type { AlbumListRow as Album, ArtistListRow as Artist, TrackListRow } from "$lib/types/response/library";
+import type { TrackListRow } from "$lib/types/response/library";
 import type { Playlist } from "$lib/types/response/playlist";
 import type { Axis } from "$lib/utils/listFilters";
 import { filterAlbums, filterTracks, readPageFilters, writePageFilters } from "$lib/utils/pageFilters";
+import { setAddressParam } from "$lib/utils/address";
+import { byPresence } from "$lib/utils/collection";
 
 let { data } = $props();
 
 const libraryId = $derived(data.library.id);
+const cle = $derived(data.cle);
 const mix = $derived(findMix(data.cle, data.mixGenres, data.allAlbums, data.hires, (page.data.playlists ?? []) as Playlist[], $t));
 // Les filtres proposés : pas l'axe du mix (son genre, sa décennie, le Hi-Res).
 const axesMix = $derived.by((): Axis[] => {
@@ -62,40 +64,26 @@ const tirage = $derived($versions.onMain(liste ?? []));
 const tracks = $derived(filterTracks(tirage, filtres, albumParId));
 
 let defilement = $state<HTMLDivElement | null>(null);
-// Un autre mix : la sélection, le cache des tags et le défilement repartent de zéro.
+// Un autre mix : la sélection et le défilement repartent de zéro.
 $effect(() => {
-  void data.cle;
+  void [libraryId, cle];
   untrack(() => {
     liste = null;
     selectionStore.stop();
-    resetTagCache();
     defilement?.scrollTo({ top: 0 });
   });
 });
 
 // ─── Albums et artistes du tirage, les plus présents d'abord ───
-function parPresence<T extends { id: string }>(cles: (string | null)[], tous: T[]): { item: T; n: number }[] {
-  const n = new Map<string, number>();
-  for (const c of cles) if (c) n.set(c, (n.get(c) ?? 0) + 1);
-  const parId = new Map(tous.map((x) => [x.id, x]));
-  return [...n.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([id, k]) => ({ item: parId.get(id)!, n: k }))
-    .filter((x) => !!x.item);
-}
-const albumsTirage = $derived(parPresence<Album>(tirage.map((x) => x.album_id), data.allAlbums).map((x) => x.item));
+const albumsTirage = $derived(byPresence(tirage.map((x) => x.album_id), data.allAlbums));
 const albums = $derived(filterAlbums(albumsTirage, filtres));
-const artistes = $derived(parPresence<Artist>(tracks.map((x) => x.artist_id), data.allArtists).map((x) => x.item));
+const artistes = $derived(byPresence(tracks.map((x) => x.artist_id), data.allArtists));
 
 const vue = $derived.by(() => {
   const v = page.url.searchParams.get("vue");
   return v === "albums" || v === "artistes" ? v : "morceaux";
 });
-function setVue(v: string) {
-  const url = new URL(page.url.href);
-  url.searchParams.set("vue", v);
-  goto(url.pathname + url.search, { replaceState: true, noScroll: true, keepFocus: true });
-}
+const setVue = (v: string) => setAddressParam(page.url, "vue", v);
 
 // L'ordre du tirage d'abord (« tirage » n'est pas une colonne : la liste reste telle quelle).
 let tri = $state<string>("tirage");
@@ -138,7 +126,7 @@ const h = $derived(mix?.h ?? 150);
       <div class="absolute inset-0 bg-neutral-200 dark:bg-white/6 animate-pulse"></div>
     {:else if pochettes.length >= 4}
       <div class="absolute inset-0 grid grid-cols-2 grid-rows-2 gap-0.5">
-        {#each pochettes as p (p)}<CoverImg path={p} size="thumb" alt="" class="w-full h-full object-cover" />{/each}
+        {#each pochettes as p, i (i)}<CoverImg path={p} size="thumb" alt="" class="w-full h-full object-cover" />{/each}
       </div>
     {:else if pochettes.length > 0}
       <CoverImg path={pochettes[0]} alt="" class="absolute inset-0 w-full h-full object-cover" />

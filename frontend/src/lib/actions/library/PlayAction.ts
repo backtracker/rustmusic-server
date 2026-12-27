@@ -1,7 +1,7 @@
 import { get } from "svelte/store";
 
 import { t, tc } from "$lib/i18n/i18n";
-import { sendJson } from "$lib/api/json";
+import { fetchList } from "$lib/api/notify";
 import { versions } from "$lib/stores/library/versions.store";
 import { player } from "$lib/stores/player/player.store";
 import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
@@ -74,8 +74,7 @@ export async function handleGenrePlay(libraryId: number, genre: string, melanger
 /** Cent titres d'un tirage du serveur (GET /mix), déjà variés en artistes. */
 async function drawAndPlay(libraryId: number, query: Record<string, string>) {
     const params = new URLSearchParams({ ...query, limit: "100" });
-    const { result } = await sendJson<TrackListRow[]>(`/api/libraries/${libraryId}/mix?${params}`);
-    handleTracksPlay(result?.data ?? [], false, libraryId);
+    handleTracksPlay(await fetchList<TrackListRow>(`/api/libraries/${libraryId}/mix?${params}`), false, libraryId);
 }
 
 /** Un mix d'époque : une décennie entière, ou une seule année. */
@@ -86,8 +85,8 @@ export function handlePeriodMix(libraryId: number, decennie: number, annee: numb
 /** Cent titres pris au hasard dans des albums donnés, aux seules qualités de `sounds` (un niveau, un de ses groupes), variés en artistes. */
 export async function handleAlbumsMix(libraryId: number, albumIds: string[], sounds: string[]) {
     if (albumIds.length === 0) return;
-    const { result } = await sendJson<TrackListRow[]>(`/api/libraries/${libraryId}/mix/albums`, "POST", { albums: albumIds.flatMap(get(versions).cardsOf), sounds, limit: 100 });
-    handleTracksPlay(result?.data ?? [], false, libraryId);
+    const body = { albums: albumIds.flatMap(get(versions).cardsOf), sounds, limit: 100 };
+    handleTracksPlay(await fetchList<TrackListRow>(`/api/libraries/${libraryId}/mix/albums`, fetch, body), false, libraryId);
 }
 
 /** Cent titres tirés au hasard dans la bibliothèque. */

@@ -72,11 +72,15 @@ impl PodcastRepository {
             .await
     }
 
-    /// Tous les flux, tous profils confondus : le rafraîchissement de fond.
+    /// Tous les flux des profils rattachés à un compte : le rafraîchissement de fond.
     pub async fn all_feed_states(pool: &SqlitePool) -> Result<Vec<FeedState>, sqlx::Error> {
-        sqlx::query_as("SELECT id, feed_url, etag, last_modified, image_url, cover_path FROM podcasts ORDER BY checked_at")
-            .fetch_all(pool)
-            .await
+        sqlx::query_as(
+            "SELECT p.id, p.feed_url, p.etag, p.last_modified, p.image_url, p.cover_path
+               FROM podcasts p JOIN profil f ON f.id = p.profil_id
+              WHERE f.user_id IS NOT NULL ORDER BY p.checked_at",
+        )
+        .fetch_all(pool)
+        .await
     }
 
     pub async fn delete(pool: &SqlitePool, id: i64) -> Result<(), sqlx::Error> {

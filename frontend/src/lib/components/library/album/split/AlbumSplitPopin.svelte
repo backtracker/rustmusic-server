@@ -15,6 +15,7 @@
   import AlbumSplitGroup from "$lib/components/library/album/split/AlbumSplitGroup.svelte";
   import AlbumSplitNote from "$lib/components/library/album/split/AlbumSplitNote.svelte";
   import type { AlbumSplitInfo, TrackListRow } from "$lib/types/response/library";
+  import { dialogFocus } from "$lib/utils/dialogFocus";
 
   let { libraryId, albumId, title, onclose }: { libraryId: number; albumId: string; title: string; onclose: () => void } = $props();
 
@@ -114,7 +115,7 @@
 <div class="fixed inset-0 z-10000 flex items-center justify-center p-6 max-sm:p-2 pointer-events-none">
   <div class="relative w-full max-w-[980px] max-h-[88vh] max-sm:max-h-[94dvh] pointer-events-auto flex flex-col overflow-hidden rounded-3xl text-(--rg-tx) bg-(--rg-bg) border border-(--rg-bd2)
               shadow-[0_24px_60px_-12px_rgba(0,0,0,0.3)] dark:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]"
-       role="dialog" aria-modal="true" aria-label={titre} transition:scale={{ duration: 180, start: 0.96 }}>
+       use:dialogFocus role="dialog" aria-modal="true" aria-label={titre} transition:scale={{ duration: 180, start: 0.96 }}>
 
     <div class="shrink-0 flex flex-wrap items-center gap-x-4 gap-y-3 pt-6 pb-4.5 pl-7 pr-5.5 max-sm:pt-4 max-sm:px-4">
       <span class="shrink-0 w-13 h-13 max-sm:hidden rounded-[15px] flex items-center justify-center border border-(--rg-gbd) bg-(--rg-gbg) text-(--rg-gtx)"><Icon icon="lucide:split" width={24} /></span>

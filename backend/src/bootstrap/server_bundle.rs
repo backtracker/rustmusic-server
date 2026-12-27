@@ -63,7 +63,7 @@ impl Bundle for ServerBundle {
             //Fonctions en ligne (coupées par défaut) : réglages, vérification des
             //flux de podcasts ; les écoutes en attente partent en tâche de fond
             crate::service::podcast::podcast_service::init(state.db.pool()).await;
-            crate::service::radio::radio_service::init(state.db.pool()).await;
+            crate::service::radio::radio_service::reload_enabled(state.db.pool()).await;
             //Pistes CUE : leurs bornes, lues à l'ouverture du son
             crate::service::library::cue_bounds::init(state.db.pool());
             //Radios lues par le serveur lui-même (carte son, AirPlay)
@@ -74,6 +74,9 @@ impl Bundle for ServerBundle {
             //Cache des conversions : réglages, limite des conversions simultanées,
             //dossier remis d'accord avec l'index, purge sous la taille maximale
             tokio::spawn(crate::service::transcode::transcode_cache::init(state.db.pool().clone()));
+
+            //Vieilles traces de connexion et sessions terminées
+            crate::service::auth::history_purge::start(state.db.pool().clone());
 
             //Rescan automatique : dossiers surveillés, et rescan périodique (partages réseau)
             crate::service::library::folder_watch::start(state.db.pool().clone());

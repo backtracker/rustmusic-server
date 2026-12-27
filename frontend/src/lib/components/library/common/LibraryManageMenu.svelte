@@ -6,15 +6,15 @@
   import { goto, invalidateAll } from "$app/navigation";
   import { page } from "$app/state";
   import Icon from "@iconify/svelte";
-  import { t, tc, lang } from "$lib/i18n/i18n";
+  import { t, tc } from "$lib/i18n/i18n";
   import { sendJson } from "$lib/api/json";
+  import { toastFailure } from "$lib/api/notify";
   import { formatSize, formatNumber } from "$lib/utils/format";
   import { forgetLocations } from "$lib/utils/trackLocation";
   import { libraryStore } from "$lib/stores/library/library.store";
   import { artistCheck } from "$lib/stores/library/artistCheck.store";
   import { popinStore } from "$lib/stores/ui/popin/popin.store";
   import { foundPlaylists } from "$lib/stores/playlist/foundPlaylists.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
   import MenuAction from "$lib/components/ui/menu/MenuAction.svelte";
   import Dialog from "$lib/components/ui/dialog/Dialog.svelte";
   import RenameLibraryPopin from "$lib/components/library/common/popin/RenameLibraryPopin.svelte";
@@ -66,12 +66,7 @@
 
   /** Une action du serveur ; son refus (403, validation) s'affiche en toast. */
   async function call(url: string, method: "POST" | "PUT" | "DELETE", titre: string): Promise<boolean> {
-    const { result, error } = await sendJson(url, method);
-    if (!result?.valid) {
-      toasts.push({ type: "error", title: titre, message: error ?? Object.values(result?.errors ?? {})[0] ?? "" });
-      return false;
-    }
-    return true;
+    return toastFailure(await sendJson(url, method), titre);
   }
 
   async function rescan() {
@@ -126,8 +121,8 @@
       onConfirm: async () => {
         if (!(await call(`/api/libraries/${lib.id}`, "DELETE", $t("library_head.delete")))) return;
         forgetLocations();
-        await invalidateAll();
-        await goto("/account");
+        // Ensemble : recharger d'abord redemanderait la bibliothèque disparue
+        await goto("/account", { invalidateAll: true });
       },
     }, { icon: "material-symbols:delete-outline-rounded" });
   }

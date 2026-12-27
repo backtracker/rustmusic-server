@@ -128,7 +128,8 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "ma_musique": "Ma musique",
             "serveur": "Serveur",
             "station_injoignable": "Station injoignable.",
-            "supprimer_le_compte_p0_ses_sessions_sont": "Supprimer le compte « {p0} » ? Ses sessions sont fermées, ses profils restent sur le serveur.",
+            "supprimer_le_compte_p0": "Supprimer le compte « {p0} » ? Ses sessions sont fermées et ses profils sont supprimés pour de bon, avec leurs bibliothèques, playlists, titres aimés et épisodes téléchargés. Vos fichiers de musique ne sont pas touchés.",
+            "supprimer_le_compte_profil_origine": "Ce compte possède le profil d'origine du serveur, qui ne peut pas être supprimé : ce profil et son contenu passeront à votre compte.",
             "supprimer_le_profil_p0_ses_bibliotheques": "Supprimer le profil « {p0} » ? Ses bibliothèques, playlists et favoris seront supprimés.",
             "tags": "Tags",
             "theme_clair": "Thème clair",
@@ -158,6 +159,8 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "identifiant_inconnu": "identifiant inconnu",
             "la_bibliotheque": "la bibliothèque",
             "mauvais_mot_de_passe": "mauvais mot de passe",
+            "mauvais_code": "mauvais code",
+            "code_deja_utilise": "code déjà utilisé",
             "nom_vide": "nom vide",
             "sans_email": "sans email",
             "sur": "sûr",
@@ -170,7 +173,11 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "electronique": "Électronique",
             "episode_illisible": "Épisode illisible.",
             "etat_du_serveur_indisponible_session_exp": "État du serveur indisponible (session expirée ?)",
-            "ecarte": "écarté"
+            "ecarte": "écarté",
+            "douteux": "douteux",
+            "bon": "Bon",
+            "fichiers_renommes": "{p0} fichier(s) renommé(s){p1}. Annulable depuis le journal.",
+            "aucune_pour_l_instant": "Aucune pour l'instant"
         }
     },
     "en": {
@@ -300,7 +307,8 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "ma_musique": "My music",
             "serveur": "Server",
             "station_injoignable": "Station unreachable.",
-            "supprimer_le_compte_p0_ses_sessions_sont": "Delete the account \"{p0}\"? Its sessions are closed, its profiles stay on the server.",
+            "supprimer_le_compte_p0": "Delete the account \"{p0}\"? Its sessions are closed and its profiles are deleted for good, with their libraries, playlists, liked tracks and downloaded episodes. Your music files are not touched.",
+            "supprimer_le_compte_profil_origine": "This account owns the server's original profile, which cannot be deleted: that profile and its content will move to your account.",
             "supprimer_le_profil_p0_ses_bibliotheques": "Delete the profile \"{p0}\"? Its libraries, playlists and favourites will be deleted.",
             "tags": "Tags",
             "theme_clair": "Light theme",
@@ -330,6 +338,8 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "identifiant_inconnu": "unknown login",
             "la_bibliotheque": "the library",
             "mauvais_mot_de_passe": "wrong password",
+            "mauvais_code": "wrong code",
+            "code_deja_utilise": "code already used",
             "nom_vide": "empty name",
             "sans_email": "no email",
             "sur": "sure",
@@ -342,7 +352,11 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "electronique": "Electronic",
             "episode_illisible": "Unreadable episode.",
             "etat_du_serveur_indisponible_session_exp": "Server state unavailable (session expired?)",
-            "ecarte": "rejected"
+            "ecarte": "rejected",
+            "douteux": "doubtful",
+            "bon": "Good",
+            "fichiers_renommes": "{p0} file(s) renamed{p1}. Can be undone from the log.",
+            "aucune_pour_l_instant": "None yet"
         }
     },
     "es": {
@@ -472,7 +486,8 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "ma_musique": "Mi música",
             "serveur": "Servidor",
             "station_injoignable": "Emisora inaccesible.",
-            "supprimer_le_compte_p0_ses_sessions_sont": "¿Eliminar la cuenta «{p0}»? Sus sesiones se cierran, sus perfiles siguen en el servidor.",
+            "supprimer_le_compte_p0": "¿Eliminar la cuenta «{p0}»? Sus sesiones se cierran y sus perfiles se eliminan definitivamente, con sus bibliotecas, listas, favoritos y episodios descargados. Tus archivos de música no se tocan.",
+            "supprimer_le_compte_profil_origine": "Esta cuenta tiene el perfil original del servidor, que no se puede eliminar: ese perfil y su contenido pasarán a tu cuenta.",
             "supprimer_le_profil_p0_ses_bibliotheques": "¿Eliminar el perfil «{p0}»? Se eliminarán sus bibliotecas, listas y favoritos.",
             "tags": "Etiquetas",
             "theme_clair": "Tema claro",
@@ -502,6 +517,8 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "identifiant_inconnu": "usuario desconocido",
             "la_bibliotheque": "la biblioteca",
             "mauvais_mot_de_passe": "contraseña incorrecta",
+            "mauvais_code": "código incorrecto",
+            "code_deja_utilise": "código ya utilizado",
             "nom_vide": "nombre vacío",
             "sans_email": "sin correo",
             "sur": "seguro",
@@ -514,7 +531,11 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "electronique": "Electrónica",
             "episode_illisible": "Episodio ilegible.",
             "etat_du_serveur_indisponible_session_exp": "Estado del servidor no disponible (¿sesión caducada?)",
-            "ecarte": "descartado"
+            "ecarte": "descartado",
+            "douteux": "dudoso",
+            "bon": "Buena",
+            "fichiers_renommes": "{p0} archivo(s) renombrado(s){p1}. Se puede deshacer desde el registro.",
+            "aucune_pour_l_instant": "Ninguna por ahora"
         }
     },
     "de": {
@@ -644,7 +665,8 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "ma_musique": "Meine Musik",
             "serveur": "Server",
             "station_injoignable": "Sender nicht erreichbar.",
-            "supprimer_le_compte_p0_ses_sessions_sont": "Konto „{p0}“ löschen? Seine Sitzungen werden beendet, seine Profile bleiben auf dem Server.",
+            "supprimer_le_compte_p0": "Konto „{p0}“ löschen? Seine Sitzungen werden beendet und seine Profile endgültig gelöscht, samt Bibliotheken, Playlists, Lieblingstiteln und heruntergeladenen Folgen. Deine Musikdateien bleiben unberührt.",
+            "supprimer_le_compte_profil_origine": "Diesem Konto gehört das ursprüngliche Profil des Servers, das nicht gelöscht werden kann: Das Profil und sein Inhalt gehen an dein Konto über.",
             "supprimer_le_profil_p0_ses_bibliotheques": "Profil „{p0}“ löschen? Seine Bibliotheken, Playlists und Favoriten werden gelöscht.",
             "tags": "Tags",
             "theme_clair": "Helles Design",
@@ -674,6 +696,8 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "identifiant_inconnu": "unbekannte Kennung",
             "la_bibliotheque": "die Bibliothek",
             "mauvais_mot_de_passe": "falsches Passwort",
+            "mauvais_code": "falscher Code",
+            "code_deja_utilise": "Code bereits verwendet",
             "nom_vide": "leerer Name",
             "sans_email": "ohne E-Mail",
             "sur": "sicher",
@@ -686,7 +710,11 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "electronique": "Elektronisch",
             "episode_illisible": "Unlesbare Folge.",
             "etat_du_serveur_indisponible_session_exp": "Serverstatus nicht verfügbar (Sitzung abgelaufen?)",
-            "ecarte": "verworfen"
+            "ecarte": "verworfen",
+            "douteux": "zweifelhaft",
+            "bon": "Gut",
+            "fichiers_renommes": "{p0} Datei(en) umbenannt{p1}. Im Protokoll rückgängig zu machen.",
+            "aucune_pour_l_instant": "Noch keine"
         }
     },
     "it": {
@@ -816,7 +844,8 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "ma_musique": "La mia musica",
             "serveur": "Server",
             "station_injoignable": "Stazione irraggiungibile.",
-            "supprimer_le_compte_p0_ses_sessions_sont": "Eliminare l'account «{p0}»? Le sue sessioni vengono chiuse, i suoi profili restano sul server.",
+            "supprimer_le_compte_p0": "Eliminare l'account «{p0}»? Le sue sessioni vengono chiuse e i suoi profili eliminati definitivamente, con librerie, playlist, brani preferiti ed episodi scaricati. I tuoi file musicali non vengono toccati.",
+            "supprimer_le_compte_profil_origine": "Questo account possiede il profilo originale del server, che non può essere eliminato: il profilo e il suo contenuto passeranno al tuo account.",
             "supprimer_le_profil_p0_ses_bibliotheques": "Eliminare il profilo «{p0}»? Le sue librerie, playlist e preferiti saranno eliminati.",
             "tags": "Tag",
             "theme_clair": "Tema chiaro",
@@ -846,6 +875,8 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "identifiant_inconnu": "identificativo sconosciuto",
             "la_bibliotheque": "la libreria",
             "mauvais_mot_de_passe": "password errata",
+            "mauvais_code": "codice errato",
+            "code_deja_utilise": "codice già usato",
             "nom_vide": "nome vuoto",
             "sans_email": "senza email",
             "sur": "sicuro",
@@ -858,7 +889,11 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "electronique": "Elettronica",
             "episode_illisible": "Episodio illeggibile.",
             "etat_du_serveur_indisponible_session_exp": "Stato del server non disponibile (sessione scaduta?)",
-            "ecarte": "scartato"
+            "ecarte": "scartato",
+            "douteux": "dubbio",
+            "bon": "Buona",
+            "fichiers_renommes": "{p0} file rinominato/i{p1}. Annullabile dal registro.",
+            "aucune_pour_l_instant": "Nessuna per ora"
         }
     },
     "ru": {
@@ -988,7 +1023,8 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "ma_musique": "Моя музыка",
             "serveur": "Сервер",
             "station_injoignable": "Станция недоступна.",
-            "supprimer_le_compte_p0_ses_sessions_sont": "Удалить учётную запись «{p0}»? Её сеансы будут закрыты, профили останутся на сервере.",
+            "supprimer_le_compte_p0": "Удалить учётную запись «{p0}»? Её сеансы будут закрыты, а профили удалены навсегда вместе с библиотеками, плейлистами, любимыми треками и загруженными выпусками. Ваши музыкальные файлы не затрагиваются.",
+            "supprimer_le_compte_profil_origine": "Этой учётной записи принадлежит исходный профиль сервера, который нельзя удалить: профиль и его содержимое перейдут к вашей учётной записи.",
             "supprimer_le_profil_p0_ses_bibliotheques": "Удалить профиль «{p0}»? Его библиотеки, плейлисты и избранное будут удалены.",
             "tags": "Теги",
             "theme_clair": "Светлая тема",
@@ -1018,6 +1054,8 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "identifiant_inconnu": "неизвестный логин",
             "la_bibliotheque": "библиотека",
             "mauvais_mot_de_passe": "неверный пароль",
+            "mauvais_code": "неверный код",
+            "code_deja_utilise": "код уже использован",
             "nom_vide": "пустое имя",
             "sans_email": "без email",
             "sur": "надёжно",
@@ -1030,7 +1068,11 @@ export const MESSAGE_STRINGS: Record<string, { msg: Record<string, string> }> = 
             "electronique": "Электроника",
             "episode_illisible": "Выпуск не читается.",
             "etat_du_serveur_indisponible_session_exp": "Состояние сервера недоступно (сеанс истёк?)",
-            "ecarte": "отклонено"
+            "ecarte": "отклонено",
+            "douteux": "под вопросом",
+            "bon": "Хороший",
+            "fichiers_renommes": "Переименовано файлов: {p0}{p1}. Можно отменить в журнале.",
+            "aucune_pour_l_instant": "Пока нет"
         }
     }
 };

@@ -19,7 +19,7 @@ mod validator;
 use axum::Router;
 use karbon::http::{App, AppState};
 
-use crate::bootstrap::{ServerBundle, build_config, configure_logs, web_interface};
+use crate::bootstrap::{ServerBundle, apply_pending_restore, build_config, configure_logs, web_interface};
 use crate::controller::account::{AccountController, SubsonicAccessController};
 use crate::controller::account::settings::ProfilSettingsController;
 use crate::controller::admin::{ArtistCheckController, BackupController, DlnaController, ExplorerController, ExportController, MailSettingsController, OnlineSettingsController, PlaylistExportController, ServerController, TranscodeCacheController, UserAdminController};
@@ -34,6 +34,7 @@ use crate::controller::playlist::{FoundPlaylistController, PlaybackController, P
 use crate::controller::stream::StreamController;
 use crate::controller::tags::TagsController;
 use crate::security::guard::InstallToken;
+use crate::utils::http::uploaded_file::UPLOAD_MAX_BYTES;
 
 fn main() -> anyhow::Result<()> {
     //Réglage de l'allocateur avant le premier thread (cf. app::platform::memory)
@@ -61,7 +62,9 @@ async fn serve() -> anyhow::Result<()> {
     //(migrations, code d'installation) via le bundle. Les logs vont dans la
     //console, et les avertissements et erreurs aussi dans un fichier : un
     //démon sur un NAS n'a personne devant sa console
-    configure_logs(App::with_config(build_config()?))
+    let config = build_config()?;
+    apply_pending_restore(&config.db_name);
+    configure_logs(App::with_config(config))
         //Réglages SQLite sur chaque connexion du pool, pas sur une seule
         .db_init_sql(crate::bootstrap::CONNECTION_PRAGMAS)
         .extension(install_token.clone())
@@ -79,11 +82,17 @@ async fn serve() -> anyhow::Result<()> {
         .await
 }
 
+/// Les routes qui reçoivent des fichiers : axum refuse sinon tout corps de plus de 2 Mo,
+/// avant que la route n'applique sa propre limite.
+fn with_uploads(router: Router<AppState>) -> Router<AppState> {
+    router.layer(axum::extract::DefaultBodyLimit::max(UPLOAD_MAX_BYTES))
+}
+
 /// Tout sous /api pour ne pas entrer en collision avec les routes du
 /// frontend SvelteKit (/install, /auth sont aussi des pages).
 fn api_routes() -> Router<AppState> {
     Router::new()
-        .nest(AccountController::prefix(), AccountController::router())
+        .nest(AccountController::prefix(), with_uploads(AccountController::router()))
         .nest(SubsonicAccessController::prefix(), SubsonicAccessController::router())
         .nest(ProfilSettingsController::prefix(), ProfilSettingsController::router())
         .nest(AuthController::prefix(), AuthController::router())
@@ -95,7 +104,7 @@ fn api_routes() -> Router<AppState> {
         //Cache des conversions (téléchargements convertis), limite des conversions
         .nest(TranscodeCacheController::prefix(), TranscodeCacheController::router())
         .nest(DlnaController::prefix(), DlnaController::router())
-        .nest(ExportController::prefix(), ExportController::router())
+        .nest(ExportController::prefix(), with_uploads(ExportController::router()))
         .nest(ServerController::prefix(), ServerController::router())
         .nest(ServerInfoController::prefix(), ServerInfoController::router())
         //Documentation de l'API (OpenAPI, Swagger UI)
@@ -106,15 +115,57 @@ fn api_routes() -> Router<AppState> {
         .nest(ExplorerController::prefix(), ExplorerController::router())
         //Deux contrôleurs sous /libraries : gestion et navigation
         .nest(LibraryController::prefix(), LibraryController::router().merge(BrowseController::router()))
-        .nest(CoverController::prefix(), CoverController::router())
+        .nest(CoverController::prefix(), with_uploads(CoverController::router()))
         .nest(StreamController::prefix(), StreamController::router())
         .nest(LocalPlayerController::prefix(), LocalPlayerController::router())
         .nest(NetworkPlayerController::prefix(), NetworkPlayerController::router())
-        .nest(TagsController::prefix(), TagsController::router())
-        .nest(PodcastController::prefix(), PodcastController::router())
+        .nest(TagsController::prefix(), with_uploads(TagsController::router()))
+        .nest(PodcastController::prefix(), with_uploads(PodcastController::router()))
         .nest(RadioController::prefix(), RadioController::router())
         .nest(ScrobbleController::prefix(), ScrobbleController::router())
-        .nest(PlaylistController::prefix(), PlaylistController::router())
+        .nest(PlaylistController::prefix(), with_uploads(PlaylistController::router()))
         .nest(FoundPlaylistController::prefix(), FoundPlaylistController::router())
         .nest(PlaybackController::prefix(), PlaybackController::router())
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::body::{Body, to_bytes};
+    use axum::extract::Multipart;
+    use axum::http::Request;
+    use axum::routing::post;
+    use tower::ServiceExt;
+
+    use super::*;
+    use crate::test_support::TestServer;
+    use crate::utils::http::uploaded_file::{Upload, uploaded_file};
+
+    /// Envoie un fichier de `size` octets à une route limitée à `max` ; rend sa réponse.
+    async fn send(state: &AppState, size: usize, max: usize) -> String {
+        let route = move |multipart: Multipart| async move {
+            match uploaded_file(multipart, max).await {
+                Ok(Upload::File(bytes)) => format!("reçu {}", bytes.len()),
+                Ok(Upload::TooLarge) => "trop lourd".to_string(),
+                Ok(Upload::Missing) => "absent".to_string(),
+                Err(_) => "erreur".to_string(),
+            }
+        };
+        let router = with_uploads(Router::new().route("/", post(route))).with_state(state.clone());
+        let mut body = b"--limite\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.bin\"\r\n\r\n".to_vec();
+        body.resize(body.len() + size, b'x');
+        body.extend_from_slice(b"\r\n--limite--\r\n");
+        let request = Request::post("/").header("content-type", "multipart/form-data; boundary=limite").body(Body::from(body)).unwrap();
+        let response = router.oneshot(request).await.unwrap();
+        String::from_utf8(to_bytes(response.into_body(), usize::MAX).await.unwrap().to_vec()).unwrap()
+    }
+
+    /// axum coupe à 2 Mo par défaut : une pochette de 3 Mo était refusée sous une limite de 5.
+    #[tokio::test]
+    async fn a_file_above_two_megabytes_reaches_the_limit_of_its_route() {
+        const MB: usize = 1024 * 1024;
+        let server = TestServer::empty().await;
+        assert_eq!(send(&server.state, 3 * MB, 5 * MB).await, format!("reçu {}", 3 * MB));
+        assert_eq!(send(&server.state, 6 * MB, 5 * MB).await, "trop lourd");
+        server.cleanup().await;
+    }
 }

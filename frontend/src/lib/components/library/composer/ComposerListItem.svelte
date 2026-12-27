@@ -7,6 +7,7 @@ import ArtistAvatar from "$lib/components/ui/image/ArtistAvatar.svelte";
 import { handleComposerPlay } from "$lib/actions/library/PlayAction";
 import ComposerMenu from "./ComposerMenu.svelte";
 import type { ComposerView } from "$lib/types/response/library";
+import { menuPoint } from "$lib/utils/cardEvents";
 
 let { libraryId, composer }: { libraryId: number; composer: ComposerView } = $props();
 
@@ -22,7 +23,7 @@ function play(e: MouseEvent) {
 </script>
 
 <a {href} class="card-artist group relative flex flex-col items-center gap-2.5 min-w-0 text-center cursor-pointer"
-   oncontextmenu={(e) => { e.preventDefault(); menu = { x: e.clientX, y: e.clientY }; }}>
+   oncontextmenu={(e) => { e.preventDefault(); menu = menuPoint(e); }}>
     <div class="relative w-full aspect-square">
         <div class="absolute inset-0 rounded-full overflow-hidden bg-(--rg-s2) shadow-[0_12px_18px_-10px_rgba(0,0,0,0.35)] dark:shadow-[0_12px_20px_-10px_rgba(0,0,0,0.7)]">
             {#if composer.thumbnail_path}
@@ -35,7 +36,7 @@ function play(e: MouseEvent) {
         <button type="button" class="absolute right-1 top-1 z-2 w-7.5 h-7.5 rounded-lg flex items-center justify-center cursor-pointer
                                     bg-black/55 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/75"
                 title={$t("artists_view.more")} aria-label={$t("artists_view.more")}
-                onclick={(e) => { e.preventDefault(); e.stopPropagation(); menu = { x: e.clientX, y: e.clientY }; }}>
+                onclick={(e) => { e.preventDefault(); e.stopPropagation(); menu = menuPoint(e); }}>
             <Icon icon="material-symbols:more-horiz" width="18" />
         </button>
         <button type="button" class="absolute right-[7%] bottom-[7%] z-2 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer

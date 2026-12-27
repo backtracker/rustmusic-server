@@ -141,7 +141,8 @@ pub fn decode(raw: &str) -> String {
         }
         let c = rest.chars().next().unwrap();
         if c == '&' {
-            if let Some(semi) = rest.find(';').filter(|&i| i <= 10) {
+            // Cherché sur la longueur d'une entité : chaque « & » relirait sinon tout le reste.
+            if let Some(semi) = rest.bytes().take(11).position(|b| b == b';') {
                 let entity = &rest[1..semi];
                 let decoded = match entity {
                     "lt" => Some('<'),
@@ -169,11 +170,14 @@ pub fn decode(raw: &str) -> String {
     out
 }
 
-/// Échappe un texte pour l'insérer dans du XML.
+/// Échappe un texte pour l'insérer dans du XML. Les caractères de contrôle que XML 1.0
+/// interdit même échappés (un tag mal écrit en porte parfois) sont retirés.
 pub fn escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
         match c {
+            '\t' | '\n' | '\r' => out.push(c),
+            '\0'..='\u{1f}' | '\u{fffe}' | '\u{ffff}' => {}
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             '&' => out.push_str("&amp;"),
@@ -237,5 +241,6 @@ mod tests {
     fn escape_round_trips() {
         let s = r#"AC/DC "Back" <in> & 'Black'"#;
         assert_eq!(decode(&escape(s)), s);
+        assert_eq!(escape("a\0b\u{1b}c\td"), "abc\td");
     }
 }

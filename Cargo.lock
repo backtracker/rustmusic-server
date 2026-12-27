@@ -2006,9 +2006,9 @@ dependencies = [
 
 [[package]]
 name = "karbon-audio"
-version = "0.3.7"
+version = "0.3.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1c05b82741031bc46cf4461d3e9a109fe682df49b9b2b0a76441c67521e714e"
+checksum = "f57cb874dd5c825aa3523e2da3f7db376b417a85b0f058ccff5bb09bc6efb32a"
 dependencies = [
  "karbon-audio-lgpl",
  "serde",
@@ -2017,9 +2017,9 @@ dependencies = [
 
 [[package]]
 name = "karbon-audio-lgpl"
-version = "0.3.7"
+version = "0.3.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "886a5530f641c981c301c6dcdd90696a1a37189c2bce13ae705493626de13380"
+checksum = "613c7978d91dbc56d69340c4969191a9b301173173abfa8fe64f7a9b1904a1ed"
 
 [[package]]
 name = "karbon-framework"
@@ -3391,7 +3391,7 @@ dependencies = [
 
 [[package]]
 name = "rustmusic-server"
-version = "0.5.19"
+version = "0.5.20"
 dependencies = [
  "anyhow",
  "async-trait",

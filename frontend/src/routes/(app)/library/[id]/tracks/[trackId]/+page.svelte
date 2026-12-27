@@ -33,6 +33,7 @@ import TagEditor from "$lib/components/tags/TagEditor.svelte";
 import { filePath, isCueTrack, splitPath } from "$lib/utils/trackPath";
 import type { TrackListRow } from "$lib/types/response/library";
 import { playStats, withPlayStats } from "$lib/stores/library/playStats.store";
+import { copyText } from "$lib/utils/clipboard";
 
 let { data } = $props();
 
@@ -49,8 +50,9 @@ let defilement = $state<HTMLDivElement | null>(null);
 let menu = $state<{ x: number; y: number } | null>(null);
 
 // Un autre morceau (précédent, suivant) : on repart du haut de la fiche.
+const trackId = $derived(data.track?.id);
 $effect(() => {
-  void track?.id;
+  void trackId;
   untrack(() => defilement?.scrollTo({ top: 0 }));
 });
 
@@ -199,12 +201,8 @@ function editTags() {
 
 async function copy() {
   if (!track) return;
-  try {
-    await navigator.clipboard.writeText(filePath(track.path));
-    toasts.push({ type: "success", title: chemin.fichier, message: $t("common.copied") });
-  } catch {
-    // Presse-papiers refusé (page non sécurisée) : le chemin reste sélectionnable à l'écran.
-  }
+  // Refusé par le navigateur : le chemin reste sélectionnable à l'écran.
+  if (await copyText(filePath(track.path))) toasts.push({ type: "success", title: chemin.fichier, message: $t("common.copied") });
 }
 
 // La fiche du menu : celle de l'album, sinon une ligne bâtie sur le détail (mêmes champs utiles).

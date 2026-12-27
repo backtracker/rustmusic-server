@@ -28,12 +28,14 @@ impl TwoFactorRepository {
     }
 
     /// Pose un secret en attente de confirmation (remplace un précédent non activé).
-    pub async fn save_pending(state: &AppState, user_id: &str, secret: &str) -> Result<(), sqlx::Error> {
-        sqlx::query(
+    /// `false` si la double authentification est déjà active : son secret reste en place.
+    pub async fn save_pending(state: &AppState, user_id: &str, secret: &str) -> Result<bool, sqlx::Error> {
+        let result = sqlx::query(
             r#"
             INSERT INTO user_two_factor (user_id, secret, is_enabled)
             VALUES (?, ?, 0)
-            ON CONFLICT(user_id) DO UPDATE SET secret = excluded.secret, is_enabled = 0, verified_at = NULL
+            ON CONFLICT(user_id) DO UPDATE SET secret = excluded.secret, verified_at = NULL, last_step = NULL
+            WHERE is_enabled = 0
             "#,
         )
         .bind(user_id)
@@ -41,17 +43,30 @@ impl TwoFactorRepository {
         .execute(state.db.pool())
         .await?;
 
-        Ok(())
+        Ok(result.rows_affected() == 1)
     }
 
-    /// Active la double authentification (code de confirmation validé).
-    pub async fn enable(conn: &mut sqlx::SqliteConnection, user_id: &str) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE user_two_factor SET is_enabled = 1, verified_at = CURRENT_TIMESTAMP WHERE user_id = ?")
+    /// Active la double authentification (code de confirmation validé, du pas `step`).
+    pub async fn enable(conn: &mut sqlx::SqliteConnection, user_id: &str, step: i64) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE user_two_factor SET is_enabled = 1, verified_at = CURRENT_TIMESTAMP, last_step = ? WHERE user_id = ?")
+            .bind(step)
             .bind(user_id)
             .execute(conn)
             .await?;
 
         Ok(())
+    }
+
+    /// Consomme le code du pas `step` ; `false` s'il a déjà servi (lui ou un plus récent).
+    pub async fn consume_step(state: &AppState, user_id: &str, step: i64) -> Result<bool, sqlx::Error> {
+        let result = sqlx::query("UPDATE user_two_factor SET last_step = ? WHERE user_id = ? AND (last_step IS NULL OR last_step < ?)")
+            .bind(step)
+            .bind(user_id)
+            .bind(step)
+            .execute(state.db.pool())
+            .await?;
+
+        Ok(result.rows_affected() == 1)
     }
 
     /// Désactive : secret, codes de secours et défis supprimés.
@@ -145,7 +160,7 @@ impl TwoFactorRepository {
     }
 
     /// Le compte d'un défi encore valable, en comptant une tentative de plus.
-    /// `None` s'il est inconnu, expiré, utilisé ou épuisé.
+    /// `None` s'il est inconnu, expiré, utilisé ou épuisé, ou si le compte est verrouillé.
     pub async fn attempt_challenge(state: &AppState, challenge_hash: &str) -> Result<Option<String>, sqlx::Error> {
         sqlx::query_scalar(
             r#"
@@ -156,6 +171,10 @@ impl TwoFactorRepository {
               AND used_at IS NULL
               AND attempts < ?
               AND expires_at > CURRENT_TIMESTAMP
+              AND NOT EXISTS (
+                  SELECT 1 FROM users u
+                  WHERE u.id = user_two_factor_codes.user_id AND u.locked_until > CURRENT_TIMESTAMP
+              )
             RETURNING user_id
             "#,
         )
@@ -164,6 +183,15 @@ impl TwoFactorRepository {
         .bind(MAX_CHALLENGE_ATTEMPTS)
         .fetch_optional(state.db.pool())
         .await
+    }
+
+    /// Supprime les défis expirés : ils ne servent plus à rien.
+    pub async fn delete_expired_challenges(state: &AppState) -> Result<(), sqlx::Error> {
+        sqlx::query("DELETE FROM user_two_factor_codes WHERE expires_at <= CURRENT_TIMESTAMP")
+            .execute(state.db.pool())
+            .await?;
+
+        Ok(())
     }
 
     /// Clôt un défi réussi.

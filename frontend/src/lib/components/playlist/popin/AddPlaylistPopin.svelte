@@ -10,7 +10,7 @@
   import type { Playlist } from "$lib/types/response/playlist";
   import { PLAYLIST_COLORS, PLAYLIST_ICONS } from "../playlistConfig";
   import PlaylistFields from "./PlaylistFields.svelte";
-  import PlaylistPopinFooter from "./PlaylistPopinFooter.svelte";
+  import PopinFooter from "$lib/components/ui/popin/PopinFooter.svelte";
 
   let { apresCreation }: { apresCreation?: (pl: Playlist) => void } = $props();
 
@@ -55,6 +55,6 @@
                 apercuNom={$t("playlist.new")} apercuSous="{$t('home.tracks_n').replace('{n}', '0')} · {$t('home.playlist')}"
                 namePlaceholder={$t("popins.playlist_name_placeholder")} error={errorName} disabled={isSubmitting} onsubmit={submit} />
 
-<PlaylistPopinFooter bleed cancelLabel={$t("common.cancel")} oncancel={() => popinStore.close()} cancelDisabled={isSubmitting}
+<PopinFooter bleed cancelLabel={$t("common.cancel")} oncancel={() => popinStore.close()} cancelDisabled={isSubmitting}
                      submitLabel={isSubmitting ? $t("forms.creating") : $t("common.create")} submitIcon="material-symbols:add-rounded"
                      onsubmit={submit} busy={isSubmitting} {submitStyle} />

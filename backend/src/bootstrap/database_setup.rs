@@ -75,6 +75,9 @@ pub async fn prepare_database(pool: &DbPool) -> anyhow::Result<()> {
         // library_cache : WHERE genre → page genres
         "CREATE INDEX IF NOT EXISTS idx_lc_genre ON library_cache(genre)",
 
+        // playlist_items : WHERE library_track_id = ? → retrait d'une piste (cascade), réaffectation d'un fichier déplacé
+        "CREATE INDEX IF NOT EXISTS idx_pi_library_track ON playlist_items(library_track_id)",
+
         // recent_files : ORDER BY last_played_at → récents
         "CREATE INDEX IF NOT EXISTS idx_rf_last_played ON recent_files(last_played_at DESC)",
     ];

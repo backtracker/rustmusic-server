@@ -18,6 +18,7 @@ use std::io::{Read, SeekFrom};
 use axum::body::Body;
 use axum::http::header::{ACCEPT_RANGES, CACHE_CONTROL, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE, RANGE};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
+use axum::http::response::Builder;
 use axum::response::Response;
 use karbon::error::{AppError, AppResult};
 use karbon_audio::library::TrackRef;
@@ -185,29 +186,8 @@ async fn file_response(file: &CachedFile, headers: &HeaderMap) -> std::io::Resul
     let response = Response::builder()
         .header(CONTENT_TYPE, file.format.mime_type())
         .header(CACHE_CONTROL, "private, no-transform")
-        .header(ACCEPT_RANGES, "bytes")
         .header(CACHE_HEADER, file.origin.header());
-
-    let (response, start, length) = match parse_range(headers) {
-        Some((start, end)) => match byte_span(start, end, total) {
-            Some((start, end)) => {
-                let length = end - start + 1;
-                let response = response
-                    .status(StatusCode::PARTIAL_CONTENT)
-                    .header(CONTENT_RANGE, format!("bytes {start}-{end}/{total}"))
-                    .header(CONTENT_LENGTH, length);
-                (response, start, length)
-            }
-            None => {
-                return response
-                    .status(StatusCode::RANGE_NOT_SATISFIABLE)
-                    .header(CONTENT_RANGE, format!("bytes */{total}"))
-                    .body(Body::empty())
-                    .map_err(std::io::Error::other);
-            }
-        },
-        None => (response.header(CONTENT_LENGTH, total), 0, total),
-    };
+    let (response, start, length) = with_span(response, headers, total);
 
     if start > 0 {
         handle.seek(SeekFrom::Start(start)).await?;
@@ -232,43 +212,48 @@ fn byte_span(start: u64, end: Option<u64>, total: u64) -> Option<(u64, u64)> {
     (end >= start).then_some((start, end))
 }
 
+/// Statut et en-têtes de la partie demandée d'un contenu de taille connue, avec son début et
+/// sa longueur : tout, une plage, ou rien (416) quand la plage est hors du contenu.
+fn with_span(response: Builder, headers: &HeaderMap, total: u64) -> (Builder, u64, u64) {
+    let response = response.header(ACCEPT_RANGES, "bytes");
+    let Some((start, end)) = parse_range(headers) else {
+        return (response.header(CONTENT_LENGTH, total), 0, total);
+    };
+    match byte_span(start, end, total) {
+        Some((start, end)) => {
+            let length = end - start + 1;
+            let response = response
+                .status(StatusCode::PARTIAL_CONTENT)
+                .header(CONTENT_RANGE, format!("bytes {start}-{end}/{total}"))
+                .header(CONTENT_LENGTH, length);
+            (response, start, length)
+        }
+        None => {
+            let response = response
+                .status(StatusCode::RANGE_NOT_SATISFIABLE)
+                .header(CONTENT_RANGE, format!("bytes */{total}"))
+                .header(CONTENT_LENGTH, 0);
+            (response, 0, 0)
+        }
+    }
+}
+
 /// Un flux ouvert : le fichier tel quel (avec reprise par `Range`), ou la conversion au
 /// fil de l'eau, qui garde sa place (`permit`) jusqu'à la fin de l'envoi.
 fn stream_response(mut stream: TrackStream, headers: &HeaderMap, permit: Option<ConversionPermit<'static>>) -> AppResult<Response> {
-    let total = stream.content_length();
-
-    //Reprise : seulement sur un fichier servi tel quel (taille connue)
-    let span = match (parse_range(headers), total) {
-        (Some((start, end)), Some(total)) => byte_span(start, end, total).map(|(start, end)| (start, end, total)),
-        _ => None,
-    };
-
-    let mut response = Response::builder()
+    let response = Response::builder()
         .header(CONTENT_TYPE, stream.mime_type())
         .header(CACHE_CONTROL, "private, no-transform");
 
-    //Combien d'octets envoyer (None = jusqu'à la fin du flux transcodé)
-    let mut remaining: Option<u64> = None;
-    let mut seek_to = 0;
-
-    match (span, total) {
-        (Some((start, end, total)), _) => {
-            let length = end - start + 1;
-            remaining = Some(length);
-            seek_to = start;
-            response = response
-                .status(StatusCode::PARTIAL_CONTENT)
-                .header(ACCEPT_RANGES, "bytes")
-                .header(CONTENT_RANGE, format!("bytes {start}-{end}/{total}"))
-                .header(CONTENT_LENGTH, length);
+    //Reprise seulement sur un fichier servi tel quel (taille connue) ; `remaining` : octets
+    //à envoyer (None = jusqu'à la fin du flux transcodé)
+    let (response, seek_to, mut remaining) = match stream.content_length() {
+        Some(total) => {
+            let (response, start, length) = with_span(response, headers, total);
+            (response, start, Some(length))
         }
-        (None, Some(total)) => {
-            response = response.header(ACCEPT_RANGES, "bytes").header(CONTENT_LENGTH, total);
-        }
-        (None, None) => {
-            response = response.header("x-transcoded", HeaderValue::from_static("1"));
-        }
-    }
+        None => (response.header("x-transcoded", HeaderValue::from_static("1")), 0, None),
+    };
 
     //Lecture bloquante dans un thread, poussée vers le corps de la réponse
     let (sender, receiver) = tokio::sync::mpsc::channel::<std::io::Result<Vec<u8>>>(8);
@@ -287,7 +272,7 @@ fn stream_response(mut stream: TrackStream, headers: &HeaderMap, permit: Option<
         }
 
         loop {
-            let want = remaining.map_or(CHUNK, |left| (left as usize).min(CHUNK));
+            let want = remaining.map_or(CHUNK, |left| left.min(CHUNK as u64) as usize);
             if want == 0 {
                 break;
             }
@@ -381,5 +366,14 @@ mod tests {
         assert_eq!(response.status(), StatusCode::RANGE_NOT_SATISFIABLE);
 
         std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn a_range_past_the_end_is_refused_instead_of_sending_everything() {
+        let headers = HeaderMap::from_iter([(RANGE, HeaderValue::from_static("bytes=100-"))]);
+        let (response, start, length) = with_span(Response::builder(), &headers, 100);
+        let response = response.body(()).unwrap();
+        assert_eq!((response.status(), start, length), (StatusCode::RANGE_NOT_SATISFIABLE, 0, 0));
+        assert_eq!(response.headers()[CONTENT_RANGE], "bytes */100");
     }
 }

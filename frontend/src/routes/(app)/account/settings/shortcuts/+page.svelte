@@ -7,7 +7,7 @@
   import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
   import {
     SHORTCUT_ACTIONS, DEFAULT_SHORTCUTS, RESERVED_KEYS, FIXED_SHORTCUTS, isMac as surMac,
-    eventToBinding, parseOverrides, resolveShortcuts, findAction,
+    eventToBinding, parseOverrides, resolveShortcuts, restoreDefault, findAction,
     type ShortcutAction, type ShortcutGroup,
   } from "$lib/config/shortcuts";
 
@@ -47,9 +47,9 @@
   let message = $state("");
 
   function save(action: ShortcutAction, binding: string | null) {
-    const next = { ...overrides };
-    if (binding === null || DEFAULT_SHORTCUTS[action].join() === binding) delete next[action];
-    else next[action] = [binding];
+    const next = binding === null || DEFAULT_SHORTCUTS[action].join() === binding
+      ? restoreDefault(overrides, action)
+      : { ...overrides, [action]: [binding] };
     settingsStore.set("shortcuts", Object.keys(next).length ? JSON.stringify(next) : "");
   }
 
@@ -84,7 +84,10 @@
       save(action, binding);
       editing = null;
     };
-    const onPointer = () => (editing = null);
+    // Sur la touche en cours de saisie, c'est son propre clic qui annule.
+    const onPointer = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest(`[data-saisie="${action}"]`)) editing = null;
+    };
     window.addEventListener("keydown", onKey, true);
     // Un clic ailleurs annule (le clic qui ouvre la saisie est déjà passé).
     const timer = setTimeout(() => window.addEventListener("pointerdown", onPointer), 0);
@@ -140,6 +143,7 @@
           type="button"
           class="flex items-center gap-1.5 p-1 -m-1 rounded-xl cursor-pointer transition-colors
                  {isEditing ? 'ring-2 ring-(--rg-g)' : 'hover:bg-(--rg-hover)'}"
+          data-saisie={item.action}
           title={$t("settings.shortcut_edit")}
           aria-label="{$t('settings.shortcut_edit')} : {$t(item.labelKey)}"
           onclick={() => (isEditing ? (editing = null) : startEditing(item.action))}

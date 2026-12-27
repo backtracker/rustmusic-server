@@ -1,5 +1,5 @@
 <script lang="ts">
-    import ProfilIcon from "$lib/components/profil/ProfilIcon.svelte";
+    import ProfilAvatar from "$lib/components/profil/ProfilAvatar.svelte";
     import { t } from "$lib/i18n/i18n";
     import Icon from "@iconify/svelte";
     import { invalidateAll } from "$app/navigation";
@@ -17,6 +17,7 @@
     import { sendJson } from "$lib/api/json";
     import { activeProfil } from "$lib/stores/profil/profil.store";
     import type { ProfilData } from "$lib/types/response/account";
+    import { switchProfil } from "$lib/actions/profil/ProfilAction";
 
     let { data } = $props();
 
@@ -45,7 +46,7 @@
         saving = true;
 
         const { result, error } = editing
-            ? await sendJson<boolean>(`/api/account/profils/${editing.id}`, "PUT", form)
+            ? await sendJson<boolean>(`/api/account/profils/${editing.id}`, "PUT", { ...form, icon: editing.icon ?? "" }) // sans l'icône, le serveur l'effacerait
             : await sendJson<number>("/api/account/profils", "POST", form);
         saving = false;
 
@@ -76,11 +77,8 @@
             return;
         }
 
-        if ($activeProfil === profil.id) {
-            activeProfil.set(null);
-        }
-
-        await invalidateAll();
+        if (activeId === profil.id) await switchProfil(null);
+        else await invalidateAll();
     }
 
     async function uploadAvatar(profil: ProfilData, event: Event) {
@@ -114,8 +112,7 @@
     const iconBtn = "w-8 h-8 shrink-0 flex items-center justify-center rounded-lg cursor-pointer transition-colors text-(--rg-mu) hover:text-(--rg-tx) hover:bg-(--rg-s2)";
 
     function select(profil: ProfilData) {
-        activeProfil.set(profil.id);
-        invalidateAll();
+        void switchProfil(profil.id);
     }
 </script>
 
@@ -130,17 +127,13 @@
             {#snippet lead()}
                 <!-- L'avatar est le bouton d'envoi d'une image. -->
                 <label class="relative w-11 h-11 shrink-0 rounded-full overflow-hidden cursor-pointer group" title={$t("ui.changer_l_avatar")}>
-                    {#if profil.avatar}
-                        <img src="/api/account/profils/{profil.id}/avatar?v={profil.avatar}" alt="" class="w-full h-full object-cover" />
-                    {:else}
-                        <span class="w-full h-full flex items-center justify-center text-white font-semibold" style="background: {profil.color};">
-                            {#if profil.icon}<ProfilIcon id={profil.icon} class="w-[55%] h-[55%]" trait={2} />{:else}{profil.name.charAt(0).toUpperCase()}{/if}
-                        </span>
-                    {/if}
+                    <span class="w-full h-full flex items-center justify-center text-white font-semibold" style="background: {profil.color};">
+                        <ProfilAvatar {profil} iconClass="w-[55%] h-[55%]" />
+                    </span>
                     <span class="absolute inset-0 hidden group-hover:flex items-center justify-center bg-black/45 text-white">
                         <Icon icon="material-symbols:photo-camera-outline-rounded" width="16" />
                     </span>
-                    <input type="file" accept="image/*" class="hidden" onchange={(e) => uploadAvatar(profil, e)} />
+                    <input type="file" accept="image/*" class="sr-only" onchange={(e) => uploadAvatar(profil, e)} />
                 </label>
             {/snippet}
             {#if actif}

@@ -1,5 +1,41 @@
 use crate::entity::library::library::{Library, LibraryCreate};
 
+/// Une bibliothèque et ses comptes, prête à recevoir un `WHERE`.
+const SELECT_LIBRARY: &str = r#"
+SELECT
+    id,
+    profil_id,
+    name,
+    description,
+    cover,
+    position,
+    total_tracks,
+    total_albums,
+    -- Compte vivant : `total_artists`, tenue par des declencheurs,
+    -- ne redescend jamais quand une cascade efface pistes et
+    -- albums. Par ensembles et non par artiste — la version
+    -- correlee prenait 8,5 s contre 16 ms.
+    (SELECT COUNT(*) FROM (
+        SELECT la.artist_id FROM library_artists la
+        WHERE la.library_id = library.id
+        INTERSECT
+        SELECT artist_id FROM (
+            SELECT lt.artist_id FROM library_tracks lt
+            WHERE lt.library_id = library.id AND lt.artist_id IS NOT NULL
+            UNION
+            SELECT lta.artist_id FROM library_track_artists lta
+            WHERE lta.library_id = library.id
+            UNION
+            SELECT lb.artist_id FROM library_albums lb
+            WHERE lb.library_id = library.id AND lb.artist_id IS NOT NULL
+        )
+    )) AS total_artists,
+    is_default,
+    created_at,
+    updated_at
+FROM library
+"#;
+
 pub struct LibraryRepository;
 
 impl LibraryRepository {
@@ -60,48 +96,10 @@ impl LibraryRepository {
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>
     {
 
-        let library: Library = sqlx::query_as::<_, Library>(
-            r#"
-            SELECT
-                id,
-                profil_id,
-                name,
-                description,
-                cover,
-                position,
-                total_tracks,
-                total_albums,
-                -- Compte vivant : `total_artists`, tenue par des declencheurs,
-                -- ne redescend jamais quand une cascade efface pistes et
-                -- albums. Par ensembles et non par artiste — la version
-                -- correlee prenait 8,5 s contre 16 ms.
-                (SELECT COUNT(*) FROM (
-                    SELECT la.artist_id FROM library_artists la
-                    WHERE la.library_id = library.id
-                    INTERSECT
-                    SELECT artist_id FROM (
-                        SELECT lt.artist_id FROM library_tracks lt
-                        WHERE lt.library_id = library.id AND lt.artist_id IS NOT NULL
-                        UNION
-                        SELECT lta.artist_id FROM library_track_artists lta
-                        WHERE lta.library_id = library.id
-                        UNION
-                        SELECT lb.artist_id FROM library_albums lb
-                        WHERE lb.library_id = library.id AND lb.artist_id IS NOT NULL
-                    )
-                )) AS total_artists,
-                is_default,
-                created_at,
-                updated_at
-            FROM library
-            WHERE id = ?
-            "#
-        )
+        sqlx::query_as(sqlx::AssertSqlSafe(format!("{SELECT_LIBRARY} WHERE id = ?")))
         .bind(library_id)
         .fetch_one(exec)
-        .await?;
-
-        Ok(library)
+        .await
     }
 
     /// All libraries across all profiles, ordered by position then id.
@@ -110,43 +108,7 @@ impl LibraryRepository {
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>
     {
-        sqlx::query_as::<_, Library>(
-            r#"
-            SELECT
-                id,
-                profil_id,
-                name,
-                description,
-                cover,
-                position,
-                total_tracks,
-                total_albums,
-                -- Compte vivant : `total_artists`, tenue par des declencheurs,
-                -- ne redescend jamais quand une cascade efface pistes et
-                -- albums. Par ensembles et non par artiste — la version
-                -- correlee prenait 8,5 s contre 16 ms.
-                (SELECT COUNT(*) FROM (
-                    SELECT la.artist_id FROM library_artists la
-                    WHERE la.library_id = library.id
-                    INTERSECT
-                    SELECT artist_id FROM (
-                        SELECT lt.artist_id FROM library_tracks lt
-                        WHERE lt.library_id = library.id AND lt.artist_id IS NOT NULL
-                        UNION
-                        SELECT lta.artist_id FROM library_track_artists lta
-                        WHERE lta.library_id = library.id
-                        UNION
-                        SELECT lb.artist_id FROM library_albums lb
-                        WHERE lb.library_id = library.id AND lb.artist_id IS NOT NULL
-                    )
-                )) AS total_artists,
-                is_default,
-                created_at,
-                updated_at
-            FROM library
-            ORDER BY position ASC, id ASC
-            "#
-        )
+        sqlx::query_as(sqlx::AssertSqlSafe(format!("{SELECT_LIBRARY} ORDER BY position ASC, id ASC")))
         .fetch_all(exec)
         .await
     }
@@ -159,57 +121,12 @@ impl LibraryRepository {
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>
     {
 
-        let libraries: Vec<Library> = sqlx::query_as::<_, Library>(
-            r#"
-            SELECT
-                id,
-                profil_id,
-                name,
-                description,
-                cover,
-                position,
-                total_tracks,
-                total_albums,
-                -- Compte vivant : `total_artists`, tenue par des declencheurs,
-                -- ne redescend jamais quand une cascade efface pistes et
-                -- albums. Par ensembles et non par artiste — la version
-                -- correlee prenait 8,5 s contre 16 ms.
-                (SELECT COUNT(*) FROM (
-                    SELECT la.artist_id FROM library_artists la
-                    WHERE la.library_id = library.id
-                    INTERSECT
-                    SELECT artist_id FROM (
-                        SELECT lt.artist_id FROM library_tracks lt
-                        WHERE lt.library_id = library.id AND lt.artist_id IS NOT NULL
-                        UNION
-                        SELECT lta.artist_id FROM library_track_artists lta
-                        WHERE lta.library_id = library.id
-                        UNION
-                        SELECT lb.artist_id FROM library_albums lb
-                        WHERE lb.library_id = library.id AND lb.artist_id IS NOT NULL
-                    )
-                )) AS total_artists,
-                is_default,
-                created_at,
-                updated_at
-            FROM library
-            WHERE profil_id = ?
-            ORDER BY position ASC
-            "#
-        )
+        sqlx::query_as(sqlx::AssertSqlSafe(format!("{SELECT_LIBRARY} WHERE profil_id = ? ORDER BY position ASC")))
         .bind(profile_id)
         .fetch_all(exec)
-        .await?;
-
-        Ok(libraries)
+        .await
     }
 
-    /// Désigne `library_id` comme bibliothèque par défaut de son profil.
-    ///
-    /// Les deux ordres sont indissociables : l'index partiel n'admet qu'un seul
-    /// défaut par profil, donc poser le nouveau avant d'avoir retiré l'ancien
-    /// échouerait. D'où la transaction — et la signature qui prend le pool
-    /// plutôt qu'un exécuteur quelconque, puisqu'il faut pouvoir l'ouvrir.
     /// Nouveau nom. L'unicité par profil est tenue par la base.
     pub async fn rename(
         pool: &sqlx::SqlitePool,
@@ -224,6 +141,12 @@ impl LibraryRepository {
         Ok(())
     }
 
+    /// Désigne `library_id` comme bibliothèque par défaut de son profil.
+    ///
+    /// Les deux ordres sont indissociables : l'index partiel n'admet qu'un seul
+    /// défaut par profil, donc poser le nouveau avant d'avoir retiré l'ancien
+    /// échouerait. D'où la transaction — et la signature qui prend le pool
+    /// plutôt qu'un exécuteur quelconque, puisqu'il faut pouvoir l'ouvrir.
     pub async fn set_default(
         pool: &sqlx::SqlitePool,
         library_id: i64,

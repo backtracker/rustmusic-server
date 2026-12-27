@@ -33,6 +33,8 @@
     const reasonLabels: Record<string, string> = {
         unknown_user: $t("msg.identifiant_inconnu"),
         bad_password: $t("msg.mauvais_mot_de_passe"),
+        bad_code: $t("msg.mauvais_code"),
+        used_code: $t("msg.code_deja_utilise"),
         locked: $t("msg.compte_verrouille"),
         disabled: $t("msg.compte_desactive"),
     };

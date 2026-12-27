@@ -43,6 +43,11 @@ pub fn validate_no_control_chars(value: &str) -> bool {
     !value.chars().any(char::is_control)
 }
 
+/// Nom saisi, affiché tel quel : longueur bornée, sur une seule ligne.
+pub fn validate_label(value: &str, min: usize, max: usize) -> bool {
+    validate_length(value, min, max) && validate_no_control_chars(value)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

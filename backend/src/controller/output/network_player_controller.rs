@@ -5,15 +5,14 @@
 
 use axum::Json;
 use axum::extract::{Path, State};
-use karbon::error::{AppError, AppResult};
+use karbon::error::AppError;
 use karbon::http::AppState;
 use karbon::security::AuthGuard;
 use serde_json::json;
 
-use crate::service::output::{amp_remote, network_player};
+use crate::service::output::{amp_remote, network_player, player_tracks};
 use crate::controller::auth::user_id;
 use crate::core::amp_remote::model::Command;
-use crate::repository::library::library_access_repository::LibraryAccessRepository;
 use crate::repository::settings::settings_repository::SettingsRepository;
 use crate::request::output::output::{LocalEnqueueRequest, LocalPlayRequest, NetworkRadioRequest, SeekRequest, NetworkSettingsRequest, DeviceRequest, AmpRequest, NetworkVolumeRequest};
 use crate::security::guard::ActiveProfil;
@@ -27,18 +26,6 @@ const KEYS: [&str; 3] = ["network_players", "airplay", "amp_remote"];
 
 fn failed(e: impl std::fmt::Display) -> AppError {
     AppError::internal(e.to_string(), "Appareil réseau indisponible")
-}
-
-async fn paths(state: &AppState, auth: &AuthGuard, track_ids: &[String]) -> AppResult<Vec<std::path::PathBuf>> {
-    let user = user_id(auth)?;
-    let mut paths = Vec::with_capacity(track_ids.len());
-    for id in track_ids {
-        let path = LibraryAccessRepository::track_path_for_user(state.db.pool(), id, user)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Morceau introuvable.".into()))?;
-        paths.push(std::path::PathBuf::from(path));
-    }
-    Ok(paths)
 }
 
 async fn status() -> Reply {
@@ -91,7 +78,7 @@ impl NetworkPlayerController {
 
     #[karbon::post("/play")]
     async fn play(State(state): State<AppState>, auth: AuthGuard, Json(payload): Json<LocalPlayRequest>) -> Reply {
-        let files = paths(&state, &auth, &payload.track_ids).await?;
+        let files = player_tracks::library_paths(state.db.pool(), user_id(&auth)?, &payload.track_ids).await?;
         NetworkOutputService::play(files, payload.start).await.map_err(failed)?;
         status().await
     }
@@ -113,8 +100,8 @@ impl NetworkPlayerController {
 
     #[karbon::post("/enqueue")]
     async fn enqueue(State(state): State<AppState>, auth: AuthGuard, Json(payload): Json<LocalEnqueueRequest>) -> Reply {
-        let files = paths(&state, &auth, &payload.track_ids).await?;
-        NetworkOutputService::enqueue(files).await;
+        let files = player_tracks::library_paths(state.db.pool(), user_id(&auth)?, &payload.track_ids).await?;
+        NetworkOutputService::enqueue(files, payload.next).await;
         status().await
     }
 

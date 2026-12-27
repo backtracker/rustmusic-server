@@ -1975,6 +1975,8 @@
     "added_to": "Añadido a {name}",
     "added_to_n": "{n} pistas añadidas a {name}",
     "added_to_one": "{n} pista añadida a {name}",
+    "already_in": "Ya está en {name}",
+    "already_there": "ya estaban: {n}",
     "album_playing": "Reproduciendo el álbum",
     "cover_fetched": "Portada obtenida de Deezer",
     "cover_not_found": "Portada del álbum no encontrada en Deezer",

@@ -330,12 +330,15 @@ impl UserRepository {
     }
 
     /// Nom affiché et email d'un compte.
-    pub async fn update_identity(
-        state: &AppState,
+    pub async fn update_identity<'e, E>(
+        exec: E,
         id: &str,
         display_name: Option<&str>,
         email: &str,
-    ) -> Result<(), sqlx::Error> {
+    ) -> Result<(), sqlx::Error>
+    where
+        E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
+    {
 
         sqlx::query(
             r#"
@@ -347,7 +350,7 @@ impl UserRepository {
         .bind(display_name)
         .bind(email)
         .bind(id)
-        .execute(state.db.pool())
+        .execute(exec)
         .await?;
 
         Ok(())
@@ -359,7 +362,8 @@ impl UserRepository {
         sqlx::query_as(
             r#"
             SELECT u.id, u.username, u.email, u.display_name, r.code AS role,
-                   u.is_active, u.must_change_password, u.last_login_at, u.created_at
+                   u.is_active, u.must_change_password, u.last_login_at, u.created_at,
+                   EXISTS (SELECT 1 FROM profil p WHERE p.id = 1 AND p.user_id = u.id) AS has_default_profil
             FROM users u
             LEFT JOIN user_roles ur ON ur.user_id = u.id
             LEFT JOIN roles r ON r.id = ur.role_id
@@ -440,13 +444,13 @@ impl UserRepository {
         .await
     }
 
-    /// Supprime un compte : sessions, rôles et jetons partent en cascade,
-    /// ses profils redeviennent orphelins (réattribuables).
-    pub async fn delete(state: &AppState, id: &str) -> Result<(), sqlx::Error> {
+    /// Supprime un compte : sessions, rôles, jetons et historique de connexion partent en
+    /// cascade. Ses profils sont à supprimer avant (`RemovalService`), sinon ils restent.
+    pub async fn delete(conn: &mut sqlx::SqliteConnection, id: &str) -> Result<(), sqlx::Error> {
 
         sqlx::query("DELETE FROM users WHERE id = ?")
             .bind(id)
-            .execute(state.db.pool())
+            .execute(conn)
             .await?;
 
         Ok(())

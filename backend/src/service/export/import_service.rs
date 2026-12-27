@@ -16,24 +16,17 @@
 //! définitive. Le remplacement existe, mais il se demande.
 
 use serde::{Deserialize, Serialize};
-use sqlx::SqlitePool;
+use sqlx::{SqliteConnection, SqlitePool};
 use std::collections::HashMap;
 
-use super::export_service::{ExportBundle, ExportTrackRef, FORMAT, VERSION};
+use super::export_service::{is_portable_setting, ExportBundle, ExportTrackRef, FORMAT, VERSION};
 use crate::repository::library::library_cache_repository::LibraryCacheRepository;
 use crate::repository::library::library_track_repository::LibraryTrackRepository;
 use crate::repository::playlist::playlist_item_repository::PlaylistItemRepository;
 use crate::repository::playlist::playlist_repository::PlaylistRepository;
 use crate::repository::playlist::track_liked_repository::TrackLikedRepository;
-use crate::repository::profile::profile_repository::ProfileRepository;
+use crate::repository::profil::ProfilRepository;
 use crate::repository::settings::settings_repository::SettingsRepository;
-
-/// Réglages qu'on n'écrit jamais, quoi que dise le fichier.
-///
-/// `dlna_uuid` identifie ce serveur sur le réseau local. La restaurer sur une
-/// seconde machine ferait apparaître deux serveurs sous la même identité, et
-/// les appareils qui les découvrent choisiraient l'un ou l'autre au hasard.
-const NON_IMPORTABLE_SETTINGS: &[&str] = &["dlna_uuid"];
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct ImportOptions {
@@ -106,7 +99,9 @@ pub fn read_bundle(content: &str) -> Result<ExportBundle, String> {
     Ok(bundle)
 }
 
-/// Index des pistes de la base, pour l'appariement.
+/// Index des pistes d'un profil, pour l'appariement. Vide pour un profil qui n'existe
+/// pas encore : il n'a pas de bibliothèque.
+#[derive(Default)]
 struct Index {
     by_path: HashMap<String, String>,
     by_tags: HashMap<String, String>,
@@ -136,8 +131,8 @@ fn tags_key(title: Option<&str>, artist_name: Option<&str>, album: Option<&str>)
     Some(format!("{title}\u{1f}{artist_name}\u{1f}{album}"))
 }
 
-async fn build_index(pool: &SqlitePool) -> Result<Index, sqlx::Error> {
-    let lines = LibraryTrackRepository::find_all_refs(pool).await?;
+async fn build_index(conn: &mut SqliteConnection, profile_id: i64) -> Result<Index, sqlx::Error> {
+    let lines = LibraryTrackRepository::find_refs_by_profile(conn, profile_id).await?;
 
     let mut by_path = HashMap::with_capacity(lines.len());
     let mut by_tags = HashMap::with_capacity(lines.len());
@@ -181,18 +176,20 @@ fn pair_up(index: &Index, track: &ExportTrackRef) -> Found {
     Found::NotFound
 }
 
-/// Rejoue un export dans la base.
+/// Rejoue un export dans la base, d'un bloc : une erreur en route n'en laisse rien.
+/// Un profil à créer l'est pour le compte `user_id`, celui qui importe.
 ///
 /// `dry_run` fait tout le travail d'appariement sans rien écrire : c'est ce qui
 /// permet d'annoncer à l'utilisateur ce qui va se passer avant qu'il ne
 /// s'engage. Le même code sert les deux, sans quoi l'aperçu finirait par mentir.
 pub async fn apply(
     pool: &SqlitePool,
+    user_id: &str,
     bundle: &ExportBundle,
     options: ImportOptions,
     dry_run: bool,
 ) -> Result<ImportReport, sqlx::Error> {
-    let index = build_index(pool).await?;
+    let mut tx = pool.begin().await?;
 
     let mut report = ImportReport {
         app_version: bundle.app_version.clone(),
@@ -203,19 +200,24 @@ pub async fn apply(
     // ─── Réglages ───
     if options.settings {
         for (key, value) in &bundle.settings {
-            if NON_IMPORTABLE_SETTINGS.contains(&key.as_str()) || !super::export_service::is_portable_setting(key) {
+            if !is_portable_setting(key) {
                 report.settings_skipped += 1;
                 continue;
             }
             if !dry_run {
-                SettingsRepository::set(pool, key, value).await?;
+                SettingsRepository::set(&mut *tx, key, value).await?;
             }
             report.settings += 1;
         }
     }
 
     for profile in &bundle.profiles {
-        let profile_id = resolve_profile(pool, &profile.name, profile, dry_run, &mut report).await?;
+        let profile_id = resolve_profile(&mut tx, user_id, profile, dry_run, &mut report).await?;
+        // Les pistes du profil seulement : celles d'un autre seraient injouables pour lui.
+        let index = match profile_id {
+            Some(pid) if options.playlists => build_index(&mut tx, pid).await?,
+            _ => Index::default(),
+        };
 
         // En simulation, un profil absent n'a pas d'identifiant : on ne peut
         // pas apparier ses playlists à des lignes existantes, mais on compte
@@ -223,7 +225,7 @@ pub async fn apply(
         if options.playlists {
             for list in &profile.playlists {
                 let existing = match profile_id {
-                    Some(pid) => existing_playlist(pool, pid, &list.name).await?,
+                    Some(pid) => PlaylistRepository::find_id_by_name(&mut *tx, pid, &list.name).await?,
                     None => None,
                 };
 
@@ -267,12 +269,12 @@ pub async fn apply(
 
                 let playlist_id = match existing {
                     Some(id) => {
-                        PlaylistItemRepository::delete_all(pool, id).await?;
+                        PlaylistItemRepository::delete_all(&mut *tx, id).await?;
                         id
                     }
                     None => {
                         PlaylistRepository::insert_playlist(
-                            pool,
+                            &mut *tx,
                             pid,
                             None,
                             list.name.clone(),
@@ -287,20 +289,20 @@ pub async fn apply(
                     }
                 };
 
-                PlaylistRepository::set_rules_and_flags(pool, playlist_id, list.rules.as_deref(), list.is_mix, list.pinned).await?;
+                PlaylistRepository::set_rules_and_flags(&mut *tx, playlist_id, list.rules.as_deref(), list.is_mix, list.pinned).await?;
 
                 for (rank, track_id) in paired.iter().enumerate() {
                     // `OR IGNORE` : une playlist exportée peut contenir deux
                     // fois le même morceau — par deux chemins différents qui
                     // s'apparient au même fichier — et la contrainte d'unicité
                     // ferait échouer tout l'import pour ça.
-                    PlaylistItemRepository::insert_if_absent(pool, playlist_id, track_id, rank as i64).await?;
+                    PlaylistItemRepository::insert_if_absent(&mut *tx, playlist_id, track_id, rank as i64).await?;
                 }
 
                 // Les compteurs affichés dans la barre latérale se recalculent
                 // ici. Les laisser à zéro donnerait une playlist qui paraît
                 // vide alors qu'elle ne l'est pas.
-                PlaylistRepository::recalculate_stats(pool, playlist_id).await?;
+                PlaylistRepository::recalculate_stats(&mut *tx, playlist_id).await?;
             }
         }
 
@@ -316,27 +318,28 @@ pub async fn apply(
                 // Les titres aimés sont désignés par chemin dès l'origine : on
                 // conserve le chemin du fichier même s'il ne correspond à aucune
                 // piste connue, exactement comme le fait l'application.
-                let cache_id = LibraryCacheRepository::get_library_cache_id_by_path(pool, &track.path).await?;
-                TrackLikedRepository::insert_if_absent(pool, &track.path, pid, cache_id).await?;
+                let cache_id = LibraryCacheRepository::get_library_cache_id_by_path(&mut *tx, &track.path).await?;
+                TrackLikedRepository::insert_if_absent(&mut *tx, &track.path, pid, cache_id).await?;
             }
         }
     }
 
+    tx.commit().await?;
     Ok(report)
 }
 
-/// Retrouve un profil par son nom, ou le crée.
+/// Retrouve un profil par son nom, ou le crée pour le compte qui importe.
 ///
 /// Le nom est la seule identité portable : les identifiants sont locaux, et
 /// deux installations n'attribuent pas les mêmes.
 async fn resolve_profile(
-    pool: &SqlitePool,
-    name: &str,
+    conn: &mut SqliteConnection,
+    user_id: &str,
     profile: &super::export_service::ExportProfile,
     dry_run: bool,
     report: &mut ImportReport,
 ) -> Result<Option<i64>, sqlx::Error> {
-    if let Some(id) = ProfileRepository::find_id_by_name(pool, name).await? {
+    if let Some(id) = ProfilRepository::find_id_by_name(&mut *conn, user_id, &profile.name).await? {
         return Ok(Some(id));
     }
 
@@ -346,17 +349,11 @@ async fn resolve_profile(
         return Ok(None);
     }
 
-    let id = ProfileRepository::insert_from_export(pool, name, &profile.color, profile.avatar.as_deref(), profile.bio.as_deref(), &profile.role).await?;
+    // L'avatar est un fichier de l'autre machine : l'export n'en porte que le nom.
+    let id = ProfilRepository::insert(&mut *conn, user_id, &profile.name, &profile.color, None).await?;
+    ProfilRepository::set_bio(conn, id, profile.bio.as_deref()).await?;
 
     Ok(Some(id))
-}
-
-async fn existing_playlist(
-    pool: &SqlitePool,
-    profile_id: i64,
-    name: &str,
-) -> Result<Option<i64>, sqlx::Error> {
-    PlaylistRepository::find_id_by_name(pool, profile_id, name).await
 }
 
 #[cfg(test)]
@@ -482,10 +479,13 @@ mod tests {
     }
 
     #[test]
-    fn the_dlna_identity_is_never_imported() {
+    fn what_belongs_to_the_machine_is_never_imported() {
         // Deux serveurs sous la même identité sur un réseau, c'est un défaut
         // qu'on ne diagnostique jamais.
-        assert!(NON_IMPORTABLE_SETTINGS.contains(&"dlna_uuid"));
+        for key in ["dlna_uuid", "dlna_library_ids", "server_id", "server.name", "server.public_url", "transcode_cache.dir", "playlist_export_dir", "network_player_id", "cue_embedded_checked:x", "mail.smtp_password"] {
+            assert!(!is_portable_setting(key), "{key}");
+        }
+        assert!(is_portable_setting("podcasts") && is_portable_setting("playlist_export_format"));
     }
 
     // ────────────────────────────────────────────────────────────────────
@@ -517,7 +517,7 @@ mod tests {
     /// donc l'ordre d'insertion n'est pas négociable : profil, puis
     /// bibliothèque, puis fichiers et pistes.
     async fn insert_base(pool: &SqlitePool) {
-        sqlx::query("INSERT OR IGNORE INTO profil (id, name) VALUES (1, 'Socle')")
+        sqlx::query("INSERT INTO profil (id, name) VALUES (1, 'David') ON CONFLICT (id) DO UPDATE SET name = excluded.name")
             .execute(pool)
             .await
             .expect("profil");
@@ -629,7 +629,7 @@ mod tests {
             track_ref(r"S:\m\b.flac", "B", "Nirvana"),
         ]);
 
-        let r = apply(&pool, &bundle, ImportOptions::default(), false)
+        let r = apply(&pool, "compte", &bundle, ImportOptions::default(), false)
             .await
             .expect("import");
 
@@ -659,11 +659,26 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_new_profile_belongs_to_the_account_that_imports() {
+        let server = crate::test_support::TestServer::with_admin().await;
+        let pool = server.state.db.pool();
+        let user: String = sqlx::query_scalar("SELECT id FROM users LIMIT 1").fetch_one(pool).await.expect("compte");
+        let mut bundle = bundle_with(vec![]);
+        bundle.profiles[0].name = "Nouveau".into();
+        apply(pool, &user, &bundle, ImportOptions::default(), false).await.expect("import");
+
+        let owner: Option<String> = sqlx::query_scalar("SELECT user_id FROM profil WHERE name = 'Nouveau'").fetch_one(pool).await.expect("profil");
+        assert_eq!(owner, Some(user), "un profil sans compte ne s'ouvre nulle part");
+        server.cleanup().await;
+    }
+
+    #[tokio::test]
     async fn the_dlna_setting_does_not_cross_the_import() {
         let pool = base_de_test().await;
+        insert_base(&pool).await;
         let bundle = bundle_with(vec![]);
 
-        let r = apply(&pool, &bundle, ImportOptions::default(), false)
+        let r = apply(&pool, "compte", &bundle, ImportOptions::default(), false)
             .await
             .expect("import");
 
@@ -686,12 +701,12 @@ mod tests {
         let bundle = bundle_with(vec![track_ref(r"S:\m\a.flac", "A", "Nirvana")]);
 
         // Premier import : la playlist est créée.
-        apply(&pool, &bundle, ImportOptions::default(), false)
+        apply(&pool, "compte", &bundle, ImportOptions::default(), false)
             .await
             .expect("import 1");
 
         // Second import : elle existe, on n'y touche pas.
-        let r = apply(&pool, &bundle, ImportOptions::default(), false)
+        let r = apply(&pool, "compte", &bundle, ImportOptions::default(), false)
             .await
             .expect("import 2");
 
@@ -711,7 +726,7 @@ mod tests {
         insert_track(&pool, "t1", r"S:\m\a.flac", "A", "Nirvana").await;
         let bundle = bundle_with(vec![track_ref(r"S:\m\a.flac", "A", "Nirvana")]);
 
-        apply(&pool, &bundle, ImportOptions::default(), false)
+        apply(&pool, "compte", &bundle, ImportOptions::default(), false)
             .await
             .expect("import 1");
 
@@ -719,7 +734,7 @@ mod tests {
             replace_existing: true,
             ..Default::default()
         };
-        let r = apply(&pool, &bundle, options, false).await.expect("import 2");
+        let r = apply(&pool, "compte", &bundle, options, false).await.expect("import 2");
 
         assert_eq!(r.playlists_replaced, 1);
 
@@ -738,7 +753,7 @@ mod tests {
 
         let bundle = bundle_with(vec![track_ref(r"S:\m\a.flac", "A", "Nirvana")]);
 
-        let r = apply(&pool, &bundle, ImportOptions::default(), false)
+        let r = apply(&pool, "compte", &bundle, ImportOptions::default(), false)
             .await
             .expect("import");
 
@@ -753,7 +768,7 @@ mod tests {
         insert_track(&pool, "t1", r"S:\m\a.flac", "A", "Nirvana").await;
         let bundle = bundle_with(vec![track_ref(r"S:\m\a.flac", "A", "Nirvana")]);
 
-        let r = apply(&pool, &bundle, ImportOptions::default(), true)
+        let r = apply(&pool, "compte", &bundle, ImportOptions::default(), true)
             .await
             .expect("aperçu");
 
@@ -786,7 +801,7 @@ mod tests {
             track_ref(r"S:\m\disparu.flac", "Disparu", "Inconnu"),
         ]);
 
-        let r = apply(&pool, &bundle, ImportOptions::default(), false)
+        let r = apply(&pool, "compte", &bundle, ImportOptions::default(), false)
             .await
             .expect("import");
 
@@ -805,12 +820,13 @@ mod tests {
     #[tokio::test]
     async fn liked_tracks_are_restored_without_duplicates() {
         let pool = base_de_test().await;
+        insert_base(&pool).await;
         let bundle = bundle_with(vec![]);
 
-        apply(&pool, &bundle, ImportOptions::default(), false)
+        apply(&pool, "compte", &bundle, ImportOptions::default(), false)
             .await
             .expect("import 1");
-        apply(&pool, &bundle, ImportOptions::default(), false)
+        apply(&pool, "compte", &bundle, ImportOptions::default(), false)
             .await
             .expect("import 2");
 

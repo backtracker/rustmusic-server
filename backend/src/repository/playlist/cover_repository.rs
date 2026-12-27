@@ -1,5 +1,7 @@
 use sqlx::SqlitePool;
 
+use crate::utils::string::string::json_list;
+
 /// Pochette d'une piste : celle de son album, sinon sa vignette.
 const COVER: &str = "COALESCE(NULLIF(la.cover_url, ''), lc.thumbnail_path)";
 
@@ -38,7 +40,8 @@ impl CoverRepository {
              JOIN library_tracks lt ON lt.file_id = lf.id
              LEFT JOIN library_albums la ON la.id = lt.library_album_id
              LEFT JOIN library_cache lc ON lc.id = lt.cache_id
-             WHERE tl.profil_id = ? AND {COVER} IS NOT NULL
+             WHERE tl.profil_id = ?1 AND {COVER} IS NOT NULL
+               AND lt.library_id IN (SELECT id FROM library WHERE profil_id = ?1)
              ORDER BY tl.created_at DESC LIMIT {limit}"
         )))
         .bind(profile_id)
@@ -54,7 +57,8 @@ impl CoverRepository {
              JOIN library_tracks lt ON lt.file_id = lf.id
              LEFT JOIN library_albums la ON la.id = lt.library_album_id
              LEFT JOIN library_cache lc ON lc.id = lt.cache_id
-             WHERE rf.profil_id = ? AND {COVER} IS NOT NULL
+             WHERE rf.profil_id = ?1 AND {COVER} IS NOT NULL
+               AND lt.library_id IN (SELECT id FROM library WHERE profil_id = ?1)
              ORDER BY rf.last_played_at DESC LIMIT {limit}"
         )))
         .bind(profile_id)
@@ -64,20 +68,14 @@ impl CoverRepository {
 
     /// Pochette de chacune de ces pistes : (id de piste, pochette), ordre libre.
     pub async fn of_tracks(pool: &SqlitePool, ids: &[String]) -> Result<Vec<(String, String)>, sqlx::Error> {
-        if ids.is_empty() {
-            return Ok(Vec::new());
-        }
-        let holes = vec!["?"; ids.len()].join(",");
-        let sql = format!(
+        sqlx::query_as(sqlx::AssertSqlSafe(format!(
             "SELECT lt.id, {COVER} FROM library_tracks lt
              LEFT JOIN library_albums la ON la.id = lt.library_album_id
              LEFT JOIN library_cache lc ON lc.id = lt.cache_id
-             WHERE lt.id IN ({holes}) AND {COVER} IS NOT NULL"
-        );
-        let mut query = sqlx::query_as::<_, (String, String)>(sqlx::AssertSqlSafe(sql));
-        for id in ids {
-            query = query.bind(id);
-        }
-        query.fetch_all(pool).await
+             WHERE lt.id IN (SELECT value FROM json_each(?)) AND {COVER} IS NOT NULL"
+        )))
+        .bind(json_list(ids))
+        .fetch_all(pool)
+        .await
     }
 }

@@ -1,21 +1,12 @@
 <script lang="ts">
     import { t, tc } from "$lib/i18n/i18n";
-    import { apiFetch } from "$lib/api/http";
+    import { untrack } from "svelte";
     import Icon from "@iconify/svelte";
 
-    import type { HttpResponse } from "$lib/types/common/http-response";
-    import type { BrowseData, BrowseEntryKind } from "$lib/types/request/install";
+    import { FolderBrowser, folderIcons } from "$lib/utils/folderBrowser.svelte";
 
     // Explorateur de dossiers de l'assistant : barre d'emplacement, liste, et le
     // bouton qui ajoute le dossier ouvert. La liste prend la hauteur disponible.
-    const kindIcons: Record<BrowseEntryKind, string> = {
-        dir: "lucide:folder",
-        fixed: "lucide:hard-drive",
-        removable: "lucide:usb",
-        network: "lucide:network",
-        cdrom: "lucide:disc",
-    };
-
     let {
         onadd,
         token = "",
@@ -33,43 +24,13 @@
         error?: string;
     } = $props();
 
-    let currentPath = $state<string | null>(null);
-    let parent = $state<string | null>(null);
-    let dirs = $state<BrowseData["dirs"]>([]);
-    let loading = $state(false);
-    let browseError = $state<string | null>(null);
-
-    // path = null → la racine (les lecteurs sous Windows, / sous Unix)
-    async function browse(path: string | null) {
-        loading = true;
-        browseError = null;
-
-        try {
-            const url = path ? `${endpoint}?path=${encodeURIComponent(path)}` : endpoint;
-            const res = await apiFetch(url, { headers: token ? { "X-Install-Token": token } : {} });
-            const result: HttpResponse<BrowseData> | null = res.ok ? await res.json() : null;
-
-            if (!result?.valid || !result.data) {
-                browseError = $t("server.install_browse_error");
-                return;
-            }
-
-            currentPath = result.data.path;
-            parent = result.data.parent;
-            dirs = result.data.dirs;
-        } catch {
-            browseError = $t("server.install_browse_offline");
-        } finally {
-            loading = false;
-        }
-    }
-
-    browse(null);
+    // Lus une fois : l'étape se remonte si le code change.
+    const folders = untrack(() => new FolderBrowser(endpoint, token));
 
     const count = $derived(
-        currentPath === null
-            ? $tc(dirs.length, "server.install_place", "server.install_places", { count: dirs.length })
-            : $tc(dirs.length, "server.install_folder", "server.install_folders", { count: dirs.length }),
+        folders.path === null
+            ? $tc(folders.dirs.length, "server.install_place", "server.install_places", { count: folders.dirs.length })
+            : $tc(folders.dirs.length, "server.install_folder", "server.install_folders", { count: folders.dirs.length }),
     );
 </script>
 
@@ -85,8 +46,8 @@
         <button
             type="button"
             aria-label={$t("common.parent_folder")}
-            disabled={parent === null || loading}
-            onclick={() => browse(parent)}
+            disabled={!folders.canGoUp}
+            onclick={() => folders.up()}
             class="size-10 shrink-0 rounded-xl flex items-center justify-center cursor-pointer transition-colors
                    text-neutral-500 hover:bg-neutral-200/70 dark:text-[#A3ACA7] dark:hover:bg-white/6
                    disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent"
@@ -94,39 +55,39 @@
             <Icon icon="lucide:arrow-up" width={16} />
         </button>
 
-        <Icon icon={currentPath === null ? "lucide:monitor" : "lucide:folder-open"} width={17} class="shrink-0 text-green-600 dark:text-green-400" />
+        <Icon icon={folders.path === null ? "lucide:monitor" : "lucide:folder-open"} width={17} class="shrink-0 text-green-600 dark:text-green-400" />
 
-        <span class="flex-1 min-w-0 truncate text-sm font-semibold" title={currentPath ?? undefined}>
-            {currentPath ?? $t("msg.ordinateur")}
+        <span class="flex-1 min-w-0 truncate text-sm font-semibold" title={folders.path ?? undefined}>
+            {folders.path ?? $t("msg.ordinateur")}
         </span>
 
-        {#if loading}
+        {#if folders.loading}
             <Icon icon="lucide:loader-circle" width={15} class="shrink-0 animate-spin text-green-500" />
-        {:else if !browseError}
+        {:else if !folders.error}
             <span class="shrink-0 text-xs text-neutral-500 dark:text-[#97A09B]">{count}</span>
         {/if}
     </div>
 
     <!-- Contenu -->
     <div class="flex-1 min-h-0 overflow-y-auto scrollbar-app">
-        {#if browseError}
+        {#if folders.error}
             <p class="flex items-center gap-1.5 px-4 py-3 text-xs text-red-500 dark:text-red-400">
                 <Icon icon="lucide:circle-alert" width={14} class="shrink-0" />
-                {browseError}
+                {folders.error}
             </p>
-        {:else if dirs.length === 0 && !loading}
+        {:else if folders.dirs.length === 0 && !folders.loading}
             <p class="px-4 py-3 text-xs text-neutral-500 dark:text-[#97A09B]">{$t("ui.aucun_sous_dossier")}</p>
         {:else}
             <ul class="p-1 flex flex-col">
-                {#each dirs as dir (dir.path)}
+                {#each folders.dirs as dir (dir.path)}
                     <li>
                         <button
                             type="button"
-                            onclick={() => browse(dir.path)}
+                            onclick={() => folders.open(dir.path)}
                             class="w-full min-h-11 flex items-center gap-3 px-3 rounded-xl text-left text-sm font-medium cursor-pointer transition-colors
                                    text-neutral-800 hover:bg-neutral-200/60 dark:text-neutral-100 dark:hover:bg-white/5"
                         >
-                            <Icon icon={kindIcons[dir.kind] ?? "lucide:folder"} width={18} class="shrink-0 text-green-600 dark:text-green-400" />
+                            <Icon icon={folderIcons[dir.kind] ?? "lucide:folder"} width={18} class="shrink-0 text-green-600 dark:text-green-400" />
                             <span class="flex-1 min-w-0 truncate">{dir.name}</span>
                             <Icon icon="lucide:chevron-right" width={15} class="shrink-0 text-neutral-400 dark:text-[#8F9893]" />
                         </button>
@@ -141,8 +102,8 @@
         <span class="text-xs text-neutral-500 dark:text-[#97A09B] short:hidden">{$t("server.install_browse_hint")}</span>
         <button
             type="button"
-            disabled={currentPath === null || loading}
-            onclick={() => currentPath && onadd(currentPath)}
+            disabled={folders.path === null || folders.loading}
+            onclick={() => folders.path && onadd(folders.path)}
             class="h-11 short:h-9 ml-auto shrink-0 px-4 rounded-xl flex items-center gap-2 text-[13px] font-semibold cursor-pointer transition-colors border
                    border-green-500/35 bg-green-500/10 text-green-700 hover:bg-green-500/15 dark:text-green-400
                    disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-transparent disabled:text-neutral-400

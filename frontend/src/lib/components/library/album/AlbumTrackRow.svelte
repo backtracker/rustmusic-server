@@ -15,6 +15,7 @@ import { playRow, preloadRow } from "$lib/actions/library/PlayAction";
 import { minutesSeconds } from "$lib/utils/audioFormat";
 import type { TrackListRow } from "$lib/types/response/library";
 import { rowDensity } from "$lib/stores/library/rowDensity.store";
+import { menuPoint } from "$lib/utils/cardEvents";
 
 let {
     libraryId,
@@ -105,7 +106,7 @@ const ib = "w-8.5 h-8.5 shrink-0 flex items-center justify-center rounded-[9px] 
            {track.is_available ? '' : 'opacity-50'}"
     ondblclick={() => { if (!selection.active && !unClic) play(); }}
     onclick={handleClick}
-    oncontextmenu={(e) => { e.preventDefault(); contextMenu = { x: e.clientX, y: e.clientY }; }}
+    oncontextmenu={(e) => { e.preventDefault(); contextMenu = menuPoint(e); }}
 >
     <!-- Numéro ; au survol, lecture ; en cours, égaliseur ; en sélection, case. -->
     <div class="group/num relative w-8 h-8 flex items-center justify-center">

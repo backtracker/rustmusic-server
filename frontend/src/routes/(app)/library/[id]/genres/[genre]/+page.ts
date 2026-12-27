@@ -2,6 +2,7 @@ import { get } from "svelte/store";
 import type { PageLoad } from "./$types";
 
 import { sendJson } from "$lib/api/json";
+import { fetchList } from "$lib/api/notify";
 import { versions } from "$lib/stores/library/versions.store";
 import type { ArtistListRow, TrackListRow } from "$lib/types/response/library";
 
@@ -15,7 +16,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
     const [tracks, albums, artists] = await Promise.all([
         sendJson<TrackListRow[]>(`${base}/genre-tracks?genre=${encodeURIComponent(genre)}`, "GET", undefined, fetch),
         versions.albums(`${base}/albums`, fetch),
-        sendJson<ArtistListRow[]>(`${base}/artists`, "GET", undefined, fetch),
+        fetchList<ArtistListRow>(`${base}/artists`, fetch),
     ]);
 
     return {
@@ -23,6 +24,6 @@ export const load: PageLoad = async ({ params, fetch }) => {
         erreur: !tracks.result?.valid,
         tracks: get(versions).onMain(tracks.result?.data ?? []),
         allAlbums: albums,
-        allArtists: artists.result?.data ?? [],
+        allArtists: artists,
     };
 };

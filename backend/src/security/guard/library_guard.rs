@@ -5,7 +5,9 @@ use karbon::error::{AppError, AppResult};
 use karbon::http::AppState;
 
 use crate::repository::library::library_access_repository::LibraryAccessRepository;
+use crate::repository::profil::ProfilRepository;
 use crate::security::guard::ActiveProfil;
+use crate::utils::string::string::json_list;
 
 fn not_found() -> AppError {
     AppError::NotFound("Élément introuvable dans vos bibliothèques.".into())
@@ -20,6 +22,12 @@ pub async fn ensure_library(state: &AppState, profil: &ActiveProfil, library_id:
     }
 
     Ok(())
+}
+
+/// La bibliothèque est-elle à un des profils de ce compte ?
+pub async fn owns_library(state: &AppState, user_id: &str, library_id: i64) -> AppResult<bool> {
+    let Some(profil_id) = LibraryAccessRepository::profile_of_library(state.db.pool(), library_id).await? else { return Ok(false) };
+    Ok(ProfilRepository::find_owned(state, profil_id, user_id).await?.is_some())
 }
 
 /// Vérifie qu'un élément rattaché à `library` est au profil, et le rend.
@@ -57,7 +65,12 @@ pub async fn ensure_dir(state: &AppState, profil: &ActiveProfil, dir_id: &str) -
 
 /// Un fichier de bibliothèque (chemin exact) du profil actif.
 pub async fn ensure_path(state: &AppState, profil: &ActiveProfil, path: &str) -> AppResult<()> {
-    if !LibraryAccessRepository::path_in_profile(state.db.pool(), path, profil.id).await? {
+    ensure_paths(state, profil, &[path]).await
+}
+
+/// Des fichiers, tous dans les bibliothèques du profil actif.
+pub async fn ensure_paths<S: serde::Serialize>(state: &AppState, profil: &ActiveProfil, paths: &[S]) -> AppResult<()> {
+    if LibraryAccessRepository::count_paths_not_in_profile(state.db.pool(), &json_list(paths), profil.id).await? > 0 {
         return Err(not_found());
     }
 
@@ -148,6 +161,7 @@ mod tests {
         assert_eq!(ensure_track(state, me, "track-1").await.unwrap(), w.library);
         assert_eq!(ensure_dir(state, me, "dir-1").await.unwrap(), w.library);
         ensure_path(state, me, "/musique/a.flac").await.unwrap();
+        assert!(hidden(ensure_paths(state, me, &["/musique/a.flac", "/ailleurs/b.flac"]).await), "un seul fichier étranger suffit");
         ensure_playlist(state, me, w.playlist).await.unwrap();
         ensure_playlist_item(state, me, w.item).await.unwrap();
 

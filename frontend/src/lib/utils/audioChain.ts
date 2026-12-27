@@ -14,7 +14,7 @@ export const TEINTE = {
     neutre: "bg-(--lc-survol) border-(--lc-trait) text-(--lc-tx2)",
 };
 
-export type PipelineMode = "shared" | "transcoded" | "cue" | "dsd";
+export type PipelineMode = "shared" | "transcoded" | "cue" | "dsd" | "lossy";
 
 /** État de la chaîne : neutre si le fichier arrive tel quel, ambre s'il est converti. */
 export const CHAINE: Record<PipelineMode, { cle: string; desc: string; teinte: string; point: string }> = {
@@ -22,6 +22,8 @@ export const CHAINE: Record<PipelineMode, { cle: string; desc: string; teinte: s
     transcoded: { cle: "server.badge_transcoded", desc: "server.transcoded_desc", teinte: TEINTE.ambre, point: "bg-amber-500 dark:bg-amber-400" },
     cue: { cle: "server.badge_transcoded", desc: "server.cue_desc", teinte: TEINTE.ambre, point: "bg-amber-500 dark:bg-amber-400" },
     dsd: { cle: "pipeline.badge_dsd_pcm", desc: "pipeline.dsd_pcm_desc", teinte: TEINTE.ambre, point: "bg-amber-500 dark:bg-amber-400" },
+    // Économie de données : `{k}`, le débit
+    lossy: { cle: "server.badge_transcoded", desc: "server.stream_lossy", teinte: TEINTE.ambre, point: "bg-amber-500 dark:bg-amber-400" },
 };
 
 const DSD = ["DSF", "DFF", "SACD", "DSD"];
@@ -37,8 +39,10 @@ export function isTranscoded(track: Pick<TrackListRow, "path" | "audio_format" |
     return !NATIVE.includes(format) || (track.bits_per_sample ?? 0) > 24;
 }
 
-export function pipelineMode(track: TrackListRow | null): PipelineMode | null {
+/** `lossy` : le débit AAC du flux (économie de données), 0 sans conversion. */
+export function pipelineMode(track: TrackListRow | null, lossy = 0): PipelineMode | null {
     if (!track) return null;
+    if (lossy) return "lossy";
     if (isDsd(track.audio_format)) return "dsd";
     if (isCueTrack(track.path)) return "cue";
     return isTranscoded(track) ? "transcoded" : "shared";
@@ -53,6 +57,15 @@ export function readableRate(hz: number, langue: string): string {
 
 /** « DSD64 », « DSD128 »… d'après la fréquence. */
 export const dsdLabel = (rate: number | null | undefined) => (rate ? `DSD${Math.round(rate / 44100)}` : "DSD");
+
+/** « FLAC » et « 16 bit · 44,1 kHz » ; le DSD (« DSD64 ») n'a qu'une fréquence. */
+export function soundLabel(track: Pick<TrackListRow, "audio_format" | "extension" | "sample_rate" | "bits_per_sample">, langue: string) {
+    const dsd = isDsd(track.audio_format);
+    return {
+        format: dsd ? dsdLabel(track.sample_rate) : ((track.audio_format ?? track.extension)?.toUpperCase() ?? null),
+        quality: [track.bits_per_sample && !dsd ? `${track.bits_per_sample} bit` : null, track.sample_rate ? readableRate(track.sample_rate, langue) : null].filter(Boolean).join(" · "),
+    };
+}
 
 /** « 0:07 », « 1:02:05 » : position et durée du lecteur (0:00 plutôt qu'un tiret). */
 export function minutesSeconds(seconds: number | null | undefined): string {

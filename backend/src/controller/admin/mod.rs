@@ -13,7 +13,7 @@ mod user_admin_controller;
 pub use artist_check_controller::ArtistCheckController;
 pub use backup_controller::BackupController;
 pub use dlna_controller::DlnaController;
-pub use explorer_controller::ExplorerController;
+pub use explorer_controller::{ExplorerController, browse_folder};
 pub use export_controller::ExportController;
 pub use mail_settings_controller::MailSettingsController;
 pub use online_settings_controller::OnlineSettingsController;

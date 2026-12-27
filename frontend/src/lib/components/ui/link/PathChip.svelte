@@ -4,16 +4,13 @@
   import Icon from "@iconify/svelte";
   import { t } from "$lib/i18n/i18n";
   import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
+  import { copyText } from "$lib/utils/clipboard";
 
   let { chemin }: { chemin: string } = $props();
 
   async function copyPath() {
-    try {
-      await navigator.clipboard.writeText(chemin);
-      toasts.push({ type: "success", title: $t("album_view.copy_path"), message: $t("common.copied") });
-    } catch {
-      // Presse-papiers refusé (page non sécurisée) : rien à copier, le chemin reste lisible.
-    }
+    // Refusé par le navigateur : le chemin reste lisible.
+    if (await copyText(chemin)) toasts.push({ type: "success", title: $t("album_view.copy_path"), message: $t("common.copied") });
   }
 
   const bouton = "w-6 h-6 shrink-0 flex items-center justify-center rounded-md cursor-pointer transition-colors text-(--rg-mu2) hover:bg-(--rg-s2) hover:text-(--rg-tx)";

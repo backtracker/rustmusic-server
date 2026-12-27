@@ -9,10 +9,11 @@ use serde::Serialize;
 use sqlx::SqlitePool;
 
 use crate::core::dlna_server::config::DlnaConfig;
+use crate::core::dlna_server::error::DlnaError;
 use crate::core::dlna_server::library::provider::LibraryProvider;
-use crate::core::dlna_server::library::sqlite_provider::SqliteLibraryProvider;
 use crate::core::dlna_server::net::detect_local_ipv4;
 use crate::core::dlna_server::server::DlnaServer;
+use crate::service::dlna::sqlite_provider::SqliteLibraryProvider;
 use crate::repository::settings::settings_repository::SettingsRepository;
 use crate::utils::http::command_reply::CommandError;
 
@@ -113,6 +114,14 @@ fn build_status(settings: &DlnaSettings, running: bool) -> DlnaStatus {
     }
 }
 
+/// Démarre un serveur avec ces réglages.
+async fn launch(pool: &SqlitePool, settings: &DlnaSettings) -> Result<DlnaServer, DlnaError> {
+    let provider: Arc<dyn LibraryProvider> = Arc::new(SqliteLibraryProvider::new(Arc::new(pool.clone())));
+    let mut server = DlnaServer::new(build_config(settings), provider);
+    server.start().await?;
+    Ok(server)
+}
+
 /// Le serveur DLNA en cours (un seul pour tout le serveur).
 fn running() -> &'static tokio::sync::Mutex<Option<DlnaServer>> {
     static SERVER: std::sync::OnceLock<tokio::sync::Mutex<Option<DlnaServer>>> = std::sync::OnceLock::new();
@@ -136,17 +145,7 @@ pub async fn dlna_start(pool: &SqlitePool) -> Result<DlnaStatus, String> {
     }
 
     let settings = load_settings(pool).await?;
-    let config = build_config(&settings);
-    let provider: Arc<dyn LibraryProvider> = Arc::new(SqliteLibraryProvider::new(
-        Arc::new(pool.clone()),
-    ));
-
-    let mut server = DlnaServer::new(config, provider);
-    server
-        .start()
-        .await
-        .map_err(|e| format!("DLNA start failed: {e}"))?;
-    *guard = Some(server);
+    *guard = Some(launch(pool, &settings).await.map_err(|e| format!("DLNA start failed: {e}"))?);
 
     // Persist enabled flag so the server auto-starts on next app launch
     SettingsRepository::set(pool, KEY_ENABLED, "true")
@@ -157,6 +156,11 @@ pub async fn dlna_start(pool: &SqlitePool) -> Result<DlnaStatus, String> {
 }
 
 pub async fn dlna_stop(pool: &SqlitePool) -> Result<DlnaStatus, String> {
+    // D'abord le réglage : un redémarrage pendant l'arrêt ne relance pas le serveur.
+    SettingsRepository::set(pool, KEY_ENABLED, "false")
+        .await
+        .map_err(|e| format!("save dlna_enabled: {e}"))?;
+
     let mut guard = running().lock().await;
     if let Some(mut server) = guard.take() {
         server
@@ -164,10 +168,6 @@ pub async fn dlna_stop(pool: &SqlitePool) -> Result<DlnaStatus, String> {
             .await
             .map_err(|e| format!("DLNA stop failed: {e}"))?;
     }
-
-    SettingsRepository::set(pool, KEY_ENABLED, "false")
-        .await
-        .map_err(|e| format!("save dlna_enabled: {e}"))?;
 
     let settings = load_settings(pool).await?;
     Ok(build_status(&settings, false))
@@ -189,18 +189,13 @@ pub async fn auto_start_if_enabled(pool: &SqlitePool) {
     }
 
     tracing::debug!("DLNA auto-start: launching server (enabled in settings)");
-    let config = build_config(&settings);
-    let port = config.port;
-    let provider: Arc<dyn LibraryProvider> = Arc::new(SqliteLibraryProvider::new(
-        Arc::new(pool.clone()),
-    ));
-    let mut server = DlnaServer::new(config, provider);
-    if let Err(e) = server.start().await {
-        log_dlna_start_failure(&e, port);
-        return;
+    match launch(pool, &settings).await {
+        Ok(server) => {
+            *running().lock().await = Some(server);
+            tracing::debug!("DLNA server running");
+        }
+        Err(e) => log_dlna_start_failure(&e, settings.port),
     }
-    *running().lock().await = Some(server);
-    tracing::debug!("DLNA server running");
 }
 
 /// Log d'erreur enrichi : identifie la cause probable et propose des solutions.
@@ -208,8 +203,7 @@ pub async fn auto_start_if_enabled(pool: &SqlitePool) {
 /// à : (1) une instance précédente de l'app mal fermée, (2) un autre serveur
 /// DLNA déjà actif (Plex, Jellyfin, MiniDLNA, Windows Media Player Network
 /// Sharing Service), (3) un processus quelconque qui squatte le port.
-fn log_dlna_start_failure(err: &crate::core::dlna_server::error::DlnaError, port: u16) {
-    use crate::core::dlna_server::error::DlnaError;
+fn log_dlna_start_failure(err: &DlnaError, port: u16) {
     let msg = format!("{err}");
 
     // Détection portable de EADDRINUSE (Windows = 10048, Unix = 98).
@@ -263,29 +257,13 @@ pub async fn dlna_update_settings(
     }
 
     // If running, restart with new config
-    let was_running = running().lock().await.is_some();
-    if was_running {
-        let mut guard = running().lock().await;
-        if let Some(mut server) = guard.take() {
-            server
-                .stop()
-                .await
-                .map_err(|e| format!("DLNA restart (stop) failed: {e}"))?;
-        }
-
-        let settings = load_settings(pool).await?;
-        let config = build_config(&settings);
-        let provider: Arc<dyn LibraryProvider> = Arc::new(SqliteLibraryProvider::new(
-            Arc::new(pool.clone()),
-        ));
-        let mut server = DlnaServer::new(config, provider);
-        server
-            .start()
-            .await
-            .map_err(|e| format!("DLNA restart (start) failed: {e}"))?;
-        *guard = Some(server);
+    let settings = load_settings(pool).await?;
+    let mut guard = running().lock().await;
+    let was_running = guard.is_some();
+    if let Some(mut server) = guard.take() {
+        server.stop().await.map_err(|e| format!("DLNA restart (stop) failed: {e}"))?;
+        *guard = Some(launch(pool, &settings).await.map_err(|e| format!("DLNA restart (start) failed: {e}"))?);
     }
 
-    let settings = load_settings(pool).await?;
     Ok(build_status(&settings, was_running))
 }

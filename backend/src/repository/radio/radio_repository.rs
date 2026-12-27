@@ -83,7 +83,6 @@ impl RadioRepository {
         tx.commit().await
     }
 
-    /// Retient l'écoute ; seules les `KEEP` plus récentes restent.
     /// La favorite passe à une autre version du flux de sa station.
     pub async fn set_stream(pool: &SqlitePool, id: i64, v: &crate::core::radio::directory::StreamVariant) -> Result<(), sqlx::Error> {
         sqlx::query("UPDATE radio_stations SET stream_url = ?, codec = ?, bitrate = ? WHERE id = ?")
@@ -139,6 +138,7 @@ impl RadioRepository {
         tx.commit().await
     }
 
+    /// Retient l'écoute ; seules les `KEEP` plus récentes restent.
     pub async fn record_recent(pool: &SqlitePool, profile_id: i64, r: &RadioResult, logo_path: Option<&str>) -> Result<(), sqlx::Error> {
         const KEEP: i64 = 30;
         sqlx::query(

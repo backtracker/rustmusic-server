@@ -3,13 +3,14 @@
 //! Lire une bibliothèque est permis à son profil ; y ajouter des dossiers du
 //! serveur est réservé aux administrateurs (un dossier ouvre l'accès à des
 //! fichiers de la machine). Les scans tournent en tâche de fond, un seul à la
-//! fois : `GET /api/libraries/tasks` en donne la progression.
+//! fois : `GET /api/libraries/tasks` en donne la progression. Seuls le compte dont la
+//! bibliothèque est scannée et les administrateurs peuvent l'arrêter.
 
 use std::collections::HashMap;
 
 use axum::Json;
 use axum::extract::{Path, State};
-use karbon::error::AppError;
+use karbon::error::{AppError, AppResult};
 use karbon::http::AppState;
 use karbon::security::AuthGuard;
 use serde_json::Value;
@@ -19,7 +20,7 @@ use crate::entity::library::library::{Library, LibraryCreate};
 use crate::entity::library::library_dirs::LibraryDir;
 use crate::entity::library::library_stats::LibraryStats;
 use crate::request::library::library::{DirRequest, LibraryRequest, RelocateRequest};
-use crate::security::guard::{ActiveProfil, ensure_dir, ensure_library};
+use crate::security::guard::{ActiveProfil, ensure_dir, ensure_library, owns_library};
 use crate::service::library::library_service::IMPORT;
 use crate::utils::http::api_error::ApiResult;
 use crate::utils::http::command_reply::{CommandError, reply};
@@ -74,7 +75,7 @@ impl LibraryController {
 
         let mut errors = FieldErrors::new();
 
-        if !string::validate_length(name, 2, 64) || !string::validate_no_control_chars(name) {
+        if !string::validate_label(name, 2, 64) {
             errors.add("name", "library_name_length", "Le nom de la bibliothèque doit faire entre 2 et 64 caractères.");
         }
 
@@ -100,7 +101,9 @@ impl LibraryController {
 
     #[karbon::get("/tasks")]
     async fn tasks(
-        _profil: ActiveProfil,
+        State(state): State<AppState>,
+        profil: ActiveProfil,
+        auth: AuthGuard,
     ) -> ApiResult<Json<HttpResponse<HashMap<String, Value>>>> {
 
         let mut events: HashMap<String, Value> = TASK_EVENTS
@@ -108,7 +111,9 @@ impl LibraryController {
             .filter_map(|name| crate::app::events::latest(name).map(|event| (name.to_string(), event)))
             .collect();
 
-        events.insert("running".to_string(), Value::Bool(IMPORT.is_running()));
+        let running = IMPORT.is_running();
+        events.insert("running".to_string(), Value::Bool(running));
+        events.insert("can_cancel".to_string(), Value::Bool(running && can_cancel_scan(&state, &auth, &profil).await?));
 
         Ok(Json(HttpResponse::ok(events)))
     }
@@ -116,8 +121,14 @@ impl LibraryController {
     /// Arrête l'import ou le scan en cours (ce qui est fait reste en base).
     #[karbon::post("/scan/cancel")]
     async fn cancel_scan(
-        _profil: ActiveProfil,
+        State(state): State<AppState>,
+        profil: ActiveProfil,
+        auth: AuthGuard,
     ) -> ApiResult<Json<HttpResponse<bool>>> {
+
+        if IMPORT.is_running() && !can_cancel_scan(&state, &auth, &profil).await? {
+            return Err(AppError::Forbidden("Ce scan a été lancé par un autre compte.".into()).into());
+        }
 
         Ok(Json(HttpResponse::ok(IMPORT.cancel())))
     }
@@ -163,7 +174,7 @@ impl LibraryController {
         ensure_library(&state, &profil, id).await?;
         let name = payload.name.trim();
 
-        if !string::validate_length(name, 2, 64) || !string::validate_no_control_chars(name) {
+        if !string::validate_label(name, 2, 64) {
             let mut errors = FieldErrors::new();
             errors.add("name", "library_name_length", "Le nom de la bibliothèque doit faire entre 2 et 64 caractères.");
             return Ok(Json(HttpResponse::invalid(errors)));
@@ -370,6 +381,15 @@ impl LibraryController {
     }
 }
 
+/// Le scan en cours est-il au compte ? Un administrateur peut arrêter n'importe lequel.
+async fn can_cancel_scan(state: &AppState, auth: &AuthGuard, profil: &ActiveProfil) -> AppResult<bool> {
+    if auth.require_role("ROLE_ADMIN").is_ok() {
+        return Ok(true);
+    }
+    let Some(library_id) = IMPORT.library() else { return Ok(false) };
+    owns_library(state, &profil.user_id, library_id).await
+}
+
 /// Réponse « un import tourne déjà ».
 fn busy<T>() -> HttpResponse<T> {
     let mut errors = FieldErrors::new();
@@ -387,13 +407,18 @@ fn import_dirs(state: &AppState, library_id: i64, paths: Vec<String>) {
 
     tokio::spawn(async move {
         for dir in paths {
-            //Un import à la fois : on attend que le précédent libère la place
-            while IMPORT.is_running() {
-                tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-            }
-
-            if let Err(e) = library_scan::add_directory(&pool, library_id, dir.clone()).await {
-                tracing::warn!("Import de {dir} : {e}");
+            //Un import à la fois : on attend que le précédent libère la place. Un autre scan peut
+            //la prendre juste avant nous : le dossier, encore inconnu de la base, serait perdu
+            loop {
+                while IMPORT.is_running() {
+                    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                }
+                match library_scan::add_directory(&pool, library_id, dir.clone()).await {
+                    Err(e) if e.code() == Some("library_scan_running") => continue,
+                    Err(e) => tracing::warn!("Import de {dir} : {e}"),
+                    Ok(_) => {}
+                }
+                break;
             }
         }
     });

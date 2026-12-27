@@ -1,3 +1,11 @@
+<script lang="ts" module>
+  import { SvelteMap } from "svelte/reactivity";
+
+  // Notes données depuis l'ouverture de la page : une ligne qui défile hors de l'écran et revient
+  // repart des données d'origine, et la fiche du morceau de celles de la liste.
+  const given = new SvelteMap<string, number | null>();
+</script>
+
 <script lang="ts">
   import Icon from "@iconify/svelte";
   import { t, tc } from "$lib/i18n/i18n";
@@ -34,7 +42,7 @@
   let hoverValue = $state<number | null>(null);
   const current = $derived(hoverValue ?? internalValue ?? 0);
 
-  $effect(() => { internalValue = value ?? null; });
+  $effect(() => { internalValue = (trackId && given.has(trackId) ? given.get(trackId) : value) ?? null; });
 
   /** 0 = vide, 1 = moitié, 2 = pleine, pour la n-ième étoile (1 à 5). */
   function fillOf(star: number): 0 | 1 | 2 {
@@ -54,6 +62,7 @@
       internalValue = previous;
       return;
     }
+    for (const id of $versions.twins(trackId)) given.set(id, newRating);
     onchange?.(newRating);
   }
 

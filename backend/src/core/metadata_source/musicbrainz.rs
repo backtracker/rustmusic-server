@@ -14,17 +14,14 @@
 use std::time::Duration;
 
 use serde_json::Value;
-use tokio::sync::Mutex;
-use tokio::time::Instant;
 
 use super::model::{AlbumDetail, AlbumHit, AlbumTrack, TrackHit, TrackValues};
+use super::throttle::Throttle;
 
 const API: &str = "https://musicbrainz.org/ws/2";
 const COVERS: &str = "https://coverartarchive.org/release";
 /// Une requête par seconde, avec une marge.
-const MIN_INTERVAL: Duration = Duration::from_millis(1100);
-
-static LAST_CALL: Mutex<Option<Instant>> = Mutex::const_new(None);
+static THROTTLE: Throttle = Throttle::new(Duration::from_millis(1100));
 
 fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
@@ -34,20 +31,9 @@ fn client() -> Result<reqwest::Client, String> {
         .map_err(|e| format!("Client HTTP : {e}"))
 }
 
-async fn throttle() {
-    let mut last = LAST_CALL.lock().await;
-    if let Some(previous) = *last {
-        let elapsed = previous.elapsed();
-        if elapsed < MIN_INTERVAL {
-            tokio::time::sleep(MIN_INTERVAL - elapsed).await;
-        }
-    }
-    *last = Some(Instant::now());
-}
-
 /// `path` : la ressource et sa requête, sans `fmt`.
 async fn get_json(path: &str) -> Result<Value, String> {
-    throttle().await;
+    THROTTLE.wait().await;
     let sep = if path.contains('?') { '&' } else { '?' };
     let response = client()?
         .get(format!("{API}/{path}{sep}fmt=json"))

@@ -3,6 +3,7 @@
   import Icon from "@iconify/svelte";
   import { fade, scale } from "svelte/transition";
   import { popinStore, type PopinSize } from "$lib/stores/ui/popin/popin.store";
+  import { dialogFocus } from "$lib/utils/dialogFocus";
 
   // Un clic sur le fond ferme la popin — mais un clic « commencé » dans le
   // panneau ne doit PAS fermer. C'est le cas quand on sélectionne du texte et
@@ -51,6 +52,7 @@
     <!-- Colonne : l'en-tête ne défile jamais, et le corps peut confier son
          propre défilement au composant (mode `flush`). -->
     <div
+      use:dialogFocus
       role="dialog"
       aria-modal="true"
       aria-label={$popinStore.title}

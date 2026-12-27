@@ -23,18 +23,14 @@
 use std::time::Duration;
 
 pub use super::model::{AlbumDetail, AlbumHit, AlbumTrack, TrackHit, TrackValues};
-use tokio::sync::Mutex;
-use tokio::time::Instant;
+use super::throttle::Throttle;
 
-/// Attente minimale entre deux requêtes.
+/// Attente entre deux requêtes.
 ///
 /// Cinquante requêtes pour cinq secondes autorisent une toutes les cent
 /// millisecondes. On prend une marge : le quota est partagé par adresse, et
 /// rien ne dit qu'on est seul derrière.
-const MIN_INTERVAL: Duration = Duration::from_millis(150);
-
-/// Horodatage du dernier appel, pour tenir le débit.
-static LAST_CALL: Mutex<Option<Instant>> = Mutex::const_new(None);
+static THROTTLE: Throttle = Throttle::new(Duration::from_millis(150));
 
 fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
@@ -43,20 +39,8 @@ fn client() -> Result<reqwest::Client, String> {
         .map_err(|e| format!("Client HTTP : {e}"))
 }
 
-/// Attend si nécessaire pour ne pas dépasser le débit autorisé.
-async fn throttle() {
-    let mut last = LAST_CALL.lock().await;
-    if let Some(previous) = *last {
-        let elapsed = previous.elapsed();
-        if elapsed < MIN_INTERVAL {
-            tokio::time::sleep(MIN_INTERVAL - elapsed).await;
-        }
-    }
-    *last = Some(Instant::now());
-}
-
 async fn get_json(url: &str) -> Result<serde_json::Value, String> {
-    throttle().await;
+    THROTTLE.wait().await;
 
     let response = client()?
         .get(url)

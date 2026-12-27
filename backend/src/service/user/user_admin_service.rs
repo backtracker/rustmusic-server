@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use crate::repository::profil::ProfilRepository;
 use crate::repository::role::RoleRepository;
+use crate::repository::session::SessionRepository;
 use crate::repository::user::UserRepository;
 use crate::service::auth::AuthService;
 
@@ -16,6 +17,15 @@ pub struct NewUser {
     pub password: String,
     /// Code du rôle (`admin` ou `user`).
     pub role: String,
+}
+
+/// Ce qu'un administrateur change sur un compte, déjà validé.
+pub struct UserChanges<'a> {
+    pub display_name: Option<&'a str>,
+    pub email: &'a str,
+    /// Code du rôle (`admin` ou `user`).
+    pub role: &'a str,
+    pub is_active: bool,
 }
 
 pub struct UserAdminService;
@@ -53,13 +63,21 @@ impl UserAdminService {
         Ok(id)
     }
 
-    /// Change le rôle d'un compte.
-    pub async fn set_role(state: &AppState, user_id: &str, role: &str) -> AppResult<()> {
+    /// Modifie un compte, tout ou rien. Le désactiver ferme ses sessions : ses appareils
+    /// ne se renouvellent plus, même s'il est réactivé plus tard.
+    pub async fn update(state: &AppState, user_id: &str, changes: UserChanges<'_>) -> AppResult<()> {
         let mut tx = state.db.pool().begin().await?;
 
-        let role_id = RoleRepository::find_or_create(&mut tx, role, role_label(role)).await?;
+        UserRepository::update_identity(&mut *tx, user_id, changes.display_name, changes.email).await?;
+
+        let role_id = RoleRepository::find_or_create(&mut tx, changes.role, role_label(changes.role)).await?;
         UserRepository::clear_roles(&mut tx, user_id).await?;
         UserRepository::assign_role(&mut tx, user_id, &role_id).await?;
+
+        UserRepository::set_active(&mut tx, user_id, changes.is_active).await?;
+        if !changes.is_active {
+            SessionRepository::revoke_all_for_user(&mut tx, user_id).await?;
+        }
 
         tx.commit().await?;
 
@@ -70,4 +88,27 @@ impl UserAdminService {
 /// Libellé d'un code de rôle.
 fn role_label(code: &str) -> &'static str {
     if code == "admin" { "Administrateur" } else { "Utilisateur" }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::request::client::ClientInfo;
+    use crate::test_support::TestServer;
+
+    #[tokio::test]
+    async fn disabling_an_account_closes_its_sessions_for_good() {
+        let server = TestServer::with_admin().await;
+        let state = &server.state;
+        server.add_user("user-2", "alice", "alice@exemple.com", None).await;
+        let session = AuthService::open_session(state, "user-2", "alice", &ClientInfo::default()).await.unwrap();
+
+        for is_active in [false, true] {
+            let changes = UserChanges { display_name: Some("Alice"), email: "alice@exemple.com", role: "user", is_active };
+            UserAdminService::update(state, "user-2", changes).await.unwrap();
+        }
+
+        assert!(AuthService::renew_session(state, &session.refresh_token, &ClientInfo::default()).await.is_err());
+        server.cleanup().await;
+    }
 }

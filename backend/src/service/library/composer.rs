@@ -6,14 +6,13 @@ use serde::Serialize;
 use sqlx::SqlitePool;
 
 use crate::entity::search::search_result::SearchResult;
-use crate::utils::string::string::normalize_name;
+use crate::utils::string::string::{normalize_name, search_fold, search_matches};
 use crate::query::track::track_list_row::TrackListRow;
 use crate::repository::library::artist_split_repository::{key, ArtistSplitRepository};
 use crate::repository::library::composer_repository::ComposerRepository;
 use crate::repository::library::library_track_repository::LibraryTrackRepository;
 use crate::service::library::artist_split;
-use crate::service::library::artist_portrait::{client_deezer, deezer_portrait, portraits_dir};
-use crate::utils::library::thumbnail_helper::save_artist_image;
+use crate::service::library::artist_portrait::{client_deezer, deezer_portrait, save_portrait};
 
 #[derive(Debug, Serialize)]
 pub struct ComposerView {
@@ -146,19 +145,22 @@ pub fn photo_file(name: &str) -> String {
 
 /// Recherche globale : les compositeurs dont le nom contient `query`, chacun une fois (sa première bibliothèque).
 pub async fn search(pool: &SqlitePool, query: &str, limit: usize, profile_id: i64) -> Result<Vec<SearchResult>, sqlx::Error> {
-    let q = crate::utils::string::string::search_fold(query.trim());
+    let q = search_fold(query.trim());
     if q.is_empty() {
         return Ok(vec![]);
     }
-    let rows = ComposerRepository::search_raw(pool, &crate::utils::string::string::search_like(&q), profile_id).await?;
+    let rows = ComposerRepository::raw_of_profile(pool, profile_id).await?;
     let rules = artist_split::rules();
     let photos = photos(pool).await;
     let mut seen = HashSet::new();
     let mut out = Vec::new();
     for (library_id, raw) in rows {
         for name in split(&raw, &rules) {
+            if !search_matches(&name, query) {
+                continue;
+            }
             let k = normalize_name(&name);
-            if crate::utils::string::string::search_fold(&name).contains(&q) && seen.insert(k.clone()) {
+            if seen.insert(k.clone()) {
                 out.push(SearchResult {
                     id: name.clone(),
                     result_type: "composer".into(),
@@ -227,7 +229,7 @@ pub async fn fetch_composer_image(pool: &SqlitePool, name: String) -> Result<Opt
             Ok(None)
         }
         Ok(Some(bytes)) => {
-            let path_part = save_artist_image(&portraits_dir(), &photo_file(&name), &bytes)?;
+            let path_part = save_portrait(photo_file(&name), bytes).await?;
             save_photo(pool, &name, &path_part).await.map_err(|e| e.to_string())?;
             Ok(Some(path_part))
         }

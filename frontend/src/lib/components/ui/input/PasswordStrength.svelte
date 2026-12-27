@@ -28,7 +28,7 @@
         { label: $t("msg.trop_faible"), text: "text-red-500",     bar: "bg-red-500" },
         { label: $t("msg.faible"),      text: "text-red-500",     bar: "bg-red-500" },
         { label: $t("msg.moyen"),       text: "text-amber-500",   bar: "bg-amber-500" },
-        { label: "Bon",         text: "text-lime-500",    bar: "bg-lime-500" },
+        { label: $t("msg.bon"),         text: "text-lime-500",    bar: "bg-lime-500" },
         { label: $t("msg.excellent"),   text: "text-emerald-500", bar: "bg-emerald-500" },
     ];
 

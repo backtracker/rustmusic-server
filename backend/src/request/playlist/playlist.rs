@@ -28,6 +28,12 @@ pub struct PlaylistTrackRequest {
     pub path: Option<String>,
 }
 
+/// Ajout de plusieurs morceaux d'un coup, dans l'ordre voulu.
+#[derive(Debug, Deserialize)]
+pub struct TrackIdsRequest {
+    pub track_ids: Vec<String>,
+}
+
 /// Nouvel ordre des playlists (barre latérale).
 #[derive(Debug, Deserialize)]
 pub struct ReorderRequest {

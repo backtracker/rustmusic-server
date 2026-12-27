@@ -96,8 +96,22 @@ impl BackupService {
             return Err("Ce fichier n'est pas une base RustMusic.".to_string());
         }
 
-        tokio::fs::copy(&source, pending(db_path)).await.map_err(|e| format!("Dépôt impossible : {e}"))?;
-        Ok(())
+        // Copie à part, puis renommée : arrêté au milieu, le serveur ne prendrait pas au
+        // démarrage suivant une base à moitié écrite.
+        let partial = PathBuf::from(format!("{db_path}.restore.tmp"));
+        let target = pending(db_path);
+        tokio::task::spawn_blocking(move || {
+            let copied = std::fs::copy(&source, &partial)
+                .and_then(|_| std::fs::OpenOptions::new().write(true).open(&partial)?.sync_all())
+                .and_then(|()| std::fs::rename(&partial, &target));
+            if copied.is_err() {
+                let _ = std::fs::remove_file(&partial);
+            }
+            copied
+        })
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("Dépôt impossible : {e}"))
     }
 
     /// Une restauration attend-elle le redémarrage ?
@@ -129,12 +143,7 @@ impl BackupService {
     pub fn apply_pending(db_path: &str) -> std::io::Result<bool> {
         let db = Path::new(db_path);
         if reset_marker(db_path).is_file() {
-            if db.is_file() {
-                std::fs::rename(db, db.with_extension("db.before-reset"))?;
-            }
-            for suffix in ["-wal", "-shm"] {
-                remove_if_present(Path::new(&format!("{db_path}{suffix}")), "journal de l'ancienne base");
-            }
+            set_aside(db, "db.before-reset")?;
             std::fs::remove_file(reset_marker(db_path))?;
         }
 
@@ -142,15 +151,31 @@ impl BackupService {
         if !restore.is_file() {
             return Ok(false);
         }
-        if db.is_file() {
-            std::fs::rename(db, db.with_extension("db.before-restore"))?;
-        }
-        for suffix in ["-wal", "-shm"] {
-            remove_if_present(Path::new(&format!("{db_path}{suffix}")), "journal de l'ancienne base");
-        }
+        set_aside(db, "db.before-restore")?;
         std::fs::rename(&restore, db)?;
         Ok(true)
     }
+}
+
+/// Met l'ancienne base de côté, avec son journal : après un arrêt brutal, les dernières
+/// écritures n'y sont que là. Resté en place, il serait rejoué sur la nouvelle base.
+fn set_aside(db: &Path, extension: &str) -> std::io::Result<()> {
+    let kept = db.with_extension(extension);
+    for suffix in ["", "-wal", "-shm"] {
+        let (from, to) = (with_suffix(db, suffix), with_suffix(&kept, suffix));
+        // Un journal d'une mise de côté précédente n'irait pas avec cette base.
+        remove_if_present(&to, "ancienne base mise de côté");
+        if from.is_file() {
+            std::fs::rename(from, to)?;
+        }
+    }
+    Ok(())
+}
+
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(suffix);
+    PathBuf::from(name)
 }
 
 fn reset_marker(db_path: &str) -> PathBuf {
@@ -193,13 +218,16 @@ mod tests {
         sqlx::query("UPDATE users SET name = 'après'").execute(&pool).await.unwrap();
         BackupService::stage_restore(&db, &backup.name).await.unwrap();
         assert!(BackupService::has_pending(&db));
+        assert!(!Path::new(&format!("{db}.restore.tmp")).exists());
         pool.close().await;
+        std::fs::write(format!("{db}-wal"), b"journal").unwrap();
 
         assert!(BackupService::apply_pending(&db).unwrap());
         let pool = SqlitePool::connect_with(SqliteConnectOptions::new().filename(&db)).await.unwrap();
         let name: String = sqlx::query_scalar("SELECT name FROM users").fetch_one(&pool).await.unwrap();
         assert_eq!(name, "avant");
-        assert!(Path::new(&format!("{db}.before-restore")).is_file() || dir.join("server.db.before-restore").is_file());
+        assert!(dir.join("server.db.before-restore").is_file());
+        assert_eq!(std::fs::read(dir.join("server.db.before-restore-wal")).unwrap(), b"journal", "le journal suit sa base");
         pool.close().await;
         let _ = std::fs::remove_dir_all(&dir);
     }

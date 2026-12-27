@@ -29,6 +29,31 @@ pub fn is_audio_path(path: &Path) -> bool {
     path.extension().and_then(|ext| ext.to_str()).is_some_and(is_audio_extension)
 }
 
+/// Type MIME d'une extension, quand la bibliothèque ne le connaît pas.
+pub fn mime_of_extension(ext: &str) -> &'static str {
+    match ext.to_ascii_lowercase().as_str() {
+        "mp3" => "audio/mpeg",
+        "flac" => "audio/flac",
+        "wav" => "audio/wav",
+        "aiff" | "aif" => "audio/aiff",
+        "ogg" | "opus" => "audio/ogg",
+        "m4a" | "aac" => "audio/mp4",
+        "ape" | "mac" => "audio/x-ape",
+        "wma" => "audio/x-ms-wma",
+        "dsf" | "dff" => "audio/x-dsd",
+        "wv" => "audio/x-wavpack",
+        "tta" => "audio/x-tta",
+        "mpc" | "mp+" | "mpp" => "audio/x-musepack",
+        "dts" => "audio/vnd.dts",
+        "ac3" => "audio/ac3",
+        "eac3" | "ec3" => "audio/eac3",
+        "caf" => "audio/x-caf",
+        "mka" => "audio/x-matroska",
+        "w64" => "audio/x-w64",
+        _ => "application/octet-stream",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

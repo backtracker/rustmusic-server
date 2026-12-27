@@ -5,7 +5,8 @@ use std::time::Duration;
 use reqwest::header::{HeaderMap, CONTENT_TYPE};
 
 use super::directory::RadioResult;
-use crate::core::podcast::fetch::{client, normalize_url};
+use crate::utils::http::public_client::{client, public_get};
+use crate::utils::http::public_url::normalize_url;
 
 /// Une liste de lecture tient en quelques lignes ; au-delà, c'est le flux lui-même.
 const MAX_PLAYLIST: usize = 64 * 1024;
@@ -50,8 +51,8 @@ pub async fn resolve(raw: &str) -> Result<RadioResult, String> {
 async fn probe(raw: &str) -> Result<RadioResult, String> {
     let mut url = normalize_url(raw).map_err(|_| "adresse de radio invalide".to_string())?;
     for _ in 0..4 {
-        let mut resp = client()
-            .get(&url)
+        // L'adresse suivante vient de la liste elle-même : vérifiée comme la première.
+        let mut resp = public_get(client(), &url)?
             .header("Icy-MetaData", "1")
             .timeout(Duration::from_secs(12))
             .send()

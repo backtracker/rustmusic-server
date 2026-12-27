@@ -179,20 +179,25 @@ async function load(fetchFn: typeof fetch = fetch) {
 /**
  * Pose plusieurs réglages d'un coup. L'interface suit tout de suite ; la
  * valeur par défaut part en `null` (le serveur retire la ligne), pour que
- * « Rétablir » laisse la table propre.
+ * « Rétablir » laisse la table propre. Refusé, l'interface revient en arrière.
  */
 async function setMany(values: Partial<ProfilSettings>): Promise<boolean> {
+    const before = get(writer);
     writer.update((s) => ({ ...s, ...values }));
     const settings = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value === DEFAULTS[key as SettingKey] ? null : value]));
     const outcome = await sendJson<Record<string, string>>("/api/account/settings", "PUT", { settings });
-    toastFailure(outcome);
-    const result = outcome.result;
+    if (!toastFailure(outcome)) {
+        // Seulement ce qui n'a pas rechangé depuis.
+        const refused = (Object.keys(values) as SettingKey[]).filter((key) => get(writer)[key] === values[key]);
+        writer.update((s) => ({ ...s, ...Object.fromEntries(refused.map((key) => [key, before[key]])) }));
+        return false;
+    }
     // « Un clic = lecture » est aussi lu par les lignes de morceaux (trackPrefs, chargé à part) : il suit.
-    if (result?.valid && "single_click_play" in values) {
+    if ("single_click_play" in values) {
         const { trackPrefs } = await import("$lib/stores/library/trackColumns.store");
         if (get(trackPrefs).single_click_play !== values.single_click_play) await trackPrefs.set("single_click_play", values.single_click_play ?? DEFAULTS.single_click_play);
     }
-    return !!result?.valid;
+    return true;
 }
 
 export const settingsStore = {

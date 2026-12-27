@@ -4,10 +4,10 @@
 import Icon from "@iconify/svelte";
 import { untrack } from "svelte";
 import { page } from "$app/state";
-import { goto } from "$app/navigation";
-import { t, tc, lang } from "$lib/i18n/i18n";
+import { t, tc } from "$lib/i18n/i18n";
 import { formatNumber } from "$lib/utils/format";
 import { sendJson } from "$lib/api/json";
+import { toastFailure } from "$lib/api/notify";
 import { versions } from "$lib/stores/library/versions.store";
 import { selectionStore } from "$lib/stores/library/selection.store";
 import { viewMode } from "$lib/stores/library/viewMode.store";
@@ -17,7 +17,7 @@ import { liked } from "$lib/stores/playlist/like.store";
 import { settingsStore } from "$lib/stores/settings/settings.store";
 import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
 import { handleTracksPlay } from "$lib/actions/library/PlayAction";
-import { shownKeys, resolveColumns, readWidths, resetTagCache, sortTracks, type SortDir } from "$lib/config/trackColumns";
+import { shownKeys, resolveColumns, readWidths, sortTracks, sortArrow, type SortDir } from "$lib/config/trackColumns";
 import { listenDuration } from "$lib/utils/date";
 import { isDated, decadeOf, shortDecade } from "$lib/utils/period";
 import ContextMenuShell from "$lib/components/ui/contextmenu/ContextMenuShell.svelte";
@@ -50,23 +50,24 @@ import ArtistListRow from "$lib/components/library/artist/ArtistListRow.svelte";
 import InheritedFilters from "$lib/components/library/filters/InheritedFilters.svelte";
 import { composerHref } from "$lib/stores/library/composerSplit.store";
 import { albumMatches, countFilters, filtersQuery, listPills, readListFilters, trackMatches, writeListFilters, NO_FILTERS, type ListFilters } from "$lib/utils/listFilters";
-import { BEFORE, FIRST_DECADE } from "$lib/utils/genreFilter";
 import type { AlbumListRow as Album, ArtistListRow as Artist, ComposerView, PaginatedTracks, TrackListRow } from "$lib/types/response/library";
+import { replaceAddress } from "$lib/utils/address";
 
 let { data } = $props();
 
 const libraryId = $derived(data.library.id);
 const artist = $derived(data.artist);
+// L'identité seule : un scan relit la fiche toutes les 5 s, sans changer d'artiste.
+const artistId = $derived(data.artist?.id ?? null);
 // ─── Filtres reçus de la liste des artistes (genres, décennies, qualité, formats) ───
 const herites = $derived({ ...readListFilters(page.url.searchParams), min: 1, flags: [] } as ListFilters);
 const resserre = $derived(countFilters(herites) > 0);
 function changerHerites(f: ListFilters) {
   const url = new URL(page.url.href);
   writeListFilters(url.searchParams, f);
-  goto(url.pathname + url.search, { replaceState: true, noScroll: true, keepFocus: true });
+  replaceAddress(url);
 }
-const nomDecennie = (d: number) => (d === BEFORE ? $t("genres_view.before", { d: FIRST_DECADE }) : $t("home.decade_name", { d: shortDecade(d) }));
-const pastillesHeritees = $derived(listPills(herites, changerHerites, $t, nomDecennie));
+const pastillesHeritees = $derived(listPills(herites, changerHerites, $t));
 const retour = $derived(`/library/${libraryId}/artists${filtersQuery(herites)}`);
 
 const tousAlbums = $derived(data.albums);
@@ -84,16 +85,13 @@ const tracks = $derived($versions.shown(
 ));
 let suite = $state(false);
 $effect(() => {
-  void data.tracks;
-  untrack(() => {
-    resetTagCache();
-    openFirst();
-  });
+  void [libraryId, artistId];
+  untrack(openFirst);
 });
 // Aussi compositeur : lien vers sa page, cherché à part pour ne pas retarder celle-ci (#104).
 let compositeur = $state<ComposerView | null>(null);
 $effect(() => {
-  const id = artist?.id;
+  const id = artistId;
   const lib = libraryId;
   compositeur = null;
   if (!id) return;
@@ -108,16 +106,19 @@ let discoDepliee = $state(readLocal("artiste:discographie", "0") === "1");
 $effect(() => writeLocal("artiste:discographie", discoDepliee ? "1" : "0"));
 // Autre artiste : retour en haut de page.
 $effect(() => {
-  void artist?.id;
+  void artistId;
   untrack(() => defilement?.scrollTo({ top: 0 }));
 });
 
 async function loadMore() {
-  if (!artist || suite) return;
+  if (!artistId || suite) return;
   suite = true;
-  const { result } = await sendJson<PaginatedTracks>(`/api/libraries/${libraryId}/artist-tracks/${artist.id}?limit=500&offset=${charges.length}`);
+  const base = charges;
+  const outcome = await sendJson<PaginatedTracks>(`/api/libraries/${libraryId}/artist-tracks/${artistId}?limit=500&offset=${base.length}`);
   suite = false;
-  charges = [...charges, ...(result?.data?.tracks ?? [])];
+  // Autre artiste, ou fiche relue pendant la requête : cette suite n'est plus la sienne.
+  if (base !== charges || !toastFailure(outcome)) return;
+  charges = [...base, ...(outcome.result?.data?.tracks ?? [])];
 }
 
 // « Various Artists » n'est pas un artiste voisin.
@@ -128,12 +129,13 @@ const similaires = $derived(data.similar.filter((x) => !COMPILATIONS.test(x.name
 // Sauf « Téléchargement des portraits d'artistes » coupé (Réglages › Réseau) : seul appel réseau automatique.
 const portraitAuto = $derived($settingsStore.auto_download_artist_images !== "false");
 let portraitTrouve = $state<string | null>(null);
+const nomArtiste = $derived(artist?.name ?? "");
+const sansPortrait = $derived(!!artist && !artist.thumbnail_path);
 $effect(() => {
-  const a = artist;
   portraitTrouve = null;
-  if (!a || a.thumbnail_path || !isAdmin || !portraitAuto) return;
+  if (!artistId || !sansPortrait || !isAdmin || !portraitAuto) return;
   let perime = false;
-  sendJson<string | null>(`/api/covers/artists/${a.id}/fetch`, "POST", { name: a.name, library_id: libraryId }).then(({ result }) => {
+  sendJson<string | null>(`/api/covers/artists/${artistId}/fetch`, "POST", { name: nomArtiste, library_id: libraryId }).then(({ result }) => {
     if (!perime && result?.data) portraitTrouve = result.data;
   });
   return () => { perime = true; };
@@ -168,8 +170,7 @@ const genres = $derived.by(() => {
 const tousAimes = $derived(tracks.length > 0 && tracks.every((x) => $liked.paths.has(x.path)));
 async function toggleFavorite() {
   const aimer = !tousAimes;
-  // Le serveur prend les « J'aime » un par un : seuls ceux qui changent partent.
-  for (const x of tracks) if ($liked.paths.has(x.path) !== aimer) await liked.toggle(x.path);
+  if (!(await liked.setAll(tracks.map((x) => x.path), aimer))) return;
   toasts.push({ type: "success", title: $t(aimer ? "album_view.fav_added" : "album_view.fav_removed"), message: artist?.name ?? "" });
 }
 
@@ -273,7 +274,6 @@ const discographie = $derived(
 let artistMenu = $state<{ x: number; y: number } | null>(null);
 const grille = $derived($viewMode !== "list");
 
-const sortArrow = (cle: string) => (tri === cle ? (sens === "asc" ? "material-symbols:arrow-upward-rounded" : "material-symbols:arrow-downward-rounded") : null);
 </script>
 
 <!-- Cartes et lignes des sections (hors de DetailPage : sinon ce seraient ses props). -->
@@ -440,9 +440,9 @@ const sortArrow = (cle: string) => (tri === cle ? (sens === "asc" ? "material-sy
 
         <SegmentedControl variant="discret" label={$t("common.sort")} value={tri} onchange={changeSort}
                           options={[
-                            { value: "year", label: $t("artist_view.sort_year"), after: sortArrow("year") },
-                            { value: "album", label: $t("artist_view.sort_album"), after: sortArrow("album") },
-                            { value: "title", label: $t("artist_view.sort_title"), after: sortArrow("title") },
+                            { value: "year", label: $t("artist_view.sort_year"), after: sortArrow("year", tri, sens) },
+                            { value: "album", label: $t("artist_view.sort_album"), after: sortArrow("album", tri, sens) },
+                            { value: "title", label: $t("artist_view.sort_title"), after: sortArrow("title", tri, sens) },
                           ]} />
         {#if groupe && groupes.length > 1}
           <ToolbarButton icon={toutOuvert ? "material-symbols:unfold-less-rounded" : "material-symbols:unfold-more-rounded"}

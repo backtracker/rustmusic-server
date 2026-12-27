@@ -1,6 +1,6 @@
 <script lang="ts">
   // Puces « Tout » + les dix années d'une décennie (0.4) ; une année sans album est grisée.
-  import { t, tc, lang } from "$lib/i18n/i18n";
+  import { t, tc } from "$lib/i18n/i18n";
   import { formatNumber } from "$lib/utils/format";
 
   let {

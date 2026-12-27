@@ -2,13 +2,11 @@
     // Menu « … » des playlists, comme celui de la 0.5 (PlaylistZoneMenu) : toutes les
     // playlists, organiser la barre, les raccourcis à interrupteur, réglages d'affichage.
     import Icon from "@iconify/svelte";
-    import { scale } from "svelte/transition";
 
     import { t } from "$lib/i18n/i18n";
     import { shellSettings } from "$lib/stores/ui/shellSettings.store";
     import { settingsStore } from "$lib/stores/settings/settings.store";
-    import { motion } from "$lib/utils/motion";
-    import { closeOnOutside, portal } from "$lib/utils/portal";
+    import SidebarMenuShell from "./SidebarMenuShell.svelte";
 
     let {
         x,
@@ -25,19 +23,6 @@
         onorganize: () => void;
         onclose: () => void;
     } = $props();
-
-    let el: HTMLElement | null = $state(null);
-    let left = $state(0);
-    let top = $state(0);
-
-    $effect(() => {
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        left = Math.max(8, Math.min(x - r.width, window.innerWidth - r.width - 8));
-        top = y + r.height > window.innerHeight - 8 ? Math.max(8, y - r.height - 8) : y;
-    });
-
-    $effect(() => closeOnOutside(() => [el], onclose));
 
     function go(path: string) {
         onclose();
@@ -63,20 +48,9 @@
     ].filter((r) => r.key !== "show_liked_in_playlists" || $settingsStore.show_favorites !== "false"));
 </script>
 
-<div
-    use:portal
-    bind:this={el}
-    role="menu"
-    tabindex="-1"
-    aria-label={$t("playlist.options")}
-    class="sb-menu fixed z-[9999] w-66 p-1.5 rounded-2xl border overflow-hidden backdrop-blur-xl
-           shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/50
-           bg-(--mn-bg) border-(--mn-bd) text-(--mn-tx)"
-    style="left: {left || x}px; top: {top || y}px;"
-    transition:scale={{ duration: motion(120), start: 0.97 }}
->
-    <button type="button" role="menuitem" class="pz-row" onclick={() => go("/playlists")}>
-        <span class="pz-tile bg-emerald-500/12 border-emerald-500/25 text-emerald-600 dark:text-emerald-400">
+<SidebarMenuShell {x} {y} alignRight label={$t("playlist.options")} class="w-66 rounded-2xl dark:shadow-2xl dark:shadow-black/50" {onclose}>
+    <button type="button" role="menuitem" class="mn-ligne" onclick={() => go("/playlists")}>
+        <span class="mn-tuile bg-emerald-500/12 border-emerald-500/25 text-emerald-600 dark:text-emerald-400">
             <Icon icon="material-symbols:queue-music-rounded" width="15" />
         </span>
         <span class="flex-1 text-[13px] font-semibold">{$t("playlists_view.all")}</span>
@@ -85,14 +59,14 @@
     <button
         type="button"
         role="menuitem"
-        class="pz-row"
+        class="mn-ligne disabled:opacity-45 disabled:cursor-default!"
         disabled={organizeDisabled}
         onclick={() => {
             onclose();
             onorganize();
         }}
     >
-        <span class="pz-tile pz-neutral"><Icon icon="material-symbols:swap-vert-rounded" width="15" /></span>
+        <span class="mn-tuile mn-neutre"><Icon icon="material-symbols:swap-vert-rounded" width="15" /></span>
         <span class="flex-1 text-[13px]">{$t("sidebar.organize_menu")}</span>
     </button>
 
@@ -100,8 +74,8 @@
 
     <p class="px-2.5 pt-1.5 pb-2 text-[10px] font-semibold uppercase tracking-widest text-(--mn-mu)">{$t("playlist.builtin")}</p>
     {#each raccourcis as r (r.key)}
-        <button type="button" role="menuitemcheckbox" aria-checked={r.actif} class="pz-row" onclick={() => shellSettings.toggle(r.key)}>
-            <span class="pz-tile bg-linear-to-br transition-opacity {r.tuile}" class:opacity-40={!r.actif}>
+        <button type="button" role="menuitemcheckbox" aria-checked={r.actif} class="mn-ligne" onclick={() => shellSettings.toggle(r.key)}>
+            <span class="mn-tuile bg-linear-to-br transition-opacity {r.tuile}" class:opacity-40={!r.actif}>
                 <Icon icon={r.icon} width="14" />
             </span>
             <span class="flex-1 min-w-0 text-[13px] truncate" class:text-(--mn-mu)={!r.actif}>{r.label}</span>
@@ -113,47 +87,9 @@
 
     <div class="h-px mx-2 my-1.5 bg-(--mn-sep)" role="separator"></div>
 
-    <button type="button" role="menuitem" class="pz-row" onclick={() => go("/account/settings/appearance")}>
-        <span class="pz-tile pz-neutral"><Icon icon="lucide:sliders-horizontal" width="13" /></span>
+    <button type="button" role="menuitem" class="mn-ligne" onclick={() => go("/account/settings/appearance")}>
+        <span class="mn-tuile mn-neutre"><Icon icon="lucide:sliders-horizontal" width="13" /></span>
         <span class="flex-1 text-[13px]">{$t("playlist.display_settings")}</span>
         <Icon icon="lucide:chevron-right" width="13" class="shrink-0 text-(--mn-mu)" />
     </button>
-</div>
-
-<style>
-    .pz-row {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        gap: 0.625rem;
-        padding: 0.5rem;
-        border-radius: 0.75rem;
-        text-align: left;
-        cursor: pointer;
-        transition: background-color 0.1s;
-    }
-    .pz-row:hover:not(:disabled),
-    .pz-row:focus-visible {
-        background: var(--mn-hover);
-        outline: none;
-    }
-    .pz-row:disabled {
-        opacity: 0.45;
-        cursor: default;
-    }
-    .pz-tile {
-        width: 1.75rem;
-        height: 1.75rem;
-        border-radius: 0.5rem;
-        flex-shrink: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-width: 1px;
-    }
-    .pz-neutral {
-        background: var(--mn-hover);
-        border-color: var(--mn-bd);
-        color: var(--mn-mu);
-    }
-</style>
+</SidebarMenuShell>

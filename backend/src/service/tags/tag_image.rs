@@ -7,6 +7,7 @@ use serde::Serialize;
 
 use crate::core::audio_metadata::injector::image_prep;
 use crate::utils::http::command_reply::CommandError;
+use crate::utils::http::remote_body::{read_limited, BodyError};
 
 /// Le dossier de transit des images à intégrer (envoyées ou téléchargées).
 pub fn staging_dir() -> std::path::PathBuf {
@@ -34,31 +35,55 @@ pub async fn prepare_image_upload(bytes: Vec<u8>) -> Result<DownloadedImageView,
         return Err(CommandError::invalid("image_empty", "L'image est vide."));
     }
     if bytes.len() > MAX_DOWNLOAD_BYTES {
-        return Err(CommandError::invalid("image_too_large", format!("Image trop lourde ({} Mo).", bytes.len() / (1024 * 1024))));
+        return Err(too_large());
     }
-    let prepared = tokio::task::spawn_blocking({
-        let bytes = bytes.clone();
-        move || image_prep::prepare(&bytes).map_err(|e| e.to_string())
+    stage(bytes).await
+}
+
+/// Une image du dossier de transit y reste ce temps : de quoi finir une correction
+/// commencée la veille.
+const KEPT_FOR: std::time::Duration = std::time::Duration::from_secs(2 * 24 * 3600);
+
+/// Retire du dossier de transit les images que plus personne ne viendra intégrer.
+fn drop_stale_images(dir: &std::path::Path, kept_for: std::time::Duration) {
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let age = entry.metadata().and_then(|m| m.modified()).ok().and_then(|at| at.elapsed().ok());
+        if age.is_some_and(|age| age > kept_for)
+            && let Err(e) = std::fs::remove_file(entry.path())
+        {
+            tracing::warn!("🖼️ Image de transit non supprimée ({}) : {e}", entry.path().display());
+        }
+    }
+}
+
+/// Prépare une image et pose ses octets d'origine dans le dossier de transit.
+async fn stage(bytes: Vec<u8>) -> Result<DownloadedImageView, CommandError> {
+    // Redimensionner et réencoder est du calcul pur : sur la boucle asynchrone,
+    // une pochette de 1000 px bloquerait tout le reste le temps du traitement.
+    let view = tokio::task::spawn_blocking(move || {
+        let prepared = image_prep::prepare(&bytes).map_err(|e| e.to_string())?;
+
+        let dir = staging_dir();
+        drop_stale_images(&dir, KEPT_FOR);
+        // Nom tiré du contenu : renvoyer la même image réécrit le même fichier
+        let path = dir.join(format!("{}.{}", image_prep::image_id(&bytes), image_extension(&bytes)));
+        std::fs::write(&path, &bytes).map_err(|e| format!("Écriture du fichier temporaire : {e}"))?;
+
+        let encoded = general_purpose::STANDARD.encode(&prepared.data);
+        Ok::<_, String>(DownloadedImageView {
+            path: path.to_string_lossy().to_string(),
+            src: format!("data:{};base64,{}", prepared.mime_type, encoded),
+            mime_type: prepared.mime_type,
+            width: prepared.width,
+            height: prepared.height,
+            bytes: prepared.data.len(),
+            original_bytes: prepared.original_bytes,
+            recompressed: prepared.recompressed,
+        })
     })
     .await
     .map_err(|e| format!("Préparation de l'image : {e}"))??;
-
-    // Nom tiré du contenu : renvoyer la même image réécrit le même fichier
-    let name = format!("upload-{}.{}", image_prep::image_id(&bytes), image_extension(&bytes));
-    let path = staging_dir().join(name);
-    std::fs::write(&path, &bytes).map_err(|e| format!("Écriture du fichier temporaire : {e}"))?;
-
-    let encoded = general_purpose::STANDARD.encode(&prepared.data);
-    Ok(DownloadedImageView {
-        path: path.to_string_lossy().to_string(),
-        src: format!("data:{};base64,{}", prepared.mime_type, encoded),
-        mime_type: prepared.mime_type,
-        width: prepared.width,
-        height: prepared.height,
-        bytes: prepared.data.len(),
-        original_bytes: prepared.original_bytes,
-        recompressed: prepared.recompressed,
-    })
+    Ok(view)
 }
 
 /// Une image téléchargée, prête à rejoindre la liste des médias.
@@ -130,53 +155,32 @@ pub async fn prepare_image_from_url(url: String) -> Result<DownloadedImageView, 
         return Err(CommandError::unavailable("image_download_failed", format!("Téléchargement de l'image impossible ({}).", response.status())));
     }
 
-    let bytes = response
-        .bytes()
-        .await
-        .map_err(|e| format!("Lecture de l'image : {e}"))?
-        .to_vec();
-
-    if bytes.is_empty() {
-        return Err(CommandError::invalid("image_empty", "L'image est vide."));
+    match read_limited(response, MAX_DOWNLOAD_BYTES).await {
+        Ok(bytes) if bytes.is_empty() => Err(CommandError::invalid("image_empty", "L'image est vide.")),
+        Ok(bytes) => stage(bytes).await,
+        Err(BodyError::TooLarge) => Err(too_large()),
+        Err(BodyError::Interrupted(e)) => Err(format!("Lecture de l'image : {e}").into()),
     }
-    if bytes.len() > MAX_DOWNLOAD_BYTES {
-        return Err(CommandError::invalid("image_too_large", format!(
-            "Image trop lourde ({} Mo).",
-            bytes.len() / (1024 * 1024)
-        )));
+}
+
+fn too_large() -> CommandError {
+    CommandError::invalid("image_too_large", format!("Image trop lourde ({} Mo au plus).", MAX_DOWNLOAD_BYTES / (1024 * 1024)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn old_staged_images_go_away_and_the_others_stay() {
+        let dir = std::env::temp_dir().join(format!("rm-staging-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).expect("dossier");
+        std::fs::write(dir.join("a.jpg"), b"x").expect("image");
+        drop_stale_images(&dir, KEPT_FOR);
+        assert!(dir.join("a.jpg").exists());
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        drop_stale_images(&dir, std::time::Duration::from_millis(1));
+        assert!(!dir.join("a.jpg").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
-
-    // Redimensionner et réencoder est du calcul pur : sur la boucle asynchrone,
-    // une pochette de 1000 px bloquerait tout le reste le temps du traitement.
-    let prepared = tokio::task::spawn_blocking({
-        let bytes = bytes.clone();
-        move || image_prep::prepare(&bytes).map_err(|e| e.to_string())
-    })
-    .await
-    .map_err(|e| format!("Préparation de l'image : {e}"))??;
-
-    // Nom déterministe : redemander deux fois la même pochette réécrit le même
-    // fichier au lieu d'en semer un nouveau à chaque clic.
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    std::hash::Hash::hash(&url, &mut hasher);
-    let name = format!(
-        "rustmusic-cover-{:016x}.{}",
-        std::hash::Hasher::finish(&hasher),
-        image_extension(&bytes)
-    );
-    let path = staging_dir().join(name);
-    std::fs::write(&path, &bytes)
-        .map_err(|e| format!("Écriture du fichier temporaire : {e}"))?;
-
-    let encoded = general_purpose::STANDARD.encode(&prepared.data);
-    Ok(DownloadedImageView {
-        path: path.to_string_lossy().to_string(),
-        src: format!("data:{};base64,{}", prepared.mime_type, encoded),
-        mime_type: prepared.mime_type,
-        width: prepared.width,
-        height: prepared.height,
-        bytes: prepared.data.len(),
-        original_bytes: prepared.original_bytes,
-        recompressed: prepared.recompressed,
-    })
 }

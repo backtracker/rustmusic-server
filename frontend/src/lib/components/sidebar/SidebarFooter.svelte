@@ -1,5 +1,5 @@
 <script lang="ts">
-    import ProfilIcon from "$lib/components/profil/ProfilIcon.svelte";
+    import ProfilAvatar from "$lib/components/profil/ProfilAvatar.svelte";
     // Pied de la barre latérale (repris de la 0.4) : le profil qui écoute, avatar en relief
     // sur un halo de sa couleur, et l'état de la bibliothèque (dernier scan, dossiers,
     // rescan). Une languette le réduit à une ligne.
@@ -24,7 +24,6 @@
     let { library, profil, replie = false }: { library: Library | null; profil: ProfilData | null; replie?: boolean } = $props();
 
     const couleur = $derived(profil?.color ?? "#22c55e");
-    const avatar = $derived(profil?.avatar ? `/api/account/profils/${profil.id}/avatar?v=${encodeURIComponent(profil.avatar)}` : null);
 
     let rescanEnCours = $state(false);
     let dernierScan = $state<string | null>(null);
@@ -114,13 +113,7 @@
 
 {#snippet avatarRond(taille: string)}
     <span class="sb-avatar {taille} rounded-full shrink-0 overflow-hidden flex items-center justify-center font-extrabold" style="--profil: {couleur}; color: {texteAvatar};">
-        {#if avatar}
-            <img src={avatar} alt="" class="w-full h-full object-cover" draggable="false" />
-        {:else if profil?.icon}
-            <ProfilIcon id={profil.icon} class="w-[58%] h-[58%]" trait={2} />
-        {:else}
-            {profil?.name?.charAt(0)?.toUpperCase() ?? "?"}
-        {/if}
+        <ProfilAvatar {profil} />
     </span>
 {/snippet}
 

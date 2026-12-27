@@ -175,6 +175,7 @@ impl LibraryGenreRepository {
 mod tests {
     use super::*;
     use crate::repository::library::library_track_repository::LibraryTrackRepository;
+    use crate::utils::string::string::SearchPattern;
     use sqlx::sqlite::SqlitePoolOptions;
 
     /// « Classical » et « classical » : une seule carte, qui ouvre tous les morceaux (signalement GitHub).
@@ -273,16 +274,16 @@ mod tests {
         sqlx::query("INSERT INTO library_tracks (id, library_id, file_id, cache_id, artist_id, library_album_id, title, title_normalized, duration) VALUES ('t1', 1, 'f1', 1, 'a1', 'al1', 'One More Time', 'one more time', 320)")
             .execute(&pool).await.unwrap();
 
-        let tracks = LibraryTrackRepository::search(&pool, "%one%", 10, 1).await.unwrap();
+        let tracks = LibraryTrackRepository::search(&pool, &SearchPattern::new("one"), 10, 1).await.unwrap();
         let t = &tracks[0];
         assert_eq!((t.artist_id.as_deref(), t.artist.as_deref(), t.album_id.as_deref(), t.album.as_deref(), t.year), (Some("la1"), Some("Daft Punk"), Some("al1"), Some("Discovery"), Some(2001)));
 
-        let albums = crate::repository::library::library_album_repository::LibraryAlbumRepository::search(&pool, "%disc%", 10, 1).await.unwrap();
+        let albums = crate::repository::library::library_album_repository::LibraryAlbumRepository::search(&pool, &SearchPattern::new("disc"), 10, 1).await.unwrap();
         let a = &albums[0];
         assert_eq!((a.artist_id.as_deref(), a.artist.as_deref(), a.year, a.album_id.as_deref()), (Some("la1"), Some("Daft Punk"), Some(2001), None));
 
         // Les artistes n'ont pas ces liens : les champs restent vides.
-        let artists = crate::repository::artist::artist_repository::ArtistRepository::search(&pool, "%daft%", 10, 1).await.unwrap();
+        let artists = crate::repository::artist::artist_repository::ArtistRepository::search(&pool, &SearchPattern::new("daft"), 10, 1).await.unwrap();
         assert_eq!((artists.len(), artists[0].album_id.as_deref(), artists[0].year), (1, None, None));
     }
 }

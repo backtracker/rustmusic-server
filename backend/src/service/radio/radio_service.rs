@@ -1,15 +1,15 @@
 //! Radios : réglage d'activation, favoris, logos en cache.
 //! Coupées dans les réglages, rien ne part sur le réseau.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
 use sqlx::SqlitePool;
 
-use crate::core::podcast::fetch::client;
+use crate::utils::http::public_client::client;
 use crate::core::radio::directory::{self, RadioResult, StreamVariant};
 use crate::core::radio::stream;
 use crate::entity::radio::radio::{RadioRecent, RadioTitle, RadioView};
@@ -37,10 +37,7 @@ pub fn ensure_enabled() -> Result<(), String> {
 
 /// Logos : `covers/radios/<md5 de l'address>.png`, partagés entre profils et annuaire.
 fn logos_dir() -> PathBuf {
-    let mut dir = crate::app::platform::paths::app_data_dir();
-    dir.push("covers");
-    dir.push("radios");
-    dir
+    crate::app::platform::paths::covers_dir().join("radios")
 }
 
 /// Miniature Wikimedia ramenée à une taille standard : les autres (« 1200px- ») sont refusées (HTTP 400).
@@ -171,8 +168,10 @@ pub async fn reorder_radios(pool: &SqlitePool, profile_id: i64, ids: Vec<i64>) -
 /// « Dernières écoutées » ; le flux passe ensuite par le relais du serveur.
 pub async fn radio_play(pool: &SqlitePool, profile_id: i64, station: RadioResult, radio_id: Option<i64>) -> Result<(), String> {
     ensure_enabled()?;
-    *listening().lock().unwrap_or_else(|e| e.into_inner()) =
-        Some(Listening { profile_id, station: station.name.clone(), stream_url: station.stream_url.clone(), last_title: None });
+    listening().lock().unwrap_or_else(|e| e.into_inner()).insert(
+        profile_id,
+        Listening { station: station.name.clone(), stream_url: station.stream_url.clone(), last_title: None },
+    );
     if let Some(id) = radio_id {
         RadioRepository::set_played(pool, id).await.map_err(db)?;
     }
@@ -201,14 +200,14 @@ pub async fn get_radio_recent(pool: &SqlitePool, profile_id: i64) -> Result<Vec<
 
 /// La station écoutée et le dernier titre noté : un titre n'est enregistré qu'une fois.
 struct Listening {
-    profile_id: i64,
     station: String,
     stream_url: String,
     last_title: Option<String>,
 }
 
-fn listening() -> &'static std::sync::Mutex<Option<Listening>> {
-    static NOW: std::sync::OnceLock<std::sync::Mutex<Option<Listening>>> = std::sync::OnceLock::new();
+/// Ce qu'écoute chaque profil : plusieurs radios peuvent jouer en même temps.
+fn listening() -> &'static Mutex<HashMap<i64, Listening>> {
+    static NOW: OnceLock<Mutex<HashMap<i64, Listening>>> = OnceLock::new();
     NOW.get_or_init(Default::default)
 }
 
@@ -229,8 +228,8 @@ pub struct RadioStatus {
 pub async fn note_title(pool: &SqlitePool, profile_id: i64, stream_url: &str, title: &str) {
     let record = {
         let mut now = listening().lock().unwrap_or_else(|e| e.into_inner());
-        match now.as_mut() {
-            Some(l) if l.profile_id == profile_id && l.stream_url == stream_url && l.last_title.as_deref() != Some(title) => {
+        match now.get_mut(&profile_id) {
+            Some(l) if l.stream_url == stream_url && l.last_title.as_deref() != Some(title) => {
                 l.last_title = Some(title.to_string());
                 worth_recording(title, &l.station).then(|| l.station.clone())
             }
@@ -247,8 +246,7 @@ pub async fn note_title(pool: &SqlitePool, profile_id: i64, stream_url: &str, ti
 /// La radio écoutée par ce profil et son dernier titre ; `None` sans radio.
 pub fn radio_status(profile_id: i64) -> Option<RadioStatus> {
     let now = listening().lock().unwrap_or_else(|e| e.into_inner());
-    now.as_ref()
-        .filter(|l| l.profile_id == profile_id)
+    now.get(&profile_id)
         .map(|l| RadioStatus { title: l.last_title.clone(), station: l.station.clone() })
 }
 
@@ -257,9 +255,15 @@ pub async fn radio_variants(name: String, country: Option<String>) -> Result<Vec
     directory::variants(&name, country.as_deref()).await
 }
 
-/// Une favorite change de flux (autre format, autre débit de la même station).
-pub async fn radio_set_stream(pool: &SqlitePool, radio_id: i64, variant: StreamVariant) -> Result<(), String> {
-    RadioRepository::set_stream(pool, radio_id, &variant).await.map_err(db)
+/// Une favorite change de flux (autre format, autre débit de la même station). Un flux ne
+/// peut être qu'une fois dans les favorites d'un profil.
+pub async fn radio_set_stream(pool: &SqlitePool, radio_id: i64, variant: StreamVariant) -> Result<(), CommandError> {
+    RadioRepository::set_stream(pool, radio_id, &variant).await.map_err(|e| match e {
+        sqlx::Error::Database(d) if d.is_unique_violation() => {
+            CommandError::conflict("station_already_favorite", "Ce flux est déjà dans vos radios favorites.")
+        }
+        e => CommandError::Internal(db(e)),
+    })
 }
 
 /// Titres passés à l'antenne, le plus récent d'abord.
@@ -276,8 +280,8 @@ pub async fn clear_radio_history(pool: &SqlitePool, profile_id: i64) -> Result<(
     RadioRepository::clear_history(pool, profile_id).await.map_err(db)
 }
 
-/// Au lancement : lit le réglage.
-pub async fn init(pool: &SqlitePool) {
+/// Relit l'interrupteur, au lancement ou après un import de réglages.
+pub async fn reload_enabled(pool: &SqlitePool) {
     let on = SettingsRepository::get(pool, ENABLED_KEY).await.ok().flatten().as_deref() == Some("true");
     set_enabled(on);
 }
@@ -305,8 +309,42 @@ mod tests {
 }
 
 #[cfg(test)]
-mod title_tests {
-    use super::worth_recording;
+mod database_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_stream_already_in_the_favorites_is_refused_clearly() {
+        let pool = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        sqlx::migrate!("./SQL/").run(&pool).await.unwrap();
+        sqlx::query("INSERT INTO profil (id, name) VALUES (903, 'p')").execute(&pool).await.unwrap();
+        for (id, url) in [(1, "https://ex.com/aac"), (2, "https://ex.com/mp3")] {
+            sqlx::query("INSERT INTO radio_stations (id, profil_id, name, stream_url) VALUES (?, 903, 'FIP', ?)")
+                .bind(id)
+                .bind(url)
+                .execute(&pool)
+                .await
+                .unwrap();
+        }
+        let variant = |url: &str| StreamVariant { stream_url: url.into(), codec: None, bitrate: None };
+        let refused = radio_set_stream(&pool, 1, variant("https://ex.com/mp3")).await;
+        assert!(matches!(refused, Err(CommandError::Conflict { .. })), "une réponse claire, pas une erreur interne");
+        assert!(radio_set_stream(&pool, 1, variant("https://ex.com/flac")).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn two_profiles_listen_at_the_same_time() {
+        let pool = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        sqlx::migrate!("./SQL/").run(&pool).await.unwrap();
+        for profile in [901, 902] {
+            sqlx::query("INSERT INTO profil (id, name) VALUES (?1, 'p' || ?1)").bind(profile).execute(&pool).await.unwrap();
+            let station = Listening { station: format!("Radio {profile}"), stream_url: "https://ex.com/flux".into(), last_title: None };
+            listening().lock().unwrap().insert(profile, station);
+        }
+        note_title(&pool, 901, "https://ex.com/flux", "Daft Punk - Voyager").await;
+        assert_eq!(radio_status(901).unwrap().title.as_deref(), Some("Daft Punk - Voyager"));
+        assert_eq!(radio_status(902).unwrap().station, "Radio 902");
+        assert_eq!(get_radio_titles(&pool, 901).await.unwrap().len(), 1);
+    }
 
     #[test]
     fn station_names_and_blanks_are_not_titles() {

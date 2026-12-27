@@ -1,5 +1,6 @@
 // Paroles trouvées sur LRCLIB, enregistrées à côté du fichier audio (.lrc, .lyricsfile.yaml).
 import { sendJson } from "$lib/api/json";
+import { failureOf } from "$lib/api/notify";
 import { settingsStore } from "$lib/stores/settings/settings.store";
 import { isCueTrack } from "$lib/utils/trackPath";
 import type { Lyrics } from "$lib/types/response/tags";
@@ -9,9 +10,9 @@ export type LyricsSaved = { written: string[]; error: string | null };
 /** Écrit les paroles au format choisi dans les réglages (ou celui donné) ; un fichier déjà là n'est jamais remplacé. */
 export async function saveLyrics(path: string, format?: string): Promise<LyricsSaved> {
     format ||= settingsStore.get("lyrics_save_format") || "lrc";
-    const { result, error } = await sendJson<string[]>("/api/tags/lyrics/save", "POST", { path, format });
-    if (!result?.valid) return { written: [], error: error ?? String(Object.values(result?.errors ?? {})[0] ?? "") };
-    return { written: result.data ?? [], error: null };
+    const outcome = await sendJson<string[]>("/api/tags/lyrics/save", "POST", { path, format });
+    const error = failureOf(outcome);
+    return { written: error === null ? (outcome.result?.data ?? []) : [], error };
 }
 
 /**

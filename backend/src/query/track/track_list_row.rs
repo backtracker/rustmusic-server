@@ -11,8 +11,8 @@ use serde::{Deserialize, Serialize};
 /// seraient cassées à la première ouverture d'une page d'album.
 ///
 /// Poser la liste des colonnes contre la déclaration des champs est ce qui
-/// donne une chance de les faire évoluer ensemble. Les requêtes écrites avant
-/// gardent leur propre copie ; celles qu'on ajoute partent d'ici.
+/// donne une chance de les faire évoluer ensemble. Toutes les listes de pistes
+/// partent d'ici, par [`track_view_sql`].
 pub const TRACK_VIEW_SELECT: &str = "\
 SELECT
     lt.id AS id, lt.title AS title, lt.title_normalized AS title_normalized,
@@ -44,6 +44,12 @@ LEFT JOIN library_cache lc ON lc.id = lt.cache_id
 LEFT JOIN library_albums la ON la.id = lt.library_album_id
 LEFT JOIN artists a ON a.id = lt.artist_id
 LEFT JOIN library_artists lat ON lat.artist_id = a.id AND lat.library_id = lt.library_id";
+
+/// Une requête complète de `TrackListRow` : colonnes, jointures, puis `rest` (WHERE, tri,
+/// limites). Les valeurs n'y entrent jamais en texte : elles passent par `bind`.
+pub fn track_view_sql(rest: &str) -> sqlx::AssertSqlSafe<String> {
+    sqlx::AssertSqlSafe(format!("{TRACK_VIEW_SELECT}\n{TRACK_VIEW_FROM}\n{rest}"))
+}
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, sqlx::FromRow)]
 pub struct TrackListRow {

@@ -9,7 +9,7 @@
   import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
   import type { DirectoryPodcast } from "$lib/types/response/online";
 
-  let { x, y, top = y, podcast, onclose }: {
+  let { x, y, top = y, podcast: cible, onclose }: {
     x: number;
     y: number;
     /** Bord haut de l'ancre : le menu s'ouvre au-dessus quand la place manque en bas. */
@@ -17,6 +17,10 @@
     podcast: DirectoryPodcast;
     onclose: () => void;
   } = $props();
+
+  // Figé à l'ouverture : en fermant le menu, l'appelant peut vider l'état d'où il vient.
+  // svelte-ignore state_referenced_locally
+  const podcast = cible;
 
   const suivi = $derived($podcastStore.podcasts.find((p) => p.feed_url === podcast.feed_url) ?? null);
   let confirmer = $state(false);

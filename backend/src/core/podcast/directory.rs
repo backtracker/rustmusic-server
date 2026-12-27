@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::fetch::client;
+use crate::utils::http::public_client::client;
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct DirectoryResult {

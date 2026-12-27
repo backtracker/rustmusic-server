@@ -6,6 +6,7 @@
     import { sendOrToast } from "$lib/api/notify";
     import { libraryStore } from "$lib/stores/library/library.store";
     import DiscWatermark from "$lib/components/ui/deco/DiscWatermark.svelte";
+    import { formatNumber } from "$lib/utils/format";
 
     let { name, libraryId }: { name: string; libraryId: number } = $props();
 
@@ -28,7 +29,8 @@
 
     async function cancel() {
         annulation = true;
-        await sendOrToast("/api/libraries/scan/cancel", "POST");
+        const { result } = await sendOrToast("/api/libraries/scan/cancel", "POST");
+        if (!result?.valid) annulation = false; // refusé : on peut réessayer
         libraryStore.refresh();
     }
 </script>
@@ -61,9 +63,9 @@
                 <p class="flex justify-between gap-4 text-[13px] text-(--rg-mu)">
                     <span>
                         {#if etat.total > 0}
-                            {$t("library_importing.count", { current: etat.current.toLocaleString(), total: etat.total.toLocaleString() })}
+                            {$t("library_importing.count", { current: formatNumber(etat.current), total: formatNumber(etat.total) })}
                         {:else if etat.found}
-                            {$t("library_importing.found", { n: etat.found.toLocaleString() })}
+                            {$t("library_importing.found", { n: formatNumber(etat.found) })}
                         {:else}
                             {$t("library_importing.listing")}
                         {/if}
@@ -78,14 +80,16 @@
                 {/if}
             </div>
 
-            <div class="mt-1">
-                <button type="button" onclick={cancel} disabled={annulation}
-                        class="h-10 px-4 rounded-full flex items-center gap-2 text-[13px] font-semibold cursor-pointer transition-colors
-                               text-(--rg-tx2) hover:text-red-500 hover:bg-red-500/10 disabled:opacity-50 disabled:cursor-wait">
-                    <Icon icon="lucide:x" width={15} />
-                    {$t("library_importing.cancel")}
-                </button>
-            </div>
+            {#if $libraryStore.tasks?.can_cancel}
+                <div class="mt-1">
+                    <button type="button" onclick={cancel} disabled={annulation}
+                            class="h-10 px-4 rounded-full flex items-center gap-2 text-[13px] font-semibold cursor-pointer transition-colors
+                                   text-(--rg-tx2) hover:text-red-500 hover:bg-red-500/10 disabled:opacity-50 disabled:cursor-wait">
+                        <Icon icon="lucide:x" width={15} />
+                        {$t("library_importing.cancel")}
+                    </button>
+                </div>
+            {/if}
         </div>
     </section>
 </div>

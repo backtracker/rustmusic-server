@@ -262,19 +262,28 @@ async fn load_lyrics(
     }
 }
 
-/// Force un re-fetch en supprimant le cache puis en relançant `get_lyrics`.
+/// Force un re-fetch en supprimant le cache puis en relançant `get_lyrics`. Si la source
+/// ne répond pas, les paroles d'avant reviennent.
 pub async fn refresh_lyrics(
     pool: &SqlitePool,
     path: String,
 ) -> Result<Option<Lyrics>, CommandError> {
     // On a besoin du track_id pour delete : même lookup que get_lyrics
     let track = track_of(pool, &path).await?;
-
+    let before = LyricsRepository::find_by_track_id(pool, &track.id)
+        .await
+        .map_err(|e| format!("DB error : {}", e))?;
     LyricsRepository::delete_by_track_id(pool, &track.id)
         .await
         .map_err(|e| format!("DB delete error : {}", e))?;
 
-    get_lyrics(pool, path).await
+    let refreshed = get_lyrics(pool, path).await;
+    if let (Err(_), Some(before)) = (&refreshed, &before)
+        && let Err(e) = LyricsRepository::put_back(pool, before).await
+    {
+        tracing::warn!("Paroles : anciennes paroles non remises pour {} : {}", track.path, e);
+    }
+    refreshed
 }
 
 /// Écrit à côté du fichier audio les paroles trouvées sur LRCLIB : `.lrc`,
@@ -356,7 +365,13 @@ fn write_new(audio_path: &str, files: Vec<(&'static str, String)>) -> Result<Vec
         let file = std::fs::OpenOptions::new().write(true).create_new(true).open(&target);
         match file {
             Ok(mut file) => {
-                file.write_all(content.as_bytes()).map_err(|e| refused(&name, e))?;
+                if let Err(e) = file.write_all(content.as_bytes()) {
+                    // Disque plein : un fichier tronqué passerait ensuite pour les paroles du
+                    // morceau, et ne serait plus jamais remplacé.
+                    drop(file);
+                    let _ = std::fs::remove_file(&target);
+                    return Err(refused(&name, e));
+                }
                 written.push(name);
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}

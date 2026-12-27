@@ -12,7 +12,8 @@ use reqwest::header::RANGE;
 use reqwest::StatusCode;
 use tokio::io::AsyncWriteExt;
 
-use super::fetch::client;
+use crate::utils::http::public_client::{client, public_get};
+use crate::utils::http::remote_body::read_limited;
 
 /// Sans nouvel octet pendant ce temps, la lecture abandonne plutôt que de rester figée.
 const STALL_TIMEOUT: Duration = Duration::from_secs(30);
@@ -25,6 +26,8 @@ const NEAR: u64 = 1024 * 1024;
 const TAIL: u64 = 256 * 1024;
 /// Blocs gardés en mémoire (~12 Mo).
 const MAX_BLOCKS: usize = 48;
+/// Réponse d'erreur lue au plus, pour y trouver le message du serveur.
+const MAX_ERROR_BODY: usize = 64 * 1024;
 /// Octets comptés par le téléchargement mais pas encore visibles dans le fichier : attente
 /// par pas de `UNSEEN_WAIT`, deux secondes au plus.
 const UNSEEN_RETRIES: usize = 100;
@@ -35,6 +38,16 @@ pub fn episodes_dir() -> PathBuf {
     let mut dir = crate::app::platform::paths::app_data_dir();
     dir.push("podcasts");
     dir
+}
+
+/// Efface les téléchargements qu'un arrêt du serveur a laissés inachevés (`.part`).
+pub fn drop_unfinished(dir: &Path) {
+    let entries = |dir: &Path| std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect::<Vec<_>>();
+    for file in entries(dir).iter().flat_map(|podcast| entries(podcast)) {
+        if file.extension().is_some_and(|ext| ext == "part") {
+            let _ = std::fs::remove_file(file);
+        }
+    }
 }
 
 /// Noms courts : le chemin complet doit tenir sous la limite de 260 caractères de Windows.
@@ -152,8 +165,8 @@ impl Download {
         let url = self.url.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let (Some(url), Some(total)) = (url, self.progress().1) else { return Ok(None) };
         let start = index * BLOCK;
-        let resp = match client()
-            .get(&url)
+        let resp = match public_get(client(), &url)
+            .map_err(io::Error::other)?
             .header(RANGE, format!("bytes={start}-{}", (start + BLOCK).min(total) - 1))
             .timeout(Duration::from_secs(20))
             .send()
@@ -180,7 +193,7 @@ impl Download {
             self.ranges.store(false, Ordering::Relaxed);
             return Ok(None);
         }
-        let bytes = Arc::new(resp.bytes().await.map_err(io::Error::other)?.to_vec());
+        let bytes = Arc::new(read_limited(resp, BLOCK as usize).await.map_err(|e| io::Error::other(e.to_string()))?);
         let mut blocks = self.blocks.lock().unwrap_or_else(|e| e.into_inner());
         if blocks.len() >= MAX_BLOCKS {
             blocks.clear();
@@ -263,8 +276,7 @@ async fn fetch_into(dl: &Arc<Download>, url: &str) -> Result<(), String> {
         tokio::fs::create_dir_all(dir).await.map_err(|e| e.to_string())?;
     }
     // Pas de délai global : un épisode de deux heures peut mettre longtemps à venir.
-    let mut resp = client()
-        .get(url)
+    let mut resp = public_get(client(), url)?
         .timeout(Duration::from_secs(24 * 3600))
         .send()
         .await
@@ -275,8 +287,8 @@ async fn fetch_into(dl: &Arc<Download>, url: &str) -> Result<(), String> {
     // Un serveur Subsonic répond aux erreurs en JSON ou XML, avec un statut 200.
     let kind = resp.headers().get(reqwest::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_ascii_lowercase();
     if kind.contains("json") || kind.contains("xml") || kind.starts_with("text/html") {
-        let body = resp.text().await.unwrap_or_default();
-        let message = serde_json::from_str::<serde_json::Value>(&body)
+        let body = read_limited(resp, MAX_ERROR_BODY).await.unwrap_or_default();
+        let message = serde_json::from_slice::<serde_json::Value>(&body)
             .ok()
             .and_then(|v| v.pointer("/subsonic-response/error/message").and_then(|m| m.as_str()).map(str::to_string));
         return Err(message.unwrap_or_else(|| "le serveur n'a pas envoyé de fichier audio".into()));

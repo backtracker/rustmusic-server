@@ -1,6 +1,7 @@
 import type { PageLoad } from "./$types";
 
 import { sendJson } from "$lib/api/json";
+import { fetchList } from "$lib/api/notify";
 import { versions } from "$lib/stores/library/versions.store";
 import type { ArtistListRow, GenreMix, LibraryStats } from "$lib/types/response/library";
 
@@ -11,18 +12,18 @@ import type { ArtistListRow, GenreMix, LibraryStats } from "$lib/types/response/
 export const load: PageLoad = async ({ params, fetch }) => {
     const base = `/api/libraries/${params.id}`;
     const [genres, albums, artists, stats] = await Promise.all([
-        sendJson<GenreMix[]>(`${base}/mix-genres`, "GET", undefined, fetch),
+        fetchList<GenreMix>(`${base}/mix-genres`, fetch),
         versions.albums(`${base}/albums`, fetch),
-        sendJson<ArtistListRow[]>(`${base}/artists`, "GET", undefined, fetch),
+        fetchList<ArtistListRow>(`${base}/artists`, fetch),
         sendJson<LibraryStats>(`${base}/stats`, "GET", undefined, fetch),
     ]);
 
     return {
         // Déjà décodée par SvelteKit
         cle: params.cle,
-        mixGenres: genres.result?.data ?? [],
+        mixGenres: genres,
         allAlbums: albums,
-        allArtists: artists.result?.data ?? [],
+        allArtists: artists,
         hires: stats.result?.data?.quality_hires ?? 0,
     };
 };

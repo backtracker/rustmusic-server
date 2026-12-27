@@ -49,22 +49,7 @@ pub struct Renderer {
 /// dont la description est illisible sont ignorés.
 pub async fn discover(wait: Duration) -> Vec<Renderer> {
     let locations = search(wait, &[RENDERER_TYPE, SONOS_TYPE]).await;
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(3))
-        .build()
-        .unwrap_or_default();
-
-    let fetches = locations.into_iter().map(|location| {
-        let client = client.clone();
-        async move {
-            let body = client.get(&location).send().await.ok()?.text().await.ok()?;
-            let renderer = parse_description(&body, &location);
-            if renderer.is_none() {
-                tracing::debug!("Lecteur réseau ignoré (description sans AVTransport) : {location}");
-            }
-            renderer
-        }
-    });
+    let fetches = locations.into_iter().map(|location| async move { fetch(&location).await });
     let mut found: Vec<Renderer> = futures_join_all(fetches).await.into_iter().flatten().collect();
     // Un appareil répond parfois par plusieurs cartes : un seul exemplaire par UDN.
     let mut seen = HashSet::new();
@@ -199,11 +184,15 @@ pub fn parse_description(body: &str, location: &str) -> Option<Renderer> {
     })
 }
 
-/// Relit un lecteur déjà connu depuis l'adresse de sa description.
+/// Lit un lecteur à l'adresse de sa description ; `None` s'il est muet ou n'en est pas un.
 pub async fn fetch(location: &str) -> Option<Renderer> {
     let client = reqwest::Client::builder().timeout(Duration::from_secs(3)).build().ok()?;
     let body = client.get(location).send().await.ok()?.text().await.ok()?;
-    parse_description(&body, location)
+    let renderer = parse_description(&body, location);
+    if renderer.is_none() {
+        tracing::debug!("Lecteur réseau ignoré (description sans AVTransport) : {location}");
+    }
+    renderer
 }
 
 fn find_renderer(device: &str, base: &str, ip: Ipv4Addr) -> Option<Renderer> {

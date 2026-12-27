@@ -2,7 +2,7 @@
 // Ligne de genre (0.4) : mosaïque, nom (pastille de couleur), artistes phares, part de la
 // bibliothèque, actions au survol.
 import Icon from "@iconify/svelte";
-import { t, tc, lang } from "$lib/i18n/i18n";
+import { t, tc } from "$lib/i18n/i18n";
 import { formatNumber } from "$lib/utils/format";
 import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
 import CollectionContextMenu from "$lib/components/ui/contextmenu/CollectionContextMenu.svelte";
@@ -12,6 +12,7 @@ import { selectionStore } from "$lib/stores/library/selection.store";
 import { groupKey, groupTracks, toggleGroupSelection } from "$lib/utils/selectionGroups";
 import { hue } from "$lib/utils/text";
 import type { GenreView } from "$lib/types/response/library";
+import { menuPoint, withoutNavigating } from "$lib/utils/cardEvents";
 
 let {
     libraryId,
@@ -48,12 +49,6 @@ function handleClick(e: MouseEvent) {
     toggleGroupSelection("genre", libraryId, genre.name);
 }
 
-function withoutNavigating(e: MouseEvent, action: () => void) {
-    e.preventDefault();
-    e.stopPropagation();
-    action();
-}
-
 const act = "w-8.5 h-8.5 flex items-center justify-center rounded-[9px] cursor-pointer transition-colors text-(--rg-mu) hover:bg-(--rg-s2) hover:text-(--rg-tx)";
 </script>
 
@@ -70,7 +65,7 @@ const act = "w-8.5 h-8.5 flex items-center justify-center rounded-[9px] cursor-p
            {isSelected ? 'bg-(--rg-creux-on)' : 'hover:bg-(--rg-carte)'}"
     style="--gc: {special ? 'var(--rg-mu)' : `oklch(0.7 0.17 ${h})`}"
     onclick={handleClick}
-    oncontextmenu={(e) => { if (special) return; e.preventDefault(); menu = { x: e.clientX, y: e.clientY }; }}
+    oncontextmenu={(e) => { if (special) return; e.preventDefault(); menu = menuPoint(e); }}
 >
     {#if selection.active}<SelectionCheck coche={isSelected} class={special ? "invisible" : ""} />{/if}
 
@@ -106,7 +101,7 @@ const act = "w-8.5 h-8.5 flex items-center justify-center rounded-[9px] cursor-p
                 <Icon icon="material-symbols:shuffle-rounded" width="19" />
             </button>
             <button type="button" class="{act} {menu ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} focus-visible:opacity-100 max-[900px]:hidden" title={$t("genres_view.more")} aria-label={$t("genres_view.more")}
-                    onclick={(e) => withoutNavigating(e, () => (menu = { x: e.clientX, y: e.clientY }))}>
+                    onclick={(e) => withoutNavigating(e, () => (menu = menuPoint(e)))}>
                 <Icon icon="material-symbols:more-horiz" width="19" />
             </button>
         {/if}

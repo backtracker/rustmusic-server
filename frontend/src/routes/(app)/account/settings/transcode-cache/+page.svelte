@@ -8,7 +8,7 @@
 
     import { t, tc } from "$lib/i18n/i18n";
     import { sendJson } from "$lib/api/json";
-    import { sendOrToast } from "$lib/api/notify";
+    import { failureOf, sendOrToast, toastFailure } from "$lib/api/notify";
     import { formatSize } from "$lib/utils/format";
     import { formatDateTime } from "$lib/utils/date";
     import { popinStore } from "$lib/stores/ui/popin/popin.store";
@@ -58,9 +58,12 @@
 
     async function reload(page = cache?.entries.page ?? 1) {
         busy = "load";
-        const { result, error } = await sendJson<TranscodeCache>(`${API}?page=${page}`);
+        const outcome = await sendJson<TranscodeCache>(`${API}?page=${page}`);
+        const { result } = outcome;
         busy = null;
-        loadError = error;
+        loadError = failureOf(outcome);
+        // Une page de fichiers illisible : la liste affichée reste, l'avis dit pourquoi.
+        if (cache) toastFailure(outcome);
         if (result?.valid && result.data) {
             const first = cache === null;
             cache = result.data;

@@ -1,6 +1,7 @@
 use uuid::Uuid;
 
 use crate::entity::artist::artist::{Artist, ArtistCreate};
+use crate::utils::string::string::SearchPattern;
 
 pub struct ArtistRepository;
 
@@ -67,14 +68,15 @@ impl ArtistRepository {
 
     pub async fn search<'e, E>(
         exec: E,
-        search_term: &str,
+        search_term: &SearchPattern,
         limit: i64,
         profile_id: i64,
     ) -> Result<Vec<crate::entity::search::search_result::SearchResult>, sqlx::Error>
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>
     {
-        let ranks = crate::repository::search_rank::terms(search_term);
+        let ranks = crate::repository::search_rank::terms(&search_term.text);
+        let plain_ranks = crate::repository::search_rank::terms(&search_term.letters);
         sqlx::query_as::<_, crate::entity::search::search_result::SearchResult>(
             r#"
             SELECT
@@ -87,27 +89,31 @@ impl ArtistRepository {
                 la.library_id AS library_id
             FROM artists a
             LEFT JOIN library_artists la ON la.artist_id = a.id
-            WHERE LOWER(a.name) LIKE ?1
+            WHERE (LOWER(a.name) LIKE ?1 OR a.name_normalized LIKE ?7)
               AND la.library_id IN (SELECT id FROM library WHERE profil_id = ?3)
             GROUP BY a.id
             -- Nom exact, puis qui commence par la recherche, puis un mot qui commence
             -- par elle, puis qui la contient.
             ORDER BY CASE
-                    WHEN LOWER(a.name) LIKE ?4 THEN 0
-                    WHEN LOWER(a.name) LIKE ?5 THEN 1
-                    WHEN LOWER(a.name) LIKE ?6 THEN 2
+                    WHEN LOWER(a.name) LIKE ?4 OR a.name_normalized LIKE ?8 THEN 0
+                    WHEN LOWER(a.name) LIKE ?5 OR a.name_normalized LIKE ?9 THEN 1
+                    WHEN LOWER(a.name) LIKE ?6 OR a.name_normalized LIKE ?10 THEN 2
                     ELSE 3
                 END,
                 LENGTH(a.name), a.name
             LIMIT ?2
             "#
         )
-        .bind(search_term)
+        .bind(&search_term.text)
         .bind(limit)
         .bind(profile_id)
         .bind(ranks.0)
         .bind(ranks.1)
         .bind(ranks.2)
+        .bind(&search_term.letters)
+        .bind(plain_ranks.0)
+        .bind(plain_ranks.1)
+        .bind(plain_ranks.2)
         .fetch_all(exec)
         .await
     }

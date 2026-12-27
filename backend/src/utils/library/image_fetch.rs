@@ -3,6 +3,7 @@
 
 use image::imageops::FilterType;
 
+use crate::utils::http::remote_body::read_limited;
 use crate::utils::task::Task;
 
 pub static COVER_FETCH: Task = Task::new();
@@ -15,7 +16,7 @@ pub fn is_default_image(url: &str) -> bool {
 
 /// Premier résultat d'une recherche Deezer. `Ok(None)` : rien trouvé, c'est définitif ;
 /// `Err` : réseau, quota ou réponse illisible — on réessaiera plus tard.
-pub async fn search_first(client: &reqwest::Client, url: &str, fields: &[&str]) -> Result<Option<String>, String> {
+async fn search_first(client: &reqwest::Client, url: &str, fields: &[&str]) -> Result<Option<String>, String> {
     let response = client.get(url).send().await.map_err(|e| e.to_string())?;
     if !response.status().is_success() {
         return Err(format!("HTTP {}", response.status()));
@@ -32,6 +33,13 @@ pub async fn search_first(client: &reqwest::Client, url: &str, fields: &[&str]) 
         .map(str::to_string))
 }
 
+/// L'image du premier résultat d'une recherche Deezer. `Ok(None)` : rien trouvé ; `Err` : panne
+/// passagère, téléchargement compris.
+pub async fn first_image(client: &reqwest::Client, url: &str, fields: &[&str]) -> Result<Option<Vec<u8>>, String> {
+    let Some(image) = search_first(client, url, fields).await? else { return Ok(None) };
+    download(client, &image).await.map(Some).ok_or_else(|| "téléchargement".to_string())
+}
+
 /// Octets d'une image distante ; `None` si le téléchargement échoue.
 pub async fn download(client: &reqwest::Client, url: &str) -> Option<Vec<u8>> {
     // Une image désignée par une IP du réseau local n'est pas récupérée
@@ -42,8 +50,11 @@ pub async fn download(client: &reqwest::Client, url: &str) -> Option<Vec<u8>> {
     if !response.status().is_success() {
         return None;
     }
-    response.bytes().await.ok().map(|b| b.to_vec())
+    read_limited(response, MAX_DOWNLOAD_BYTES).await.ok()
 }
+
+/// Une pochette dépasse rarement 2 Mo : au-delà de cette taille, ce n'en est pas une.
+const MAX_DOWNLOAD_BYTES: usize = 20 * 1024 * 1024;
 
 /// Signatures des formats d'image reconnus en tête de fichier.
 const IMAGE_MAGICS: [&[u8]; 5] = [

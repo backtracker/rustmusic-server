@@ -10,6 +10,7 @@ import { selectionStore } from "$lib/stores/library/selection.store";
 import { groupKey, toggleGroupSelection } from "$lib/utils/selectionGroups";
 import { listenDuration } from "$lib/utils/date";
 import type { ArtistListRow } from "$lib/types/response/library";
+import { menuPoint, withoutNavigating } from "$lib/utils/cardEvents";
 
 // `query` : les filtres de la liste, que la fiche reprend.
 let { libraryId, artist, query = "" }: { libraryId: number; artist: ArtistListRow; query?: string } = $props();
@@ -28,12 +29,6 @@ function handleCardClick(e: MouseEvent) {
     toggleGroupSelection("artist", libraryId, artist.id);
 }
 
-function withoutNavigating(e: MouseEvent, action: () => void) {
-    e.preventDefault();
-    e.stopPropagation();
-    action();
-}
-
 const act = "w-8.5 h-8.5 flex items-center justify-center rounded-[9px] cursor-pointer transition-colors text-(--rg-mu) hover:bg-(--rg-s2) hover:text-(--rg-tx)";
 const chiffre = "text-right text-[13px] tabular-nums whitespace-nowrap text-(--rg-mu)";
 </script>
@@ -50,7 +45,7 @@ const chiffre = "text-right text-[13px] tabular-nums whitespace-nowrap text-(--r
            {isSelected ? 'bg-(--rg-creux-on)' : 'hover:bg-(--rg-carte)'}"
     href={`/library/${libraryId}/artists/${artist.id}${query}`}
     onclick={handleCardClick}
-    oncontextmenu={(e) => { e.preventDefault(); menu = { x: e.clientX, y: e.clientY }; }}
+    oncontextmenu={(e) => { e.preventDefault(); menu = menuPoint(e); }}
 >
     {#if selection.active}<SelectionCheck coche={isSelected} />{/if}
 
@@ -85,7 +80,7 @@ const chiffre = "text-right text-[13px] tabular-nums whitespace-nowrap text-(--r
             <Icon icon="material-symbols:queue-music-rounded" width="19" />
         </button>
         <button type="button" class="{act} opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-[900px]:hidden" title={$t("artists_view.more")} aria-label={$t("artists_view.more")}
-                onclick={(e) => withoutNavigating(e, () => (menu = { x: e.clientX, y: e.clientY }))}>
+                onclick={(e) => withoutNavigating(e, () => (menu = menuPoint(e)))}>
             <Icon icon="material-symbols:more-horiz" width="19" />
         </button>
         <span class="w-8.5 h-8.5 flex items-center justify-center text-(--rg-mu2) group-hover:text-(--rg-tx2)" title={$t("artists_view.open")}>

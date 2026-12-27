@@ -1,6 +1,10 @@
 // Dates renvoyées par le serveur (UTC, format SQLite « AAAA-MM-JJ HH:MM:SS »)
 // affichées à l'heure locale.
 
+import { get } from "svelte/store";
+
+import { lang } from "$lib/i18n/i18n";
+
 /**
  * Une date du serveur : « AAAA-MM-JJ HH:MM:SS » (SQLite, sans fuseau) est en UTC ;
  * une date ISO garde son fuseau. `null` si elle est absente ou illisible.
@@ -19,7 +23,7 @@ export function formatDateTime(value: string | null): string {
 
     const date = parseServerDate(value);
 
-    return date ? date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : value;
+    return date ? date.toLocaleString(get(lang), { dateStyle: "medium", timeStyle: "short" }) : value;
 }
 
 /** Instant (ms) d'une date du serveur, `NaN` si illisible. */

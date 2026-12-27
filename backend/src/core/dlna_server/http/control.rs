@@ -52,11 +52,11 @@ async fn content_directory(state: &AppState, base: &str, action: &str, body: &st
     if action.contains("#Browse") {
         handle_browse_action(state.provider.clone(), base, body).await
     } else if action.contains("#GetSearchCapabilities") {
-        soap_response("GetSearchCapabilities", "<SearchCaps></SearchCaps>")
+        soap_response("ContentDirectory", "GetSearchCapabilities", "<SearchCaps></SearchCaps>")
     } else if action.contains("#GetSortCapabilities") {
-        soap_response("GetSortCapabilities", "<SortCaps></SortCaps>")
+        soap_response("ContentDirectory", "GetSortCapabilities", "<SortCaps></SortCaps>")
     } else if action.contains("#GetSystemUpdateID") {
-        soap_response("GetSystemUpdateID", "<Id>1</Id>")
+        soap_response("ContentDirectory", "GetSystemUpdateID", "<Id>1</Id>")
     } else {
         soap_fault(401, "Invalid Action")
     }
@@ -90,13 +90,15 @@ async fn handle_browse_action(
 fn connection_manager(action: &str) -> Response {
     if action.contains("#GetProtocolInfo") {
         soap_response(
+            "ConnectionManager",
             "GetProtocolInfo",
             "<Source>http-get:*:audio/mpeg:*,http-get:*:audio/flac:*,http-get:*:audio/wav:*,http-get:*:audio/aiff:*,http-get:*:audio/mp4:*,http-get:*:audio/ogg:*</Source><Sink></Sink>",
         )
     } else if action.contains("#GetCurrentConnectionIDs") {
-        soap_response("GetCurrentConnectionIDs", "<ConnectionIDs>0</ConnectionIDs>")
+        soap_response("ConnectionManager", "GetCurrentConnectionIDs", "<ConnectionIDs>0</ConnectionIDs>")
     } else if action.contains("#GetCurrentConnectionInfo") {
         soap_response(
+            "ConnectionManager",
             "GetCurrentConnectionInfo",
             "<RcsID>-1</RcsID>\
              <AVTransportID>-1</AVTransportID>\

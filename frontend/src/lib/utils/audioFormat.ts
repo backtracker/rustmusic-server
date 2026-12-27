@@ -40,7 +40,7 @@ export function formatBitrate(kbps: number | null | undefined): string {
 /** « 96 kHz », « 44,1 kHz » : une décimale pour distinguer 44,1 de 48. */
 export function formatRate(hz: number | null | undefined): string | null {
     if (!hz) return null;
-    return `${(hz / 1000).toLocaleString(get(lang), { maximumFractionDigits: 1, useGrouping: false })} kHz`;
+    return `${khz(hz)} kHz`;
 }
 
 export type PalierPiste = Tone;
@@ -53,7 +53,8 @@ export function trackTier(format: string | null | undefined, bits: number | null
     return SANS_PERTE.has((format ?? "").toUpperCase()) ? "lossless" : "lossy";
 }
 
-const khz = (r: number) => (r % 1000 ? (r / 1000).toFixed(1).replace(".", ",") : String(r / 1000));
+/** « 44,1 », « 96 » : en kHz, dans la langue de l'interface. */
+const khz = (hz: number) => (hz / 1000).toLocaleString(get(lang), { maximumFractionDigits: 1, useGrouping: false });
 
 /** « FLAC 24/96 », « DSD64 », « MP3 » : le format et, sans perte, sa résolution. */
 export function formatCourt(format: string | null | undefined, bits: number | null | undefined, frequence: number | null | undefined): string {

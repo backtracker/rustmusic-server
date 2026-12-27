@@ -42,7 +42,8 @@
     retires = new Set([...retires, track.id]);
     await sendOrToast(`/api/playlists/items/${itemId}`, "DELETE");
     await refreshPlaylists();
-    retires = new Set();
+    // Celui-là seulement : un autre retrait est peut-être encore en route.
+    retires = new Set([...retires].filter((id) => id !== track.id));
   }
 
   function edit() {

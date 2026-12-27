@@ -14,6 +14,7 @@
     import { stageShown } from "$lib/stores/ui/nowPlayingStage.store";
     import { player, playerTime } from "$lib/stores/player/player.store";
     import { FollowCurrent } from "$lib/utils/followCurrent.svelte";
+    import { QueueDrag } from "$lib/utils/queueDrag.svelte";
     import { minutesSeconds } from "$lib/utils/audioChain";
     import { listenDuration } from "$lib/utils/date";
 
@@ -63,33 +64,9 @@
     }
 
     // ─── Glisser-déposer par la poignée (elle capture le pointeur) ───
-    let dragFrom = $state<number | null>(null);
-    let dragOver = $state<number | null>(null);
-    const isDragging = $derived(dragFrom !== null);
-
     const toReal = (i: number) => (currentIndex > -1 ? currentIndex + 1 : 0) + i;
-
-    function handleGrab(e: PointerEvent, i: number) {
-        if (e.button !== 0) return;
-        e.preventDefault();
-        dragFrom = i;
-        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    }
-
-    function handleMove(e: PointerEvent) {
-        if (dragFrom === null) return;
-        const row = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-qi]") as HTMLElement | null;
-        if (row) {
-            const idx = Number(row.dataset.qi);
-            if (!Number.isNaN(idx)) dragOver = idx;
-        }
-    }
-
-    function handleRelease() {
-        if (dragFrom !== null && dragOver !== null && dragFrom !== dragOver) player.move(toReal(dragFrom), toReal(dragOver));
-        dragFrom = null;
-        dragOver = null;
-    }
+    const dragging = new QueueDrag((from, to) => player.move(toReal(from), toReal(to)));
+    const isDragging = $derived(dragging.from !== null);
 </script>
 
 <!-- Ligne d'outils de l'onglet -->
@@ -147,7 +124,7 @@
     <!-- Le panneau « En cours » à gauche montre déjà le morceau : la file commence à « À suivre ». -->
     {#if hasCurrent && (!$stageShown || pastShown)}
         <div bind:this={follow.card} class="mt-4 mb-6 px-2">
-            <NowPlayingCard variant="blur" />
+            <NowPlayingCard />
         </div>
     {/if}
 
@@ -170,18 +147,19 @@
         </div>
 
         <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div class="flex flex-col w-full gap-0.5" onpointermove={handleMove} onpointerup={handleRelease} onpointercancel={() => { dragFrom = null; dragOver = null; }}>
+        <div class="flex flex-col w-full gap-0.5" onpointermove={dragging.drag} onpointerup={dragging.drop} onpointercancel={dragging.cancel}>
             {#each visibles as track, i (toReal(i) + ":" + track.id)}
+                {@const mark = dragging.mark(i)}
                 <div
                     data-qi={i}
                     class="group relative flex items-center gap-3 rounded-xl p-2.5 transition-all duration-300 ease-out hover:bg-white/6
-                           {dragFrom === i ? 'opacity-20 scale-[0.97] blur-[1px]' : ''}
-                           {isDragging && dragOver === i && dragFrom !== i ? 'translate-y-1 bg-emerald-400/10!' : ''}
-                           {isDragging && dragFrom !== i && dragOver !== i ? 'opacity-60' : ''}"
+                           {dragging.from === i ? 'opacity-20 scale-[0.97] blur-[1px]' : ''}
+                           {mark ? `${mark === 'above' ? 'translate-y-1' : '-translate-y-1'} bg-emerald-400/10!` : ''}
+                           {isDragging && dragging.from !== i && !mark ? 'opacity-60' : ''}"
                     style="animation: lc-entree 0.3s ease-out {Math.min(i * 0.04, 0.4)}s both;"
                 >
-                    {#if isDragging && dragOver === i && dragFrom !== i}
-                        <div class="absolute -top-px left-3 right-3 h-0.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]"></div>
+                    {#if mark}
+                        <div class="absolute {mark === 'above' ? '-top-px' : '-bottom-px'} left-3 right-3 h-0.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]"></div>
                     {/if}
 
                     <!-- Poignée -->
@@ -190,10 +168,10 @@
                         title={$t("mini.move")}
                         class="absolute left-0 z-10 flex h-full w-7 cursor-grab items-center justify-center opacity-0 group-hover:opacity-100
                                transition-all duration-200 {isDragging ? 'opacity-100!' : ''} active:cursor-grabbing touch-none"
-                        onpointerdown={(e) => handleGrab(e, i)}
+                        onpointerdown={(e) => dragging.grab(e, i)}
                     >
                         <Icon icon="radix-icons:drag-handle-dots-2" width="14" height="14"
-                              class="pointer-events-none transition-colors duration-200 text-white/40 {isDragging && dragFrom === i ? 'text-emerald-300! scale-110' : ''}" />
+                              class="pointer-events-none transition-colors duration-200 text-white/40 {dragging.from === i ? 'text-emerald-300! scale-110' : ''}" />
                     </div>
 
                     <span class="ml-2 w-5 text-center text-[11px] font-semibold tabular-nums text-white/45 transition-opacity duration-200 group-hover:opacity-0 {isDragging ? 'opacity-0' : ''}">

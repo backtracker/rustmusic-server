@@ -40,6 +40,8 @@
 
   const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const pris = (k: string) => selected.some((x) => x.toLowerCase() === k.toLowerCase());
+  // Coché sous une autre casse (« rock » dans l'adresse) : c'est ce choix-là qui s'enlève.
+  const basculer = (k: string) => ontoggle(selected.find((x) => x.toLowerCase() === k.toLowerCase()) ?? k);
   // L'ordre ne bouge pas à chaque clic : seuls les choix de l'ouverture remontent.
   let enTete = $state(new Set<string>());
   const ordonnes = $derived([...items].sort((a, b) => Number(enTete.has(b.key.toLowerCase())) - Number(enTete.has(a.key.toLowerCase()))));
@@ -108,7 +110,7 @@
         {@const on = pris(g.key)}
         <button type="button" role="option" aria-selected={on}
                 class="w-full h-7.5 px-3 flex items-center gap-2.5 text-left cursor-pointer hover:bg-(--rg-hover)"
-                onclick={() => ontoggle(g.key)}>
+                onclick={() => basculer(g.key)}>
           <span class="w-4 h-4 shrink-0 rounded-[4px] flex items-center justify-center border-[1.5px]
                        {on ? 'bg-(--rg-g) border-(--rg-g) text-(--rg-on-g)' : 'border-(--rg-bd2)'}">
             {#if on}<Icon icon="material-symbols:check-rounded" width="13" />{/if}

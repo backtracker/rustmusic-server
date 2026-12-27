@@ -9,14 +9,10 @@ use std::time::Duration;
 
 use super::super::discovery::open_socket;
 use super::super::interfaces::local_ipv4s;
+use crate::core::server_discovery::mdns_packet::{TYPE_A, TYPE_PTR, TYPE_SRV, TYPE_TXT, read_labels, write_name};
 
 const MDNS_ADDR: Ipv4Addr = Ipv4Addr::new(224, 0, 0, 251);
 const MDNS_PORT: u16 = 5353;
-
-const TYPE_A: u16 = 1;
-const TYPE_PTR: u16 = 12;
-const TYPE_TXT: u16 = 16;
-const TYPE_SRV: u16 = 33;
 
 /// Une instance de service annoncée.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -78,14 +74,6 @@ fn build_query(service: &str) -> Vec<u8> {
     q
 }
 
-fn write_name(out: &mut Vec<u8>, name: &str) {
-    for label in name.trim_end_matches('.').split('.') {
-        out.push(label.len() as u8);
-        out.extend_from_slice(label.as_bytes());
-    }
-    out.push(0);
-}
-
 /// Enregistrements accumulés au fil des réponses ; noms en minuscules.
 #[derive(Default)]
 struct Records {
@@ -115,10 +103,10 @@ impl Records {
         let (qd, total) = (count(4), count(6) + count(8) + count(10));
         let mut pos = 12;
         for _ in 0..qd {
-            pos = read_name(p, pos)?.1 + 4;
+            pos = read_labels(p, pos)?.1 + 4;
         }
         for _ in 0..total {
-            let (labels, after) = read_name(p, pos)?;
+            let (labels, after) = read_labels(p, pos)?;
             let head = p.get(after..after + 10)?;
             let rtype = u16::from_be_bytes([head[0], head[1]]);
             let len = u16::from_be_bytes([head[8], head[9]]) as usize;
@@ -127,7 +115,7 @@ impl Records {
             let name = join(&labels);
             match rtype {
                 TYPE_PTR => {
-                    let (target, _) = read_name(p, start)?;
+                    let (target, _) = read_labels(p, start)?;
                     let full = join(&target);
                     if let Some(first) = target.first() {
                         self.label.insert(full.clone(), first.clone());
@@ -140,7 +128,7 @@ impl Records {
                 }
                 TYPE_SRV if len >= 7 => {
                     let port = u16::from_be_bytes([data[4], data[5]]);
-                    let (host, _) = read_name(p, start + 6)?;
+                    let (host, _) = read_labels(p, start + 6)?;
                     self.source.insert(name.clone(), from);
                     self.srv.insert(name, (join(&host), port));
                 }
@@ -177,30 +165,6 @@ impl Records {
 
 fn join(labels: &[String]) -> String {
     labels.iter().map(|l| l.to_lowercase()).collect::<Vec<_>>().join(".")
-}
-
-/// Nom DNS à `pos`, pointeurs de compression compris ; rend les labels et la fin du nom.
-fn read_name(p: &[u8], mut pos: usize) -> Option<(Vec<String>, usize)> {
-    let mut labels = Vec::new();
-    let mut end = None;
-    // Garde-fou contre les boucles de pointeurs.
-    for _ in 0..64 {
-        let len = *p.get(pos)? as usize;
-        match len {
-            0 => return Some((labels, end.unwrap_or(pos + 1))),
-            l if l & 0xC0 == 0xC0 => {
-                let target = ((l & 0x3F) << 8) | *p.get(pos + 1)? as usize;
-                end.get_or_insert(pos + 2);
-                pos = target;
-            }
-            l => {
-                let raw = p.get(pos + 1..pos + 1 + l)?;
-                labels.push(String::from_utf8_lossy(raw).into_owned());
-                pos += 1 + l;
-            }
-        }
-    }
-    None
 }
 
 fn parse_txt(data: &[u8]) -> Vec<(String, String)> {
@@ -293,7 +257,7 @@ mod tests {
 
     #[test]
     fn rejects_pointer_loops_and_queries() {
-        assert!(read_name(&[0xC0, 0], 0).is_none());
+        assert!(read_labels(&[0xC0, 0], 0).is_none());
         let mut r = Records::default();
         r.read_packet(&build_query("_raop._tcp.local"), Ipv4Addr::LOCALHOST);
         assert!(r.services("_raop._tcp.local").is_empty());

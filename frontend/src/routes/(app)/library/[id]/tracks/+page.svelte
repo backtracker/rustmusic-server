@@ -1,11 +1,10 @@
 <script lang="ts">
 // Onglet Morceaux (0.4) : filtres appliqués par le serveur, liste chargée par lots au
 // défilement (fenêtre glissante), rail A–Z sur le tri par titre, colonnes au choix.
-import { onDestroy, tick } from "svelte";
+import { onDestroy, tick, untrack } from "svelte";
 import Icon from "@iconify/svelte";
 import { page } from "$app/state";
-import { goto } from "$app/navigation";
-import { t, lang } from "$lib/i18n/i18n";
+import { t } from "$lib/i18n/i18n";
 import { formatNumber } from "$lib/utils/format";
 import { sendJson } from "$lib/api/json";
 import EmptyResult from "$lib/components/ui/feedback/EmptyResult.svelte";
@@ -25,12 +24,13 @@ import { libraryHeader } from "$lib/stores/library/libraryHeader";
 import { libraryStore } from "$lib/stores/library/library.store";
 import { trackPrefs } from "$lib/stores/library/trackColumns.store";
 import { handleTracksPlay } from "$lib/actions/library/PlayAction";
-import { shownKeys, resolveColumns, readWidths, resetTagCache, type SortDir } from "$lib/config/trackColumns";
+import { shownKeys, resolveColumns, readWidths, type SortDir } from "$lib/config/trackColumns";
 import { readStored } from "$lib/utils/storage";
-import { shortDecade } from "$lib/utils/period";
-import { BEFORE, FIRST_DECADE } from "$lib/utils/genreFilter";
 import { countFilters, filtersQuery, hasFlag, listPills, readListFilters, writeListFilters, type ListFilters } from "$lib/utils/listFilters";
 import type { LetterOffset, PaginatedTracks, TrackListRow } from "$lib/types/response/library";
+import { replaceAddress } from "$lib/utils/address";
+import { failureOf } from "$lib/api/notify";
+import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
 
 let { data } = $props();
 const libraryId = $derived(data.library.id);
@@ -74,11 +74,10 @@ const cleFiltres = $derived(filtersQuery(filtresListe));
 function appliquer(f: ListFilters) {
   const url = new URL(page.url.href);
   writeListFilters(url.searchParams, f);
-  goto(url.pathname + url.search, { replaceState: true, noScroll: true, keepFocus: true });
+  replaceAddress(url);
 }
 let panneau = $state(false);
-const nomDecennie = (d: number) => (d === BEFORE ? $t("genres_view.before", { d: FIRST_DECADE }) : $t("home.decade_name", { d: shortDecade(d) }));
-const pastilles = $derived(listPills(filtresListe, appliquer, $t, nomDecennie));
+const pastilles = $derived(listPills(filtresListe, appliquer, $t));
 const nbFiltres = $derived(countFilters(filtresListe));
 
 const filtresActifs = $derived(!!recherche.trim() || nbFiltres > 0);
@@ -129,10 +128,12 @@ async function fetchPage(offset: number, limit: number): Promise<PaginatedTracks
   q.set("sort_by", tri);
   q.set("offset", String(offset));
   q.set("limit", String(limit));
-  const { result, error } = await sendJson<PaginatedTracks>(`/api/libraries/${libraryId}/tracks?${q}`);
-  if (!result?.valid || !result.data) throw new Error(error ?? "tracks");
-  return result.data;
+  const outcome = await sendJson<PaginatedTracks>(`/api/libraries/${libraryId}/tracks?${q}`);
+  if (!outcome.result?.data) throw new Error(failureOf(outcome) ?? $t("msg.operation_impossible"));
+  return outcome.result.data;
 }
+
+const toastError = (e: unknown) => toasts.push({ type: "error", title: $t("notify.error"), message: (e as Error).message });
 
 /** Recharge une fenêtre qui commence à `depart` ; `ancre` = index absolu à amener en haut. */
 async function load(depart = 0, ancre: number | null = null) {
@@ -141,7 +142,6 @@ async function load(depart = 0, ancre: number | null = null) {
   try {
     const r = await fetchPage(depart, PAGE);
     if (moi !== jeton) return;
-    resetTagCache();
     tracks = r.tracks;
     debut = depart;
     total = r.total;
@@ -149,7 +149,7 @@ async function load(depart = 0, ancre: number | null = null) {
     if (ancre === null) defilement?.scrollTo({ top: 0 });
     else scrollToIndex(ancre);
   } catch (e) {
-    console.error("[morceaux] chargement :", e);
+    if (moi === jeton) toastError(e);
   } finally {
     if (moi === jeton) chargement = false;
   }
@@ -179,7 +179,7 @@ async function loadNext() {
     const trop = Math.max(0, tout.length - FENETRE);
     await withoutJump(() => { tracks = tout.slice(trop); debut += trop; });
   } catch (e) {
-    console.error("[morceaux] suite :", e);
+    toastError(e);
   } finally {
     suite = false;
   }
@@ -195,7 +195,7 @@ async function loadPrevious() {
     if (moi !== jeton) return;
     await withoutJump(() => { tracks = [...r.tracks, ...tracks].slice(0, FENETRE); debut = depart; });
   } catch (e) {
-    console.error("[morceaux] précédents :", e);
+    toastError(e);
   } finally {
     suite = false;
   }
@@ -236,12 +236,41 @@ function goToLetter(l: string) {
   else load(Math.max(0, i - 20), i);
 }
 
-// Tout changement de bibliothèque, de tri, de filtre, ou un scan terminé, repart du début.
-const scanEnCours = $derived($libraryStore.isImporting);
+/** Relit la fenêtre affichée sans quitter la ligne regardée. */
+async function reloadInPlace() {
+  const moi = ++jeton;
+  try {
+    const r = await fetchPage(debut, Math.max(PAGE, tracks.length));
+    if (moi !== jeton) return;
+    // Des titres retirés : plus rien à cet endroit de la liste.
+    if (!r.tracks.length && debut > 0) return void load(0);
+    await withoutJump(() => { tracks = r.tracks; total = r.total; });
+  } catch (e) {
+    if (moi === jeton) toastError(e);
+  } finally {
+    if (moi === jeton) chargement = false;
+  }
+}
+
+// Tout changement de bibliothèque, de tri ou de filtre repart du début ; le reste (l'adresse,
+// relue à chaque passage d'un scan) n'y touche pas.
 $effect(() => {
-  void [libraryId, tri, sens, rechercheEnvoyee, cleFiltres, scanEnCours];
-  load(0);
-  loadLetters();
+  void [libraryId, tri, sens, rechercheEnvoyee, cleFiltres];
+  untrack(() => {
+    void load(0);
+    void loadLetters();
+  });
+});
+// Un scan terminé : la liste a pu changer, sa place reste.
+const scanEnCours = $derived($libraryStore.isImporting);
+let scanVu = false;
+$effect(() => {
+  const fini = scanVu && !scanEnCours;
+  scanVu = scanEnCours;
+  if (fini) untrack(() => {
+    void reloadInPlace();
+    void loadLetters();
+  });
 });
 
 function changeSort(cle: string, dir: SortDir) {
@@ -257,19 +286,30 @@ async function playAll(melanger = false) {
     const r = await fetchPage(0, PLAFOND_LECTURE);
     handleTracksPlay(r.tracks, melanger, libraryId);
   } catch (e) {
-    console.error("[morceaux] tout lire :", e);
+    toastError(e);
   }
 }
 
-// « Tout sélectionner » : toute la liste filtrée, pas seulement le lot chargé.
-$effect(() => {
-  const n = Math.max(total, PAGE);
-  void [tri, sens, rechercheEnvoyee, cleFiltres];
-  return selectionStore.provideAll(async () => {
-    const r = await fetchPage(0, Math.min(n, 1000));
-    return r.tracks.map((x) => ({ id: x.id, track: x }));
-  });
-});
+// « Tout sélectionner » : toute la liste filtrée, pas seulement le lot chargé. Demandée
+// par lots : le serveur ne rend jamais plus de mille titres à la fois.
+const LOT_SELECTION = 1000;
+async function allTracks() {
+  const liste: { id: string; track: TrackListRow }[] = [];
+  const demande = () => `${libraryId}?${filterParams()}`;
+  const depart = demande();
+  try {
+    for (;;) {
+      const r = await fetchPage(liste.length, LOT_SELECTION);
+      if (demande() !== depart) return []; // filtres changés entre-temps
+      liste.push(...r.tracks.map((x) => ({ id: x.id, track: x })));
+      if (!r.tracks.length || liste.length >= r.total) return liste;
+    }
+  } catch (e) {
+    toastError(e);
+    return []; // une partie seule passerait pour le tout
+  }
+}
+$effect(() => selectionStore.provideAll(allTracks));
 
 // Dans un effet (après le montage) : la page quittée a déjà remis l'en-tête à zéro.
 $effect(() => {

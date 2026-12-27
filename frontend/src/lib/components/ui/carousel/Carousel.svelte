@@ -37,11 +37,21 @@
 
   $effect(() => {
     if (!piste) return;
+    const rangee = piste;
     const ro = new ResizeObserver(measure);
-    ro.observe(piste);
-    for (const enfant of piste.children) ro.observe(enfant);
-    measure();
-    return () => ro.disconnect();
+    ro.observe(rangee);
+    const suivre = () => {
+      for (const enfant of rangee.children) ro.observe(enfant);
+      measure();
+    };
+    suivre();
+    // Les tuiles arrivent parfois après la rangée, ou se remplacent
+    const mo = new MutationObserver(suivre);
+    mo.observe(rangee, { childList: true });
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+    };
   });
 
   const masque = $derived(

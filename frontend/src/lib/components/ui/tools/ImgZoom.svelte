@@ -7,6 +7,7 @@
   import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
 
   import type { Snippet } from "svelte";
+  import { portal } from "$lib/utils/portal";
 
   let {
     src = "",
@@ -119,15 +120,6 @@
     else if (e.key === "+" || e.key === "=") zoomAt(zoom * 1.5);
     else if (e.key === "-") zoomAt(zoom / 1.5);
     else if (e.key === "0") zoomAt(1);
-  }
-
-  function portal(node: HTMLElement) {
-    document.body.appendChild(node);
-    return {
-      destroy() {
-        if (node.parentNode) node.parentNode.removeChild(node);
-      }
-    };
   }
 
   // La molette doit pouvoir empêcher le défilement de la page : écouteur non passif.

@@ -5,6 +5,7 @@
   import { fade, scale } from "svelte/transition";
   import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
   import PopinFooter from "$lib/components/ui/popin/PopinFooter.svelte";
+  import { dialogFocus } from "$lib/utils/dialogFocus";
 
   /**
    * Ce qu'un import ferait, montré avant qu'il ne le fasse.
@@ -36,13 +37,16 @@
   let {
     report,
     busy = false,
-    replaceExisting = $bindable(false),
+    replaceExisting = false,
+    onreplace,
     onconfirm,
     onclose,
   }: {
     report: ImportReport;
     busy?: boolean;
     replaceExisting: boolean;
+    /** Le choix change ce que ferait l'import : l'appelant refait l'aperçu. */
+    onreplace: (replace: boolean) => void;
     onconfirm: () => void;
     onclose: () => void;
   } = $props();
@@ -71,6 +75,7 @@
   ></button>
 
   <div
+    use:dialogFocus
     role="dialog"
     aria-modal="true"
     aria-label={$t("settings.import_preview_title")}
@@ -198,7 +203,8 @@
         </span>
         <ToggleSwitch
           checked={replaceExisting}
-          onclick={() => (replaceExisting = !replaceExisting)}
+          disabled={busy}
+          onclick={() => onreplace(!replaceExisting)}
           label={$t("settings.import_preview_replace")}
           color="amber"
         />

@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
-use crate::core::podcast::fetch::client;
+use crate::utils::http::public_client::client;
 
 const API: &str = "https://api.listenbrainz.org/1";
 /// Au plus 1000 écoutes par envoi (limite du service).

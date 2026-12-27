@@ -4,6 +4,7 @@ use crate::entity::library::library_artist::LibraryArtist;
 use crate::entity::library::library_artist::LibraryArtistCreate;
 use crate::query::artist::artist_detail_row::ArtistDetailRow;
 use crate::query::artist::artist_list_row::ArtistListRow;
+use crate::utils::string::string::json_list;
 
 pub struct LibraryArtistRepository;
 
@@ -210,9 +211,12 @@ impl LibraryArtistRepository {
         .await
     }
 
+    /// Fiche d'un artiste, avec ce qu'il a dans `libraries` (toutes si `None`) : un artiste est
+    /// commun à tout le serveur, les totaux d'un profil ne comptent pas la musique des autres.
     pub async fn find_artist_by_id<'e, E>(
         exec: E,
         library_artist_id: String,
+        libraries: Option<&[i64]>,
     ) -> Result<ArtistDetailRow, sqlx::Error>
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>
@@ -226,22 +230,26 @@ impl LibraryArtistRepository {
 
                 (SELECT COUNT(*) FROM library_albums la2
                  WHERE la2.artist_id = a.id
+                   AND (?2 IS NULL OR la2.library_id IN (SELECT value FROM json_each(?2)))
                 ) AS total_albums,
 
                 (SELECT COUNT(DISTINCT lt2.id) FROM library_tracks lt2
                  LEFT JOIN library_track_artists lta2 ON lta2.library_track_id = lt2.id AND lta2.artist_id = a.id
-                 WHERE lt2.artist_id = a.id OR lta2.artist_id IS NOT NULL
+                 WHERE (lt2.artist_id = a.id OR lta2.artist_id IS NOT NULL)
+                   AND (?2 IS NULL OR lt2.library_id IN (SELECT value FROM json_each(?2)))
                 ) AS total_tracks,
 
                 (SELECT COALESCE(SUM(lt3.duration), 0.0) FROM library_tracks lt3
                  LEFT JOIN library_track_artists lta3 ON lta3.library_track_id = lt3.id AND lta3.artist_id = a.id
-                 WHERE lt3.artist_id = a.id OR lta3.artist_id IS NOT NULL
+                 WHERE (lt3.artist_id = a.id OR lta3.artist_id IS NOT NULL)
+                   AND (?2 IS NULL OR lt3.library_id IN (SELECT value FROM json_each(?2)))
                 ) AS total_duration,
 
                 COALESCE(NULLIF(a.image_url, ''), (SELECT lc4.thumbnail_path FROM library_tracks lt4
                  INNER JOIN library_cache lc4 ON lc4.id = lt4.cache_id
                  LEFT JOIN library_track_artists lta4 ON lta4.library_track_id = lt4.id AND lta4.artist_id = a.id
                  WHERE (lt4.artist_id = a.id OR lta4.artist_id IS NOT NULL)
+                 AND (?2 IS NULL OR lt4.library_id IN (SELECT value FROM json_each(?2)))
                  AND lc4.thumbnail_path IS NOT NULL
                  LIMIT 1
                 )) AS thumbnail_path
@@ -253,6 +261,7 @@ impl LibraryArtistRepository {
             "#
         )
         .bind(library_artist_id)
+        .bind(libraries.map(json_list))
         .fetch_one(exec)
         .await?;
 

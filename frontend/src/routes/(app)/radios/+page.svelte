@@ -35,11 +35,7 @@
 
   /** Une station part : notée par le serveur (« Dernières écoutées »), puis lue par son relais. */
   async function play(station: RadioStation, radioId: number | null = null, logoPath: string | null = null) {
-    if (!(await playRadio(station, radioId, logoPath))) {
-      toasts.push({ type: "error", title: $t("radios.error_play") });
-      return;
-    }
-    radioStore.refresh();
+    if (await playRadio(station, radioId, logoPath)) radioStore.refresh();
   }
   const playSaved = (r: SavedRadio, favorite: boolean) => play(asStation(r), favorite ? r.id : null, r.logo_path);
 
@@ -47,18 +43,25 @@
   let saisie = $state("");
   let resultats = $state<RadioStation[] | null>(null);
   let cherche = $state(false);
+  // Une recherche effacée ou relancée pendant l'attente : la réponse d'avant ne compte plus.
+  let tour = 0;
   $effect(() => {
-    if (!saisie.trim()) resultats = null;
+    if (saisie.trim()) return;
+    tour++;
+    resultats = null;
+    cherche = false;
   });
 
   async function submit(s: string, adresse: boolean) {
+    const moi = ++tour;
     cherche = true;
     try {
-      resultats = adresse ? [await radioStore.resolve(s)] : await radioStore.search(s, null, null);
+      const trouvees = adresse ? [await radioStore.resolve(s)] : await radioStore.search(s, null, null);
+      if (moi === tour) resultats = trouvees;
     } catch (err) {
-      toasts.push({ type: "error", title: $t(adresse ? "radios.error_resolve" : "radios.error_search"), message: (err as Error).message });
+      if (moi === tour) toasts.push({ type: "error", title: $t(adresse ? "radios.error_resolve" : "radios.error_search"), message: (err as Error).message });
     } finally {
-      cherche = false;
+      if (moi === tour) cherche = false;
     }
   }
 

@@ -26,12 +26,18 @@ pub async fn get_queue(
 
     // Réparée une fois puis enregistrée : les lectures suivantes ne repassent plus par là.
     if repair_tracks(pool, &mut queue_state_view.tracks).await {
-        if let Err(e) = QueueTrackRepository::replace_all(pool, profile_id, queue_state_view.tracks.clone()).await {
-            eprintln!("[file] réparation non enregistrée : {e}");
+        if let Err(e) = replace_tracks(pool, profile_id, &queue_state_view.tracks).await {
+            tracing::warn!("[file] réparation non enregistrée : {e}");
         }
     }
 
     Ok(queue_state_view)
+}
+
+async fn replace_tracks(pool: &SqlitePool, profile_id: i64, tracks: &[QueueTrack]) -> Result<(), sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    QueueTrackRepository::replace_all(&mut tx, profile_id, tracks).await?;
+    tx.commit().await
 }
 
 /// Une file lancée depuis la vue Dossiers avant son correctif porte des chemins `\\?\UNC\…`
@@ -88,55 +94,23 @@ async fn repair_tracks(pool: &SqlitePool, tracks_list: &mut [QueueTrack]) -> boo
     change
 }
 
-pub async fn update_queue_state_index(
-    pool: &SqlitePool, 
+/// Enregistre la file entière : morceaux, position, aléatoire et répétition, tout ou rien.
+pub async fn save_queue(
+    pool: &SqlitePool,
     profile_id: i64,
-    current_index: i32
+    tracks: &[QueueTrack],
+    current_index: i32,
+    is_shuffled: bool,
+    repeat_mode: &str,
 ) -> Result<(), String> {
+    let result = async {
+        let mut tx = pool.begin().await?;
+        QueueTrackRepository::replace_all(&mut tx, profile_id, tracks).await?;
+        QueueStateRepository::update_state(&mut *tx, profile_id, current_index, is_shuffled, repeat_mode).await?;
+        tx.commit().await
+    };
 
-    QueueStateRepository::update_current_index(pool, profile_id, current_index)
-        .await
-        .map_err(|e| e.to_string())?;
-
-    Ok(())
-}
-
-pub async fn update_queue_state_shuffled(
-    pool: &SqlitePool, 
-    profile_id: i64,
-    is_shuffled: bool
-) -> Result<(), String> {
-
-    QueueStateRepository::update_is_shuffled(pool, profile_id, is_shuffled)
-        .await
-        .map_err(|e| e.to_string())?;
-
-    Ok(())
-}
-
-pub async fn update_queue_state_repeat_mode(
-    pool: &SqlitePool, 
-    profile_id: i64,
-    repeat_mode: &str
-) -> Result<(), String> {
-
-    QueueStateRepository::update_repeat_mode(pool, profile_id, repeat_mode)
-        .await
-        .map_err(|e| e.to_string())?;
-
-    Ok(())
-}
-
-pub async fn replace_queue_tracks(
-    pool: &SqlitePool, 
-    profile_id: i64,
-    payload: Vec<QueueTrack>
-) -> Result<(), String> {
-    QueueTrackRepository::replace_all(pool, profile_id, payload)
-        .await
-        .map_err(|e| e.to_string())?;
-
-    Ok(())
+    result.await.map_err(|e: sqlx::Error| format!("Enregistrement de la file d'attente impossible : {e}"))
 }
 
 pub async fn clear_queue(
@@ -149,4 +123,34 @@ pub async fn clear_queue(
         .map_err(|e| e.to_string())?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::TestServer;
+
+    fn track(queue_id: &str, position: i32) -> QueueTrack {
+        QueueTrack { queue_id: queue_id.into(), profile_id: 0, position, path: format!("/{position}.flac"), title: "T".into(), artist: None, duration: None, cover: None }
+    }
+
+    /// Un client qui passe d'un profil à l'autre renvoie les identifiants de la première file.
+    #[tokio::test]
+    async fn a_queue_id_taken_by_another_profile_does_not_block_the_save() {
+        let server = TestServer::with_admin().await;
+        let pool = server.state.db.pool();
+        let (one, two) = (server.add_profil("user-1", "un").await, server.add_profil("user-1", "deux").await);
+        for profile in [one, two] {
+            QueueStateRepository::insert(pool, profile).await.unwrap();
+            save_queue(pool, profile, &[track("a", 0), track("b", 1)], 1, true, "all").await.unwrap();
+        }
+
+        for profile in [one, two] {
+            let queue = get_queue(pool, profile).await.unwrap();
+            assert_eq!(queue.tracks.len(), 2);
+            assert_eq!((queue.current_index, queue.is_shuffled, queue.repeat_mode.as_str()), (1, true, "all"));
+        }
+
+        server.cleanup().await;
+    }
 }

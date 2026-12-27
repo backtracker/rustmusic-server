@@ -4,9 +4,9 @@
   import { onMount } from "svelte";
   import { get } from "svelte/store";
   import { page } from "$app/state";
-  import { t, tc, lang } from "$lib/i18n/i18n";
+  import { t, tc } from "$lib/i18n/i18n";
   import { formatNumber } from "$lib/utils/format";
-  import { sendJson } from "$lib/api/json";
+  import { fetchList } from "$lib/api/notify";
   import { importM3u, playlistTracks, setPinned } from "$lib/actions/playlist/PlaylistAction";
   import { handleTracksPlay } from "$lib/actions/library/PlayAction";
   import { couverturesPlaylists } from "$lib/stores/playlist/covers.store";
@@ -106,12 +106,12 @@
   const LIKED_KEY = "liked";
   const RECENT_KEY = "recent";
   const playlistKey = (id: number) => groupKey("playlist", 0, String(id));
-  const selectLiked = () => toggleTracksGroup(LIKED_KEY, async () => (await sendJson<TrackListRow[]>("/api/playlists/liked/tracks")).result?.data ?? []);
+  const selectLiked = () => toggleTracksGroup(LIKED_KEY, () => fetchList<TrackListRow>("/api/playlists/liked/tracks"));
   const selectRecent = () =>
     toggleTracksGroup(RECENT_KEY, async () => {
       const paths = get(recent).map((r) => r.path);
       if (!paths.length) return [];
-      return (await sendJson<TrackListRow[]>("/api/playback/tracks", "POST", { paths })).result?.data ?? [];
+      return fetchList<TrackListRow>("/api/playback/tracks", fetch, { paths });
     });
 </script>
 

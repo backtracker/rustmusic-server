@@ -2,7 +2,11 @@ use serde::Deserialize;
 
 const LRCLIB_GET_URL: &str = "https://lrclib.net/api/get";
 const LRCLIB_SEARCH_URL: &str = "https://lrclib.net/api/search";
-const USER_AGENT: &str = "RustMusic/0.1.4 (https://rustmusic.dev)";
+const USER_AGENT: &str = concat!("RustMusic/", env!("CARGO_PKG_VERSION"), " (https://rustmusic.dev)");
+
+/// Écart de durée, en secondes, au-delà duquel c'est une autre version du morceau : ses
+/// horodatages ne tomberaient pas sur la nôtre.
+const DURATION_TOLERANCE: f64 = 5.0;
 
 /// Réponse brute renvoyée par LRCLIB.
 #[derive(Debug, Deserialize, Clone)]
@@ -17,6 +21,16 @@ pub struct LrclibResponse {
     pub lyricsfile: Option<String>,
     #[serde(rename = "hasWordSync", default)]
     pub has_word_sync: bool,
+}
+
+impl LrclibResponse {
+    fn is_synced(&self) -> bool {
+        self.synced_lyrics.as_ref().is_some_and(|s| !s.is_empty())
+    }
+
+    fn is_plain(&self) -> bool {
+        self.plain_lyrics.as_ref().is_some_and(|s| !s.trim().is_empty())
+    }
 }
 
 /// Récupère les paroles d'un morceau sur LRCLIB avec stratégie en cascade :
@@ -43,28 +57,32 @@ pub async fn fetch_lyrics(
     let get_result = try_get(&client, artist, title, album, duration).await?;
 
     // Si on a déjà du synced, on ne va pas plus loin
-    if let Some(ref resp) = get_result {
-        if resp.synced_lyrics.as_ref().map(|s| !s.is_empty()).unwrap_or(false) {
-            return Ok(get_result);
-        }
+    if get_result.as_ref().is_some_and(LrclibResponse::is_synced) {
+        return Ok(get_result);
     }
 
     // ─── 2. Fallback /api/search pour trouver une version avec synced ───
-    let search_results = try_search(&client, artist, title).await?;
-
-    // Cherche le meilleur match : préfère les versions avec syncedLyrics
-    // et durée proche de la nôtre
-    let best = pick_best(&search_results, duration);
-
-    // Si on a trouvé une meilleure version (avec synced) → on la prend
-    if let Some(found) = best {
-        if found.synced_lyrics.as_ref().map(|s| !s.is_empty()).unwrap_or(false) {
-            return Ok(Some(found));
+    let search_results = match (try_search(&client, artist, title).await, &get_result) {
+        (Ok(results), _) => results,
+        // Une recherche en panne ne fait pas perdre le texte déjà trouvé.
+        (Err(e), Some(_)) => {
+            tracing::warn!("LRCLIB : version synchronisée non cherchée pour {title} : {e}");
+            return Ok(get_result);
         }
-    }
+        (Err(e), None) => return Err(e),
+    };
 
-    // Sinon on garde ce qu'on avait au /get (plain seulement)
-    Ok(get_result)
+    Ok(choose(get_result, &search_results, duration))
+}
+
+/// Une version synchronisée de la recherche passe devant le texte simple du `/get`, qui
+/// passe devant le texte simple de la recherche.
+fn choose(get_result: Option<LrclibResponse>, search: &[LrclibResponse], duration: u32) -> Option<LrclibResponse> {
+    pick_synced(search, duration).or(get_result).or_else(|| {
+        // Le texte vaut pour toutes les versions du morceau, pas ses horodatages.
+        let plain = search.iter().find(|r| r.is_plain())?;
+        Some(LrclibResponse { synced_lyrics: None, lyricsfile: None, has_word_sync: false, ..plain.clone() })
+    })
 }
 
 async fn try_get(
@@ -138,8 +156,9 @@ async fn try_search(
         .await
         .map_err(|e| format!("LRCLIB /search failed: {}", e))?;
 
+    // Une panne n'est pas « aucun résultat » : l'absence serait notée pour de bon.
     if !response.status().is_success() {
-        return Ok(vec![]);
+        return Err(format!("LRCLIB /search returned {}", response.status()));
     }
 
     let results: Vec<LrclibResponse> = response
@@ -150,40 +169,53 @@ async fn try_search(
     Ok(results)
 }
 
-/// Choisit le meilleur record parmi les résultats de search.
-/// Préfère :
-/// 1. Ceux avec syncedLyrics non-vide
-/// 2. Durée la plus proche de la nôtre (tolérance 5s) ; à 2 s près, une version
-///    synchronisée mot à mot passe devant
-fn pick_best(results: &[LrclibResponse], target_duration: u32) -> Option<LrclibResponse> {
-    if results.is_empty() {
-        return None;
-    }
-
-    // Filtrer ceux qui ont du synced d'abord
-    let with_synced: Vec<&LrclibResponse> = results
-        .iter()
-        .filter(|r| r.synced_lyrics.as_ref().map(|s| !s.is_empty()).unwrap_or(false))
-        .collect();
-
-    let pool = if !with_synced.is_empty() {
-        with_synced
-    } else {
-        results.iter().collect()
-    };
-
+/// Choisit la meilleure version synchronisée parmi les résultats de search : durée la
+/// plus proche de la nôtre, dans la tolérance ; à 2 s près, une version synchronisée mot
+/// à mot passe devant. Sans durée connue, la première.
+fn pick_synced(results: &[LrclibResponse], target_duration: u32) -> Option<LrclibResponse> {
+    let mut synced = results.iter().filter(|r| r.is_synced());
     if target_duration == 0 {
-        return Some(pool[0].clone());
+        return synced.next().cloned();
     }
 
-    let target = target_duration as f64;
-    pool.into_iter()
+    let gap = |r: &LrclibResponse| (r.duration.unwrap_or(0.0) - f64::from(target_duration)).abs();
+    synced
+        .filter(|r| gap(r) <= DURATION_TOLERANCE)
         .min_by(|a, b| {
-            let da = (a.duration.unwrap_or(0.0) - target).abs();
-            let db = (b.duration.unwrap_or(0.0) - target).abs();
-            (da > 2.0, !a.has_word_sync)
-                .cmp(&(db > 2.0, !b.has_word_sync))
-                .then(da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal))
+            let (da, db) = (gap(a), gap(b));
+            (da > 2.0, !a.has_word_sync).cmp(&(db > 2.0, !b.has_word_sync)).then(da.total_cmp(&db))
         })
         .cloned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn found(id: i64, duration: f64, synced: bool, words: bool) -> LrclibResponse {
+        LrclibResponse {
+            id: Some(id),
+            plain_lyrics: Some("Texte".into()),
+            synced_lyrics: synced.then(|| "[00:01.00]Texte".into()),
+            duration: Some(duration),
+            lyricsfile: None,
+            has_word_sync: words,
+        }
+    }
+
+    #[test]
+    fn a_version_of_another_length_only_gives_its_text() {
+        let live = found(1, 420.0, true, true);
+        let chosen = choose(None, &[live.clone()], 200).expect("texte simple");
+        assert!(chosen.is_plain() && !chosen.is_synced() && !chosen.has_word_sync);
+        // Le texte du /get, lui, est celui de la bonne version.
+        assert_eq!(choose(Some(found(2, 200.0, false, false)), &[live], 200).and_then(|r| r.id), Some(2));
+    }
+
+    #[test]
+    fn the_closest_synced_version_wins_words_first() {
+        let results = [found(1, 204.0, true, false), found(2, 201.0, true, false), found(3, 201.5, true, true)];
+        assert_eq!(choose(Some(found(9, 200.0, false, false)), &results, 200).and_then(|r| r.id), Some(3));
+        assert_eq!(choose(None, &results[..2], 200).and_then(|r| r.id), Some(2));
+    }
 }

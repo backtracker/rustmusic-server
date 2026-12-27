@@ -8,8 +8,8 @@ use crate::repository::library::track_path_repository::TrackPathRepository;
 /// Remplace `old_path` par `new_one` en tête des chemins (le dossier lui-même et tout
 /// ce qu'il contient), en une transaction. Rend le nombre de fichiers déplacés.
 pub async fn relocate_prefix(pool: &SqlitePool, old_path: &str, new_one: &str) -> Result<u64, String> {
-    let old_path = old_path.trim_end_matches('/');
-    let new_one = new_one.trim_end_matches('/');
+    let old_path = old_path.trim_end_matches(['/', '\\']);
+    let new_one = new_one.trim_end_matches(['/', '\\']);
     let mut tx = pool.begin_with("BEGIN IMMEDIATE").await.map_err(|e| format!("transaction : {e}"))?;
     let files = TrackPathRepository::replace_prefix(&mut tx, old_path, new_one).await?;
     tx.commit().await.map_err(|e| format!("validation : {e}"))?;
@@ -49,6 +49,25 @@ mod tests {
             format!("{new_one}/Mp3 - 320 kbits"),
             format!("{old_path}2/Flac"),
         ]);
+    }
+
+    /// Serveur sous Windows, disque passé de `D:` à `E:` : les fichiers doivent suivre le dossier.
+    #[tokio::test]
+    async fn windows_paths_follow_their_folder_too() {
+        let pool = SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        sqlx::migrate!("./SQL/").run(&pool).await.unwrap();
+        sqlx::query("INSERT OR IGNORE INTO profil (id, name) VALUES (1, 'Socle')").execute(&pool).await.unwrap();
+        sqlx::query("INSERT OR IGNORE INTO library (id, profil_id, name) VALUES (1, 1, 'test')").execute(&pool).await.unwrap();
+        sqlx::query(r"INSERT INTO library_dirs (id, library_id, path, name) VALUES ('d1', 1, 'D:\Musique', 'x')").execute(&pool).await.unwrap();
+        sqlx::query(r"INSERT INTO library_files (id, library_id, path, filename, extension, size, status) VALUES ('f1', 1, 'D:\Musique\a\1.flac', '1', 'flac', 1, 'ok'), ('f2', 1, 'D:\Musique2\1.flac', '1', 'flac', 1, 'ok')")
+            .execute(&pool).await.unwrap();
+
+        assert_eq!(relocate_prefix(&pool, r"D:\Musique\", r"E:\Musique\").await.unwrap(), 1);
+
+        let files: Vec<String> = sqlx::query_scalar("SELECT path FROM library_files ORDER BY id").fetch_all(&pool).await.unwrap();
+        assert_eq!(files, [r"E:\Musique\a\1.flac", r"D:\Musique2\1.flac"]);
+        let dir: String = sqlx::query_scalar("SELECT path FROM library_dirs").fetch_one(&pool).await.unwrap();
+        assert_eq!(dir, r"E:\Musique");
     }
 
     /// Un fichier déjà ouvert sous le nouveau montage a sa propre fiche de cache : elle faisait

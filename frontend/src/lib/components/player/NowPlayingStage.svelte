@@ -15,7 +15,7 @@
     import { closePanels, lyricsPanelOpened, queuePanelOpened } from "$lib/stores/ui/panels.store";
     import { stageFade, stageShown } from "$lib/stores/ui/nowPlayingStage.store";
     import PanelBackdrop from "./PanelBackdrop.svelte";
-    import { dsdLabel, isDsd, minutesSeconds, readableRate } from "$lib/utils/audioChain";
+    import { minutesSeconds, soundLabel } from "$lib/utils/audioChain";
     import { dateToYear } from "$lib/utils/date";
 
     const media = $derived($player.media);
@@ -50,24 +50,14 @@
     }
 
     // ─── Qualité du son (comme la ligne d'état du lecteur) ───
-    const dsd = $derived(isDsd(track?.audio_format));
-    const format = $derived(!track ? (media?.station?.codec ?? null) : dsd ? dsdLabel(track.sample_rate) : ((track.audio_format ?? track.extension)?.toUpperCase() ?? null));
-    const qualite = $derived(
-        [track?.bits_per_sample && !dsd ? `${track.bits_per_sample} bit` : null, track?.sample_rate ? readableRate(track.sample_rate, $lang) : null].filter(Boolean).join(" · "),
-    );
+    const son = $derived(track ? soundLabel(track, $lang) : null);
+    const format = $derived(son ? son.format : (media?.station?.codec ?? null));
+    const qualite = $derived(son?.quality ?? "");
     // Le débit et la taille à part : la taille s'efface d'abord quand la place manque (#94).
     const debit = $derived(track?.bitrate ? `${track.bitrate} kbit/s` : media?.station?.bitrate ? `${media.station.bitrate} kbit/s` : null);
     const taille = $derived(track?.size ? $t("player.size_mb").replace("{n}", String(Math.round(track.size / 1024 / 1024))) : null);
     const debitTaille = $derived(debit || taille);
 
-    // ─── Volume : l'icône coupe le son et le rend ───
-    let avantSourdine = 0.7;
-    function sourdine() {
-        if ($player.volume > 0) {
-            avantSourdine = $player.volume;
-            player.setVolume(0);
-        } else player.setVolume(avantSourdine || 0.7);
-    }
     const iconeVolume = $derived($player.volume === 0 ? "material-symbols-light:volume-off-rounded" : $player.volume < 0.5 ? "material-symbols-light:volume-down-rounded" : "material-symbols-light:volume-up-rounded");
 
     const libelleRepetition = $derived($player.repeat === "one" ? $t("player.repeat_one") : $player.repeat === "all" ? $t("player.repeat_all") : $t("player.repeat_off"));
@@ -166,7 +156,7 @@
                     <div class="mt-5 w-full flex items-center gap-3 font-mono text-xs tabular-nums text-white/60">
                         <span class="min-w-10 text-right">{minutesSeconds(position)}</span>
                         <div class="flex-1 min-w-0">
-                            <PlayerProgressBar position={percent} onseek={(p) => duration && player.seek((p / 100) * duration)} />
+                            <PlayerProgressBar position={percent} disabled={!duration} onseek={(p) => duration && player.seek((p / 100) * duration)} />
                         </div>
                         <span class="min-w-10">{minutesSeconds(duration)}</span>
                     </div>
@@ -174,7 +164,7 @@
 
                 <div class="mt-4 flex items-center gap-2.5 text-white/75">
                     <button type="button" class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer hover:text-white hover:bg-white/10"
-                            onclick={sourdine} aria-label={$t("player.mute")} title={$t("player.mute")}>
+                            onclick={() => player.toggleMute()} aria-label={$t("player.mute")} title={$t("player.mute")}>
                         <Icon icon={iconeVolume} width="22" />
                     </button>
                     <input type="range" min="0" max="1" step="0.01" value={$player.volume} aria-label={$t("common.volume")}

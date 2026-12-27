@@ -14,6 +14,7 @@ use karbon::http::App;
 use karbon::security::{Crypto, is_weak_secret};
 
 use crate::utils::database::sqlite::get_database_path;
+use crate::utils::http::uploaded_file::UPLOAD_MAX_BYTES;
 
 /// Dossier de données du serveur (base, secret, pochettes, sauvegardes, journaux…),
 /// sous le dossier de données de l'utilisateur. Distinct de celui de RustMusic Desktop
@@ -55,15 +56,23 @@ pub fn build_config() -> anyhow::Result<Config> {
             .with_context(|| format!("secret du serveur ({})", secret_path.display()))?;
     }
 
-    //Restauration demandée depuis l'administration : appliquée base fermée
-    match crate::service::backup::BackupService::apply_pending(&config.db_name) {
-        Ok(true) => eprintln!("♻️  Sauvegarde restaurée ; l'ancienne base est gardée en .before-restore"),
-        Ok(false) if !std::path::Path::new(&config.db_name).exists() => eprintln!("♻️  Base neuve : l'assistant d'installation attend"),
-        Ok(false) => {}
-        Err(e) => eprintln!("⛔ Restauration impossible : {e}"),
+    //Les envois (images, listes, exports) ont leur propre limite, par route
+    if std::env::var("BODY_MAX_SIZE").is_err() {
+        config.body_max_size = UPLOAD_MAX_BYTES;
     }
 
     Ok(config)
+}
+
+/// Restauration ou remise à zéro demandée depuis l'administration : appliquée au démarrage
+/// du serveur, base fermée. Jamais depuis `reset-password`, qui peut tourner à côté de lui.
+pub fn apply_pending_restore(db_path: &str) {
+    match crate::service::backup::BackupService::apply_pending(db_path) {
+        Ok(true) => eprintln!("♻️  Sauvegarde restaurée ; l'ancienne base est gardée en .before-restore"),
+        Ok(false) if !Path::new(db_path).exists() => eprintln!("♻️  Base neuve : l'assistant d'installation attend"),
+        Ok(false) => {}
+        Err(e) => eprintln!("⛔ Restauration impossible : {e}"),
+    }
 }
 
 /// Une base d'une version de développement dans le dossier du desktop, et aucune dans le

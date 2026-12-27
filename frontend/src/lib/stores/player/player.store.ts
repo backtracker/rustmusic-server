@@ -1,18 +1,20 @@
 import { t } from "$lib/i18n/i18n";
 import { get } from "svelte/store";
-import { invalidate } from "$app/navigation";
 
-import { apiFetch } from "$lib/api/http";
+import { renewSession } from "$lib/api/http";
 import { sendJson } from "$lib/api/json";
-import { sendOrToast, toastFailure } from "$lib/api/notify";
+import { sendOrToast } from "$lib/api/notify";
 import { settingsStore } from "$lib/stores/settings/settings.store";
+import { attachHls, detachHls } from "$lib/stores/player/hls";
+import { finishListening, followListening, moveListening, startListening } from "$lib/stores/player/listening";
+import { announce, setupMediaSession } from "$lib/stores/player/mediaSession";
 import { currentTrack, state, time, VOLUME_KEY, type Media, type PlayerState } from "$lib/stores/player/player.state";
-import { activeProfil } from "$lib/stores/profil/profil.store";
+import { alreadyRemembered, flushAll, flushPosition, loadSavedQueue, persistQueue, rememberMedia, savePosition, startPosition } from "$lib/stores/player/queueSync";
 import { streamUrl } from "$lib/stores/player/stream";
 import type { TrackListRow } from "$lib/types/response/library";
 import { coverUrl } from "$lib/utils/cover";
-import { playCountAt, scrobbleAt } from "$lib/utils/listen";
 import { shuffledQueue, unshuffledQueue } from "$lib/utils/queueOrder";
+import { writeLocal } from "$lib/utils/storage";
 
 export { lossyBitrate } from "$lib/stores/player/stream";
 export { currentTrack };
@@ -24,11 +26,14 @@ export const playerTime = { subscribe: time.subscribe };
 // Le lecteur du navigateur : un élément <audio> alimenté par
 // GET /api/stream/{track_id} (le serveur envoie le fichier tel quel quand le
 // navigateur sait le lire, sinon le transcode en FLAC). File d'attente,
-// aléatoire, répétition, et contrôles média du système (Media Session).
+// aléatoire, répétition. Autour de lui, dans ce dossier : `queueSync` (ce que le
+// serveur garde), `listening` (compteur et suivi d'écoute), `mediaSession`
+// (commandes du système), `hls` (radios HLS).
 
 let audio: HTMLAudioElement | null = null;
 
-// Autre qualité du morceau en cours : la seconde où le nouveau flux reprendra, une fois prêt.
+// Un flux remplacé en cours de morceau (autre qualité, session renouvelée) : la seconde
+// où il reprendra, une fois prêt. D'ici là, son départ à zéro ne compte pas.
 let resumeAt: { src: string; position: number } | null = null;
 
 // Radio : l'heure de la pause, pour compter le retard sur le direct à la reprise
@@ -50,17 +55,17 @@ function releaseLocal() {
 // audio compte depuis zéro, le lecteur affiche offset + currentTime.
 let offset = 0;
 
-// Enchaînement : le morceau suivant est chargé dans un second élément les
-// dernières secondes du morceau en cours, puis prend la relève dès la fin
-// (ni attente réseau, ni début de décodage entre les deux).
-let preloaded: { index: number; el: HTMLAudioElement } | null = null;
-const PRELOAD_SECONDS = 20;
-
 /** L'élément audio, créé au premier usage (navigateur uniquement). */
 function element(): HTMLAudioElement {
     if (audio) return audio;
     audio = createElement();
-    setupMediaSession();
+    setupMediaSession({
+        play: startPlaying,
+        pause: () => element().pause(),
+        next: () => next(),
+        previous,
+        seek: (seconds) => player.seek(seconds),
+    });
     return audio;
 }
 
@@ -77,20 +82,22 @@ function createElement(): HTMLAudioElement {
         if (resumeAt?.src === el.src) return;
         const position = offset + el.currentTime;
         time.update((tm) => ({ ...tm, position }));
-        if (get(state).media) saveEpisodePosition(position);
-        else {
-            savePosition(position);
-            countPlay(position);
-            scrobble(position);
+        savePosition(position);
+        const track = get(state).media ? null : current();
+        if (track) {
+            followListening(track, position);
             preloadNext(position);
         }
+        if (retriedAt !== null && position > retriedAt + RETRY_AGAIN_SECONDS) retriedAt = null;
         checkSleep();
     }));
     el.addEventListener("durationchange", live(() => {
-        // Un flux transcodé annonce sa durée restante : la durée connue de la fiche fait foi
-        const known = get(state).media ? (get(state).media?.duration ?? 0) : (current()?.duration ?? 0);
+        const { media } = get(state);
         const reported = Number.isFinite(el.duration) ? offset + el.duration : 0;
-        time.update((tm) => ({ ...tm, duration: known || reported }));
+        // Un morceau transcodé annonce sa durée restante : celle de sa fiche fait foi. Un épisode,
+        // l'inverse : son flux RSS n'annonce qu'une durée approchée.
+        const duration = media ? reported || (media.duration ?? 0) : (current()?.duration ?? 0) || reported;
+        time.update((tm) => ({ ...tm, duration }));
     }));
     // Une radio reprise après une pause repart de ce qu'elle avait gardé : le retard s'accumule
     el.addEventListener("play", live(() => {
@@ -99,220 +106,179 @@ function createElement(): HTMLAudioElement {
         state.update((s) => ({ ...s, playing: true, liveDelay: s.liveDelay + behind }));
     }));
     el.addEventListener("pause", live(() => {
-        flushPosition();
+        void flushPosition();
         if (get(state).media?.kind === "radio") pausedAt = Date.now();
         state.update((s) => ({ ...s, playing: false, buffering: false }));
     }));
     el.addEventListener("waiting", live(() => state.update((s) => ({ ...s, buffering: true }))));
     el.addEventListener("playing", live(() => state.update((s) => ({ ...s, buffering: false }))));
     el.addEventListener("ended", live(onEnded));
-    el.addEventListener("error", live(onError));
+    el.addEventListener("error", live(() => void onError()));
     return el;
+}
+
+/** Vide un élément audio : il ne garde ni son, ni connexion ouverte. */
+function release(el: HTMLAudioElement) {
+    el.pause();
+    el.removeAttribute("src");
+    el.load();
+}
+
+function play(el: HTMLAudioElement) {
+    el.play().catch(() => state.update((s) => ({ ...s, playing: false })));
+}
+
+/** À l'arrivée de la durée du flux en cours, sauf s'il a changé entre-temps. */
+function onceLoaded(el: HTMLAudioElement, then: () => void) {
+    const src = el.src;
+    el.addEventListener("loadedmetadata", () => {
+        if (el === audio && el.src === src) then();
+    }, { once: true });
+}
+
+/** Change le flux du morceau en cours : il reprend à `position`, sans repasser par zéro à l'écran. */
+function replaceStream(el: HTMLAudioElement, trackId: string, position: number) {
+    offset = 0;
+    el.src = streamUrl(trackId);
+    const { src } = el;
+    resumeAt = { src, position };
+    onceLoaded(el, () => {
+        // Déplacé à la main pendant l'attente : c'est ce choix-là qui reste
+        if (resumeAt?.src === src) player.seek(position);
+    });
+}
+
+// ─── Flux préparés d'avance ───
+// L'enchaînement : le morceau suivant est chargé dans un second élément les
+// dernières secondes du morceau en cours, puis prend la relève dès la fin
+// (ni attente réseau, ni début de décodage entre les deux).
+
+type Prepared = { index: number; id: string; el: HTMLAudioElement };
+
+let preloaded: Prepared | null = null;
+// Morceau cliqué une fois pendant l'arrêt (0.4) : son flux se prépare, le double-clic part sans attente.
+let warmed: Omit<Prepared, "index"> | null = null;
+const PRELOAD_SECONDS = 20;
+
+function prepare(track: TrackListRow): Omit<Prepared, "index"> {
+    const el = createElement();
+    el.src = streamUrl(track.id);
+    el.load();
+    return { id: track.id, el };
 }
 
 /** Les dernières secondes d'un morceau : le suivant se charge à côté. */
 function preloadNext(position: number) {
     const s = get(state);
-    if (settingsStore.get("gapless") === "false") return;
+    if (preloaded || settingsStore.get("gapless") === "false") return;
     if (s.repeat === "one" || s.sleepAt === "track" || get(time).duration - position > PRELOAD_SECONDS) return;
-    const index = preloaded?.index ?? nextIndex(s);
-    if (index === null || preloaded) return;
-    const track = s.queue[index];
-    if (!track) return;
-    const el = createElement();
-    el.src = streamUrl(track.id);
-    el.load();
-    preloaded = { index, el };
+    const index = nextIndex(s);
+    const track = index === null ? null : s.queue[index];
+    if (index !== null && track) preloaded = { index, ...prepare(track) };
 }
 
-// Morceau cliqué une fois pendant l'arrêt (0.4) : son flux se prépare, le double-clic part sans attente.
-let warmed: { id: string; el: HTMLAudioElement } | null = null;
-
 function dropWarmed() {
-    if (!warmed) return;
-    warmed.el.removeAttribute("src");
-    warmed.el.load();
+    if (warmed) release(warmed.el);
     warmed = null;
 }
 
+/** La file ou la répétition a changé : le suivant n'est peut-être plus celui qui se prépare. */
 function dropPreloaded() {
-    if (!preloaded) return;
-    preloaded.el.removeAttribute("src");
-    preloaded.el.load();
+    if (preloaded) release(preloaded.el);
     preloaded = null;
 }
+
+/** Le flux déjà prêt de ce morceau, retiré de la réserve ; pas s'il est tombé en erreur (session expirée). */
+function takePrepared(index: number, id: string): HTMLAudioElement | null {
+    if (preloaded?.index === index && preloaded.id === id && !preloaded.el.error) {
+        const { el } = preloaded;
+        preloaded = null;
+        return el;
+    }
+    if (warmed?.id === id && !warmed.el.error) {
+        const { el } = warmed;
+        warmed = null;
+        return el;
+    }
+    return null;
+}
+
+// ─── Morceaux de la file ───
 
 function current(): TrackListRow | null {
     const s = get(state);
     return s.queue[s.index] ?? null;
 }
 
-function load(index: number, autoplay = true) {
-    const s = get(state);
-    const track = s.queue[index];
+/** Joue le titre `index` de la file. */
+function load(index: number) {
+    const track = get(state).queue[index];
     if (!track) return;
 
-    // Le suivant préchargé prend la relève ; sinon l'élément en cours change de source
+    // Le suivant préparé prend la relève ; sinon l'élément en cours change de source
     detachHls();
     releaseLocal();
     localFiles = [];
     let el = element();
-    if (preloaded?.index === index || warmed?.id === track.id) {
-        const previous = el;
-        audio = el = preloaded?.index === index ? preloaded.el : warmed!.el;
-        if (preloaded?.index === index) preloaded = null;
-        else warmed = null;
-        dropPreloaded();
-        previous.pause();
-        previous.removeAttribute("src");
-        previous.load();
+    const ready = takePrepared(index, track.id);
+    if (ready) {
+        const previousEl = el;
+        audio = el = ready;
+        release(previousEl);
     } else {
-        dropPreloaded();
         el.src = streamUrl(track.id);
     }
+    dropPreloaded();
     dropWarmed();
     offset = 0;
-    retried = false;
-    state.update((st) => ({ ...st, media: null, index, error: null }));
+    resumeAt = null;
+    retriedAt = null;
+    state.update((s) => ({ ...s, media: null, index, error: null }));
     rememberMedia(null);
+    startPosition(0);
     time.set({ position: 0, duration: track.duration ?? 0 });
     el.playbackRate = 1;
     el.volume = get(state).volume;
-    scrobbleStart = { path: track.path, at: Math.floor(Date.now() / 1000), done: false };
-    playCounted = { path: track.path, done: false };
-    sendJson("/api/scrobble/now-playing", "POST", { path: track.path });
-
-    if (autoplay) {
-        el.play().catch(() => state.update((st) => ({ ...st, playing: false })));
-    }
-
-    updateMediaMetadata(track);
-    sendJson("/api/playback/recent", "POST", { path: track.path });
+    startListening(track);
+    play(el);
+    announceTrack(track);
+    void sendJson("/api/playback/recent", "POST", { path: track.path });
     persistQueue();
 }
 
-// ─── Compteur d'écoutes ───
-// Le morceau compte dès le seuil choisi (« Compter un morceau comme écouté », Lecture),
-// même passé ensuite ; sans durée connue, à la fin. Une fois par lecture du morceau.
-
-let playCounted: { path: string; done: boolean } | null = null;
-
-function countPlay(position: number) {
-    const track = current();
-    if (!track || !playCounted || playCounted.done || playCounted.path !== track.path) return;
-    const requis = playCountAt(track.duration ?? 0, settingsStore.get("listen_threshold"));
-    if (requis !== null && position >= requis) markPlayed(track.path);
+function announceTrack(track: TrackListRow) {
+    announce({ title: track.title, artist: track.artist, album: track.album, image: coverUrl(track.thumbnail_path) });
 }
 
-function markPlayed(path: string) {
-    if (playCounted?.path === path) playCounted.done = true;
-    // Les statistiques ouvertes (« les plus écoutés », total) se relisent.
-    void sendJson("/api/libraries/played", "POST", { path }).then(({ result }) => {
-        if (result?.valid) void invalidate("app:stats");
-    });
-}
-
-// ─── Suivi d'écoute (ListenBrainz, Last.fm) ───
-// Leur règle à eux : la moitié du morceau, ou 4 minutes (le réglage du compteur n'y change rien).
-
-let scrobbleStart: { path: string; at: number; done: boolean } | null = null;
-
-function scrobble(position: number) {
-    const track = current();
-    if (!track || !scrobbleStart || scrobbleStart.done || scrobbleStart.path !== track.path) return;
-    const requis = scrobbleAt(track.duration ?? 0);
-    if (requis === null || position < requis) return;
-    scrobbleStart.done = true;
-    sendJson("/api/scrobble/listen", "POST", { path: track.path, listened_at: scrobbleStart.at });
-}
-
-// ─── Radios et podcasts ───
-
-let lastEpisodePosition = 0;
-const EPISODE_SAVE_SECONDS = 5;
-
-function saveEpisodePosition(position: number) {
-    const media = get(state).media;
-    if (media?.kind !== "episode" || Math.abs(position - lastEpisodePosition) < EPISODE_SAVE_SECONDS) return;
-    lastEpisodePosition = position;
-    sendJson(`/api/podcasts/episodes/${media.episodeId}/position`, "PUT", { position });
-}
-
-// ─── Reprise à la prochaine ouverture ───
-// La radio ou l'épisode du lecteur est gardé par le serveur, à côté de la file ; `null` : la file.
-
-let remembered: string | null = null;
-let rememberTimer: ReturnType<typeof setTimeout> | null = null;
-
-const mediaRef = (media: Media | null) => ({
-    radio_url: media?.kind === "radio" ? (media.streamUrl ?? null) : null,
-    episode_id: media?.kind === "episode" ? (media.episodeId ?? null) : null,
-});
-const rememberKey = (ref: ReturnType<typeof mediaRef>) => `${get(activeProfil)}|${ref.radio_url ?? ""}|${ref.episode_id ?? ""}`;
-
-function rememberMedia(media: Media | null) {
-    const ref = mediaRef(media);
-    if (rememberTimer) clearTimeout(rememberTimer);
-    if (rememberKey(ref) === remembered) return;
-    rememberTimer = setTimeout(() => {
-        remembered = rememberKey(ref);
-        sendJson("/api/playback/media", "PUT", ref);
-    }, 500);
-}
-
-/** Pause ou page quittée : la position exacte, sans attendre le prochain enregistrement. */
-function flushPosition() {
-    const { media } = get(state);
-    const { position, duration } = get(time);
-    // Au tout début ou à la toute fin, il n'y a rien à reprendre
-    if (media?.resume || position < 1 || (duration > 0 && duration - position < 5)) return;
-    const track = current();
-    const episode = media?.kind === "episode";
-    if (!episode && (media || !track)) return;
-    if (episode) lastEpisodePosition = position;
-    else lastPosition = position;
-    // `keepalive` : la requête part même si l'onglet se ferme
-    void apiFetch(episode ? `/api/podcasts/episodes/${media.episodeId}/position` : "/api/playback/position", {
-        method: "PUT",
-        keepalive: true,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(episode ? { position } : { path: track!.path, position, duration: track!.duration }),
-    }).catch(() => {});
-}
-
+/** L'onglet se ferme pendant l'écoute : la position part avec lui. */
 if (typeof window !== "undefined") {
     window.addEventListener("pagehide", () => {
-        if (get(state).playing) flushPosition();
+        if (get(state).playing) void flushPosition();
     });
 }
 
-/** Lecture : un média retrouvé à l'ouverture se lance, le reste reprend. */
+/** Lecture : un média retrouvé à l'ouverture se lance, un flux tombé en erreur est retenté, le reste reprend. */
 function startPlaying() {
     const resume = get(state).media?.resume;
-    if (resume) resume();
-    else element().play().catch(() => {});
+    if (resume) {
+        resume();
+        return;
+    }
+    const el = element();
+    if (el.error) {
+        retriedAt = null;
+        reopen(get(time).position);
+    } else el.play().catch(() => {});
 }
 
-// Lecteur hls.js attaché à l'élément audio (radio HLS), chargé à la demande
-let hls: { destroy(): void } | null = null;
-
-function detachHls() {
-    hls?.destroy();
-    hls = null;
-}
-
-async function attachHls(el: HTMLAudioElement, src: string): Promise<boolean> {
-    if (el.canPlayType("application/vnd.apple.mpegurl")) return false;
-    const { default: Hls } = await import("hls.js");
-    if (!Hls.isSupported()) return false;
-    const player = new Hls();
-    player.loadSource(src);
-    player.attachMedia(el);
-    hls = player;
-    return true;
-}
+// ─── Radios, podcasts et fichiers de l'appareil ───
 
 function playMedia(media: Media) {
+    retriedAt = null;
+    startMedia(media);
+}
+
+function startMedia(media: Media, playing = true) {
     dropPreloaded();
     detachHls();
     if (media.kind !== "file") {
@@ -321,35 +287,33 @@ function playMedia(media: Media) {
     }
     const el = element();
     offset = 0;
-    retried = false;
+    resumeAt = null;
     pausedAt = null;
-    lastEpisodePosition = media.start ?? 0;
+    startPosition(media.start ?? 0);
     rememberMedia(media);
     state.update((s) => ({ ...s, media, error: null, liveDelay: 0 }));
     time.set({ position: media.start ?? 0, duration: media.duration ?? 0 });
+    announceMedia(media);
     if (media.hls) {
-        attachHls(el, media.src).then((attached) => {
-            if (!attached) el.src = media.src;
-            el.play().catch(() => state.update((s) => ({ ...s, playing: false })));
-        });
+        const failed = () => void onError();
+        attachHls(el, media.src, failed)
+            .then((attached) => {
+                if (attached === null) return;
+                if (!attached) el.src = media.src;
+                if (playing) play(el);
+            })
+            .catch(failed);
         return;
     }
     el.src = media.src;
     el.playbackRate = media.rate ?? 1;
-    if (media.start) {
-        el.addEventListener("loadedmetadata", () => (el.currentTime = media.start ?? 0), { once: true });
-    }
-    el.play().catch(() => state.update((s) => ({ ...s, playing: false })));
-    updateOnlineMetadata(media);
+    const { start } = media;
+    if (start) onceLoaded(el, () => (el.currentTime = start));
+    if (playing) play(el);
 }
 
-function updateOnlineMetadata(media: Media) {
-    if (!("mediaSession" in navigator)) return;
-    navigator.mediaSession.metadata = new MediaMetadata({
-        title: media.title,
-        artist: media.subtitle ?? "",
-        artwork: media.image ? [{ src: media.image, sizes: "300x300" }] : [],
-    });
+function announceMedia(media: Media) {
+    announce({ title: media.title, artist: media.subtitle, image: media.image });
 }
 
 /** Le fichier `index` de la liste locale ; son nom sans extension sert de titre. */
@@ -369,70 +333,42 @@ function playLocal(index: number) {
     });
 }
 
-// ─── Synchronisation avec le serveur ───
-// La file du profil est gardée par le serveur : un autre appareil (ou un
-// rechargement de la page) la retrouve. Enregistrée une seconde après le
-// dernier changement ; la position du morceau toutes les 15 secondes.
-
-let persistTimer: ReturnType<typeof setTimeout> | null = null;
-let lastPosition = 0;
-
-function persistQueue() {
-    if (persistTimer) clearTimeout(persistTimer);
-    persistTimer = setTimeout(() => {
-        const s = get(state);
-        sendJson("/api/playback/queue", "PUT", {
-            currentIndex: Math.max(0, s.index),
-            isShuffled: s.shuffle,
-            repeatMode: s.repeat,
-            tracks: s.queue.map((t) => ({
-                queueId: "",
-                profilId: 0,
-                position: 0,
-                path: t.path,
-                title: t.title,
-                artist: t.artist,
-                duration: t.duration,
-                cover: t.thumbnail_path,
-            })),
-        });
-    }, 1000);
-}
-
-function savePosition(position: number) {
-    const track = current();
-    if (!track || Math.abs(position - lastPosition) < 15) return;
-    lastPosition = position;
-    sendJson("/api/playback/position", "PUT", { path: track.path, position, duration: track.duration });
-}
-
 /** Reprend la file enregistrée (sans lancer la lecture). */
 async function restore() {
-    type QueueState = { currentIndex: number; isShuffled: boolean; repeatMode: string; tracks: { path: string }[] };
-    const { result } = await sendJson<QueueState>("/api/playback/queue");
-    const saved = result?.data;
-    if (!saved || saved.tracks.length === 0 || get(state).queue.length > 0) return;
+    const idle = () => get(state).queue.length === 0 && !get(state).media;
+    if (!idle()) return;
+    const saved = await loadSavedQueue();
+    // Quelque chose a été lancé pendant la relecture : il garde la place
+    if (!saved || !idle()) return;
 
-    const rows = await sendJson<TrackListRow[]>("/api/playback/tracks", "POST", { paths: saved.tracks.map((t) => t.path) });
-    const byPath = new Map((rows.result?.data ?? []).map((t) => [t.path, t]));
-    const queue = saved.tracks.map((t) => byPath.get(t.path)).filter((t): t is TrackListRow => !!t);
-    if (queue.length === 0) return;
-
-    const index = Math.min(Math.max(0, saved.currentIndex), queue.length - 1);
-    state.update((s) => ({
-        ...s,
-        queue,
-        index,
-        shuffle: saved.isShuffled,
-        repeat: (["off", "all", "one"].includes(saved.repeatMode) ? saved.repeatMode : "off") as PlayerState["repeat"],
-    }));
-    time.update((tm) => ({ ...tm, duration: queue[index].duration ?? 0 }));
-    element().src = streamUrl(queue[index].id);
-    updateMediaMetadata(queue[index]);
+    const track = saved.queue[saved.index];
+    state.update((s) => ({ ...s, ...saved }));
+    time.update((tm) => ({ ...tm, duration: track.duration ?? 0 }));
+    element().src = streamUrl(track.id);
+    announceTrack(track);
 }
 
-// Une seule reprise par morceau : au-delà, l'erreur est réelle
-let retried = false;
+// ─── Erreurs du flux ───
+
+// Un seul nouvel essai au même endroit : au-delà, l'erreur est réelle. La lecture a bien
+// repris ? Une prochaine erreur (autre longue pause) en aura un aussi.
+let retriedAt: number | null = null;
+const RETRY_AGAIN_SECONDS = 10;
+
+/** Rouvre le flux en cours à cette seconde, en lecture ou en pause. */
+function reopen(position: number, playing = true) {
+    const { media } = get(state);
+    if (media) {
+        startMedia(media.kind === "radio" ? media : { ...media, start: position }, playing);
+        return;
+    }
+    const track = current();
+    if (!track) return;
+    const el = element();
+    replaceStream(el, track.id, position);
+    state.update((s) => ({ ...s, error: null }));
+    if (playing) play(el);
+}
 
 /**
  * L'élément audio n'envoie que les cookies : après 15 minutes, l'access token
@@ -440,65 +376,61 @@ let retried = false;
  * reprend à la même position.
  */
 async function onError() {
-    const track = current();
-    const position = get(time).position;
-    const media = get(state).media;
+    const playing = () => get(state).media?.src ?? current()?.id;
+    const { media } = get(state);
+    const { position } = get(time);
+    const what = playing();
+    // Une file reprise à l'ouverture attend, en pause : elle ne part pas toute seule
+    const wasPlaying = !!media?.hls || !element().paused;
 
-    if (media) {
-        const message = media.kind === "radio" ? "msg.station_injoignable" : media.kind === "file" ? "msg.lecture_impossible_de_ce_morceau" : "msg.episode_illisible";
-        state.update((s) => ({ ...s, playing: false, error: get(t)(message) }));
-        return;
-    }
-
-    if (track && !retried) {
-        retried = true;
-        const renewed = await apiFetch("/api/auth/refresh", { method: "POST" }).then((r) => r.ok).catch(() => false);
-
+    if (what && media?.kind !== "file" && retriedAt === null) {
+        retriedAt = media?.kind === "radio" ? 0 : position;
+        const renewed = await renewSession();
+        // Autre chose a été lancé pendant le renouvellement
+        if (playing() !== what) return;
         if (renewed) {
-            const el = element();
-            offset = 0;
-            el.src = streamUrl(track.id);
-            el.addEventListener("loadedmetadata", () => player.seek(position), { once: true });
-            el.play().catch(() => {});
+            reopen(position, wasPlaying);
             return;
         }
     }
 
-    state.update((s) => ({ ...s, playing: false, error: get(t)("msg.lecture_impossible_de_ce_morceau") }));
+    detachHls();
+    element().pause();
+    const message = media?.kind === "radio" ? "msg.station_injoignable" : media?.kind === "episode" ? "msg.episode_illisible" : "msg.lecture_impossible_de_ce_morceau";
+    state.update((s) => ({ ...s, playing: false, buffering: false, error: get(t)(message) }));
 }
 
-/** Écoute complète : compteur et date d'écoute (comme en 0.5). */
+// ─── Fin du morceau, suivant, précédent ───
+
 function onEnded() {
-    const media = get(state).media;
-    if (media) {
-        if (media.kind === "episode") {
-            sendJson(`/api/podcasts/episodes/${media.episodeId}/played`, "PUT", { on: true });
+    const s = get(state);
+    // Minuteur « à la fin du morceau »
+    const sleep = s.sleepAt === "track";
+
+    if (s.media) {
+        if (s.media.kind === "episode") {
+            void sendJson(`/api/podcasts/episodes/${s.media.episodeId}/played`, "PUT", { on: true });
             rememberMedia(null);
         }
         // Fichiers de l'appareil : le suivant du dossier
-        if (media.kind === "file" && localIndex + 1 < localFiles.length) {
+        if (!sleep && s.media.kind === "file" && localIndex + 1 < localFiles.length) {
             playLocal(localIndex + 1);
             return;
         }
-        state.update((s) => ({ ...s, playing: false }));
+        state.update((st) => ({ ...st, playing: false }));
+        // La file des épisodes lit la fin ici : le minuteur est encore posé, elle n'enchaîne pas
         time.update((tm) => ({ ...tm, position: 0 }));
+        if (sleep) state.update((st) => ({ ...st, sleepAt: null }));
         return;
     }
 
-    // Pas encore compté (durée inconnue…) : il l'est à la fin.
     const track = current();
-    if (track && !(playCounted?.path === track.path && playCounted.done)) {
-        markPlayed(track.path);
-    }
+    if (track) finishListening(track);
 
-    const s = get(state);
-
-    // Minuteur « à la fin du morceau »
-    if (s.sleepAt === "track") {
+    if (sleep) {
         state.update((st) => ({ ...st, sleepAt: null, playing: false }));
         return;
     }
-
     if (s.repeat === "one") {
         load(s.index);
         return;
@@ -506,13 +438,14 @@ function onEnded() {
     next(true);
 }
 
+let sleepTimer: ReturnType<typeof setTimeout> | undefined;
+
 /** Minuteur de veille : à l'heure dite, la lecture s'arrête. */
 function checkSleep() {
     const at = get(state).sleepAt;
-    if (typeof at === "number" && Date.now() >= at) {
-        element().pause();
-        state.update((s) => ({ ...s, sleepAt: null }));
-    }
+    if (typeof at !== "number" || Date.now() < at) return;
+    element().pause();
+    state.update((s) => ({ ...s, sleepAt: null }));
 }
 
 /** L'ordre de la file avant l'aléatoire, rendu en le quittant. */
@@ -531,78 +464,37 @@ function next(auto = false) {
         if (localIndex + 1 < localFiles.length) playLocal(localIndex + 1);
         return;
     }
-    const index = auto && preloaded ? preloaded.index : nextIndex(get(state));
-    if (index === null) {
-        if (auto) {
-            state.update((s) => ({ ...s, playing: false }));
-            time.update((tm) => ({ ...tm, position: 0 }));
-        }
-        return;
+    const index = nextIndex(get(state));
+    if (index !== null) {
+        load(index);
+    } else if (auto) {
+        state.update((s) => ({ ...s, playing: false }));
+        time.update((tm) => ({ ...tm, position: 0 }));
     }
-    load(index);
 }
 
 /** Précédent ; au-delà de 3 s, revient au début du morceau. */
 function previous() {
     const s = get(state);
-    const el = element();
-    if (s.media?.kind === "file") {
-        if (el.currentTime > 3 || localIndex === 0) el.currentTime = 0;
-        else playLocal(localIndex - 1);
-        return;
-    }
-    if (el.currentTime > 3 || s.index <= 0) {
-        el.currentTime = 0;
-        return;
-    }
-    load(s.index - 1);
+    const file = s.media?.kind === "file";
+    const first = (file ? localIndex : s.index) <= 0;
+    if (first || offset + element().currentTime > 3) player.seek(0);
+    else if (file) playLocal(localIndex - 1);
+    else load(s.index - 1);
 }
 
-// Commandes multimédia du système (réglage Général) : coupées, l'onglet ne s'annonce plus.
-const mediaSessionOn = () => settingsStore.get("system_media_controls") !== "false";
-
-function setupMediaSession() {
-    if (!("mediaSession" in navigator)) return;
-
-    const session = navigator.mediaSession;
-    if (!mediaSessionOn()) {
-        for (const action of ["play", "pause", "nexttrack", "previoustrack", "seekto"] as MediaSessionAction[]) session.setActionHandler(action, null);
-        session.metadata = null;
-        return;
-    }
-    session.setActionHandler("play", () => startPlaying());
-    session.setActionHandler("pause", () => element().pause());
-    session.setActionHandler("nexttrack", () => next());
-    session.setActionHandler("previoustrack", () => previous());
-    session.setActionHandler("seekto", (details) => {
-        if (details.seekTime !== undefined) element().currentTime = details.seekTime;
-    });
+/** Des titres entrent dans la file à la place `at` ; si rien n'était en cours, ils se lisent. */
+function insert(tracks: TrackListRow[], at: number) {
+    const s = get(state);
+    const idle = s.queue.length === 0 && !s.media;
+    state.update((st) => ({ ...st, queue: [...st.queue.slice(0, at), ...tracks, ...st.queue.slice(at)] }));
+    dropPreloaded();
+    if (idle) load(0);
+    else persistQueue();
 }
 
-function updateMediaMetadata(track: TrackListRow) {
-    if (!("mediaSession" in navigator) || !mediaSessionOn()) return;
-
-    const cover = coverUrl(track.thumbnail_path);
-    const artwork = cover ? [{ src: cover, sizes: "300x300", type: "image/jpeg" }] : [];
-
-    navigator.mediaSession.metadata = new MediaMetadata({
-        title: track.title,
-        artist: track.artist ?? "",
-        album: track.album ?? "",
-        artwork,
-    });
-}
-
-let dernierMediaSession: boolean | null = null;
-settingsStore.subscribe((s) => {
-    const on = s.system_media_controls !== "false";
-    if (on === dernierMediaSession) return;
-    dernierMediaSession = on;
-    if (!audio) return;
-    setupMediaSession();
-    const track = current();
-    if (on && track) updateMediaMetadata(track);
-});
+/** Dernier volume entendu : celui que rend la sourdine. */
+let audible = get(state).volume || 0.8;
 
 export const player = {
     subscribe: state.subscribe,
@@ -613,10 +505,7 @@ export const player = {
         const s = get(state);
         if (s.playing || s.media || warmed?.id === track.id) return;
         dropWarmed();
-        const el = createElement();
-        el.src = streamUrl(track.id);
-        el.load();
-        warmed = { id: track.id, el };
+        warmed = prepare(track);
     },
 
     /** Fichiers audio de cet appareil (Fichier, Dossier) : lus dans l'ordre, à partir de `index`. */
@@ -635,21 +524,21 @@ export const player = {
     stop() {
         const el = element();
         el.pause();
-        const s = get(state);
-        if (s.media) {
+        if (get(state).media) {
             detachHls();
             releaseLocal();
             localFiles = [];
-            el.removeAttribute("src");
-            el.load();
+            release(el);
         }
         const track = current();
         offset = 0;
+        resumeAt = null;
         if (track) el.src = streamUrl(track.id);
-        state.update((st) => ({ ...st, media: null, playing: false, liveDelay: 0 }));
+        state.update((s) => ({ ...s, media: null, playing: false, liveDelay: 0 }));
         rememberMedia(null);
         time.set({ position: 0, duration: track?.duration ?? 0 });
-        if (track) updateMediaMetadata(track);
+        if (track) announceTrack(track);
+        else announce(null);
     },
 
     /** Radio en retard après une pause : on reprend le flux en direct. */
@@ -675,18 +564,19 @@ export const player = {
     restoreMedia(media: Media) {
         const s = get(state);
         if (s.playing || s.media) return;
-        const el = element();
-        el.removeAttribute("src");
-        el.load();
+        release(element());
         offset = 0;
-        remembered = rememberKey(mediaRef(media));
+        alreadyRemembered(media);
         state.update((st) => ({ ...st, media, error: null, liveDelay: 0 }));
         time.set({ position: media.start ?? 0, duration: media.duration ?? 0 });
-        updateOnlineMetadata(media);
+        announceMedia(media);
     },
 
     /** Arrête la lecture dans `minutes` (ou à la fin du morceau) ; `null` annule. */
     sleep(minutes: number | "track" | null) {
+        clearTimeout(sleepTimer);
+        // En pause, la position n'avance plus : sans cette minuterie, l'arrêt tomberait à la reprise, même le lendemain
+        if (typeof minutes === "number") sleepTimer = setTimeout(checkSleep, minutes * 60_000 + 50);
         state.update((s) => ({
             ...s,
             sleepAt: minutes === null ? null : minutes === "track" ? "track" : Date.now() + minutes * 60_000,
@@ -704,25 +594,15 @@ export const player = {
         const next = playing && files.get(playing.path);
         if (!next) return;
 
-        // Même écoute : elle n'est ni recomptée ni renvoyée.
-        if (playCounted?.path === playing.path) playCounted.path = next.path;
-        if (scrobbleStart?.path === playing.path) scrobbleStart.path = next.path;
+        moveListening(playing.path, next.path);
         const el = element();
         const position = resumeAt?.src === el.src ? resumeAt.position : get(time).position;
         const on = !el.paused;
-        offset = 0;
-        retried = false;
-        el.src = streamUrl(next.id);
-        const src = el.src;
-        resumeAt = { src, position };
-        el.addEventListener("loadedmetadata", () => {
-            if (resumeAt?.src !== src || el.src !== src) return;
-            resumeAt = null;
-            player.seek(position);
-        }, { once: true });
+        retriedAt = null;
+        replaceStream(el, next.id, position);
         time.set({ position, duration: next.duration ?? 0 });
-        if (on) el.play().catch(() => state.update((s) => ({ ...s, playing: false })));
-        updateMediaMetadata(next);
+        if (on) play(el);
+        announceTrack(next);
     },
 
     /** Relit les fiches de ces fichiers (tags corrigés) et les remplace dans la file. */
@@ -749,27 +629,18 @@ export const player = {
             // Un élément préchargé a déjà sa durée : on s'y place tout de suite
             const el = element();
             if (el.readyState >= 1) player.seek(start);
-            else el.addEventListener("loadedmetadata", () => player.seek(start), { once: true });
+            else onceLoaded(el, () => player.seek(start));
         }
     },
 
-    /** Ajoute à la fin de la file (lance la lecture si elle était vide). */
+    /** Ajoute à la fin de la file (lance la lecture si rien n'était en cours : ni file, ni radio ou épisode). */
     enqueue(tracks: TrackListRow[]) {
-        const empty = get(state).queue.length === 0;
-        state.update((s) => ({ ...s, queue: [...s.queue, ...tracks] }));
-        if (empty) load(0);
-        else persistQueue();
+        insert(tracks, get(state).queue.length);
     },
 
     /** Lit juste après le morceau en cours. */
     playNext(tracks: TrackListRow[]) {
-        state.update((s) => {
-            const queue = [...s.queue];
-            queue.splice(s.index + 1, 0, ...tracks);
-            return { ...s, queue };
-        });
-        dropPreloaded();
-        persistQueue();
+        insert(tracks, get(state).index + 1);
     },
 
     jump(index: number) {
@@ -820,31 +691,52 @@ export const player = {
     closeTrack() {
         const s = get(state);
         if (s.playing || s.media || !current()) return;
-        const el = element();
-        el.pause();
-        el.removeAttribute("src");
-        el.load();
+        release(element());
         dropPreloaded();
         offset = 0;
         state.update((st) => ({ ...st, queue: st.queue.filter((_, i) => i !== st.index), index: -1, error: null }));
         time.set({ position: 0, duration: 0 });
-        if ("mediaSession" in navigator) navigator.mediaSession.metadata = null;
+        announce(null);
         persistQueue();
     },
 
+    /** Vide la file ; une radio, un épisode ou un fichier de l'appareil continue. */
     clear() {
         beforeShuffle = null;
-        element().pause();
-        element().removeAttribute("src");
         dropPreloaded();
-        state.update((s) => ({ ...s, queue: [], index: -1, playing: false }));
-        time.set({ position: 0, duration: 0 });
-        sendOrToast("/api/playback/queue", "DELETE");
+        const { media } = get(state);
+        state.update((s) => ({ ...s, queue: [], index: -1 }));
+        if (!media) {
+            release(element());
+            state.update((s) => ({ ...s, playing: false }));
+            time.set({ position: 0, duration: 0 });
+            announce(null);
+        }
+        void sendOrToast("/api/playback/queue", "DELETE");
+    },
+
+    /** Avant de changer de profil ou de compte : la lecture se tait et ce qui restait à enregistrer part. */
+    async leave() {
+        const el = audio;
+        const saved = flushAll();
+        // Détaché : ses derniers événements n'écriront plus rien
+        audio = null;
+        if (el) release(el);
+        detachHls();
+        dropPreloaded();
+        dropWarmed();
+        state.update((s) => ({ ...s, playing: false }));
+        await saved;
     },
 
     toggle() {
         const el = element();
-        if (!current() && !get(state).media) return;
+        const s = get(state);
+        if (!current() && !s.media) {
+            // Une file sans titre en cours (radio arrêtée, titre fermé) : elle part du début
+            if (s.queue.length) load(0);
+            return;
+        }
         if (el.paused) startPlaying();
         else el.pause();
     },
@@ -856,6 +748,7 @@ export const player = {
         const el = element();
         const target = Math.max(0, seconds);
         const local = target - offset;
+        resumeAt = null;
 
         // Radio : pas de position ; épisode ou fichier de l'appareil : le navigateur s'y place
         const media = get(state).media;
@@ -865,6 +758,11 @@ export const player = {
                 state.update((s) => ({ ...s, media: s.media ? { ...s.media, start: target } : null }));
                 time.update((tm) => ({ ...tm, position: target }));
             } else if (media.kind !== "radio") el.currentTime = target;
+            return;
+        }
+
+        if (target === 0 && offset === 0) {
+            el.currentTime = 0;
             return;
         }
 
@@ -881,20 +779,22 @@ export const player = {
         if (!track) return;
         const playing = !el.paused;
         offset = target;
-        el.src = streamUrl(track.id, target);
+        el.src = streamUrl(track.id, target || undefined);
         time.update((tm) => ({ ...tm, position: target }));
         if (playing) el.play().catch(() => {});
     },
 
     setVolume(volume: number) {
         const v = Math.min(1, Math.max(0, volume));
+        if (v > 0) audible = v;
         element().volume = v;
         state.update((s) => ({ ...s, volume: v }));
-        try {
-            localStorage.setItem(VOLUME_KEY, String(v));
-        } catch {
-            // stockage indisponible
-        }
+        writeLocal(VOLUME_KEY, String(v));
+    },
+
+    /** Coupe le son, ou le rend au dernier volume entendu. */
+    toggleMute() {
+        player.setVolume(get(state).volume > 0 ? 0 : audible);
     },
 
     toggleShuffle() {
@@ -911,6 +811,7 @@ export const player = {
 
     cycleRepeat() {
         state.update((s) => ({ ...s, repeat: s.repeat === "off" ? "all" : s.repeat === "all" ? "one" : "off" }));
+        dropPreloaded();
         persistQueue();
     },
 };

@@ -30,6 +30,7 @@
   import PodcastEpisodeCard from "$lib/components/podcast/PodcastEpisodeCard.svelte";
   import PodcastPreviewPopin from "$lib/components/podcast/PodcastPreviewPopin.svelte";
   import type { DirectoryPodcast, Episode, LatestEpisode, Podcast } from "$lib/types/response/online";
+  import { sendOrToast } from "$lib/api/notify";
 
   const actif = $derived($settingsStore.podcasts === "true");
 
@@ -74,7 +75,7 @@
       cancelText: $t("common.cancel"),
       variant: "danger",
       onConfirm: async () => {
-        await call("/api/podcasts/listen", "DELETE");
+        await sendOrToast("/api/podcasts/listen", "DELETE");
         await reloadLatest();
       },
     });
@@ -91,8 +92,13 @@
   let saisie = $state("");
   let resultats = $state<DirectoryPodcast[] | null>(null);
   let cherche = $state(false);
+  // Une recherche effacée ou relancée pendant l'attente : la réponse d'avant ne compte plus.
+  let tour = 0;
   $effect(() => {
-    if (!saisie.trim()) resultats = null;
+    if (saisie.trim()) return;
+    tour++;
+    resultats = null;
+    cherche = false;
   });
 
   async function submit(s: string, adresse: boolean) {
@@ -104,13 +110,15 @@
       }
       return;
     }
+    const moi = ++tour;
     cherche = true;
     try {
-      resultats = await podcastStore.search(s, pays);
+      const trouves = await podcastStore.search(s, pays);
+      if (moi === tour) resultats = trouves;
     } catch (err) {
-      toasts.push({ type: "error", title: $t("podcasts.error_search"), message: (err as Error).message });
+      if (moi === tour) toasts.push({ type: "error", title: $t("podcasts.error_search"), message: (err as Error).message });
     } finally {
-      cherche = false;
+      if (moi === tour) cherche = false;
     }
   }
 

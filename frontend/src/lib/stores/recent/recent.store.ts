@@ -1,4 +1,4 @@
-import { writable } from "svelte/store";
+import { get, writable } from "svelte/store";
 
 import { sendJson } from "$lib/api/json";
 import { sendOrToast } from "$lib/api/notify";
@@ -22,10 +22,13 @@ function refresh(fetchFn: typeof fetch = fetch): Promise<void> {
     return loading;
 }
 
-/** Vide l'historique : la liste disparaît tout de suite, le serveur suit. */
-async function clear() {
+/** Vide l'historique : la liste disparaît tout de suite, le serveur suit ; rend faux (et la liste) s'il refuse. */
+async function clear(): Promise<boolean> {
+    const before = get(writer);
     writer.set([]);
-    await sendOrToast("/api/playback/recent", "DELETE");
+    const { result } = await sendOrToast("/api/playback/recent", "DELETE");
+    if (!result?.valid) writer.set(before);
+    return !!result?.valid;
 }
 
 /** Retire un morceau de l'historique (pas du disque). */

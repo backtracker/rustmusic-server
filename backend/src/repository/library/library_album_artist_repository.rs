@@ -9,9 +9,6 @@ pub struct LibraryAlbumArtistRepository;
 
 impl LibraryAlbumArtistRepository {
 
-    // ----------------------------------------------------
-    // INSERT
-    // ----------------------------------------------------
     pub async fn insert_library_album_artist<'e, E>(
         exec: E,
         data: LibraryAlbumArtistCreate,
@@ -48,20 +45,6 @@ impl LibraryAlbumArtistRepository {
 
         Ok(result)
     }
-
-    // ----------------------------------------------------
-    // FIND BY ALBUM
-    // ----------------------------------------------------
-    // ----------------------------------------------------
-    // FIND BY ARTIST
-    // ----------------------------------------------------
-    // ----------------------------------------------------
-    // DELETE ONE
-    // ----------------------------------------------------
-
-    // ----------------------------------------------------
-    // DELETE ALL BY ALBUM
-    // ----------------------------------------------------
 
     /// Recopie les artistes d'un album sur un autre (ceux déjà présents sont gardés).
     pub async fn copy_to_album<'e, E>(exec: E, from_album: &str, to_album: &str) -> Result<(), sqlx::Error>

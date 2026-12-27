@@ -14,6 +14,7 @@ use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
 
 use crate::core::dlna_server::http::router::AppState;
+use crate::utils::xml::escape;
 
 const XML_HEADER: &str = "text/xml; charset=\"utf-8\"";
 
@@ -58,7 +59,7 @@ pub async fn service_description(
 // ─── Builders ────────────────────────────────────────────────────────
 
 fn build_device_description_xml(friendly_name: &str, uuid: &str) -> String {
-    let name = escape_xml(friendly_name);
+    let name = escape(friendly_name);
     format!(
         r#"<?xml version="1.0" encoding="utf-8"?>
 <root xmlns="urn:schemas-upnp-org:device-1-0">
@@ -98,16 +99,6 @@ fn build_device_description_xml(friendly_name: &str, uuid: &str) -> String {
 </root>
 "#
     )
-}
-
-/// Minimal but spec-compliant escape for the small set of characters
-/// we may inject into XML (friendly_name comes from user input).
-fn escape_xml(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&apos;")
 }
 
 // ─── Static SCPDs ────────────────────────────────────────────────────

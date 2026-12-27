@@ -133,7 +133,7 @@ impl RecentFileRepository {
 
     /// Où l'on en était dans ce morceau, pour pouvoir y revenir.
     ///
-    /// L'upsert de `record_play` fixe la position à zéro — c'est juste au
+    /// L'upsert de `insert_recent_file` fixe la position à zéro — c'est juste au
     /// démarrage d'une écoute, et faux ensuite. Sans cette écriture au fil de
     /// la lecture, `last_position` ne valait jamais que zéro et aucune reprise
     /// n'était possible.

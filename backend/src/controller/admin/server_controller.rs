@@ -59,7 +59,7 @@ impl ServerController {
     #[karbon::put("/")]
     async fn update(State(state): State<AppState>, _auth: AuthGuard, Json(payload): Json<ServerSettingsRequest>) -> Reply {
         let name = payload.name.trim();
-        if !string::validate_length(name, 2, 64) || !string::validate_no_control_chars(name) {
+        if !string::validate_label(name, 2, 64) {
             return invalid("name", "server_name_length", "Le nom du serveur doit faire entre 2 et 64 caractères.");
         }
         SettingsRepository::set(state.db.pool(), NAME_KEY, name).await.map_err(|e| AppError::internal(e, "Enregistrement impossible"))?;

@@ -13,6 +13,7 @@ use karbon::http::AppState;
 use karbon::security::AuthGuard;
 
 use crate::repository::profil::ProfilRepository;
+use crate::repository::queue::queue_state_repository::QueueStateRepository;
 
 pub struct ActiveProfil {
     pub id: i64,
@@ -46,11 +47,11 @@ impl FromRequestParts<AppState> for ActiveProfil {
 
         let profil = profil.ok_or_else(|| AppError::Forbidden("Ce profil n'est pas accessible.".into()))?;
 
-        //Les profils créés avant la file d'attente n'ont pas encore la leur
-        sqlx::query("INSERT OR IGNORE INTO queue_state (profil_id) VALUES (?)")
-            .bind(profil.id)
-            .execute(state.db.pool())
-            .await?;
+        //Les profils créés avant la file d'attente n'ont pas encore la leur. Vérifié en
+        //lecture : une écriture à chaque requête attendrait la fin d'un scan en cours.
+        if !QueueStateRepository::exists(state.db.pool(), profil.id).await? {
+            QueueStateRepository::insert(state.db.pool(), profil.id).await?;
+        }
 
         Ok(Self { id: profil.id, user_id })
     }

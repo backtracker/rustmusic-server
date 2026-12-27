@@ -8,14 +8,13 @@
 use sqlx::SqlitePool;
 use std::collections::HashMap;
 
-use crate::entity::artist::artist::ArtistCreate;
-use crate::entity::library::library_artist::LibraryArtistCreate;
 use crate::entity::library::library_track_artist::LibraryTrackArtistCreate;
-use crate::utils::string::string::{normalize_name, normalize_sort_name};
+use crate::utils::string::string::normalize_name;
 use crate::repository::artist::artist_repository::ArtistRepository;
-use crate::repository::library::library_artist_repository::LibraryArtistRepository;
 use crate::repository::library::library_track_artist_repository::LibraryTrackArtistRepository;
 use crate::repository::library::library_track_repository::LibraryTrackRepository;
+use crate::service::library::album_merge::resolve_artist;
+use crate::service::library::artist_split;
 
 /// Ce que la reprise a posé. `links_created` ne compte pas les existantes.
 #[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
@@ -38,7 +37,7 @@ pub async fn repair(
         .await
         .map_err(|e| format!("Lecture des pistes : {e}"))?;
 
-    let rules = crate::service::library::artist_split::rules();
+    let rules = artist_split::rules();
     let mut report = ArtistLinkReport {
         tracks_seen: tracks_list.len() as i64,
         ..Default::default()
@@ -63,7 +62,9 @@ pub async fn repair(
             _ => continue,
         };
 
-        let names = crate::service::library::artist_split::resolve(raw, &[], &rules);
+        // Le tag ARTISTS passe avant la découpe, comme au scan : sans lui, « A & B » redevenait
+        // un seul artiste sur les pistes qui les nomment séparément.
+        let names = artist_split::resolve(raw, &artist_split::tag_of_row(track), &rules);
         if names.is_empty() {
             continue;
         }
@@ -74,42 +75,17 @@ pub async fn repair(
         let mut first: Option<String> = None;
 
         for name in &names {
-            let key = normalize_name(name);
-            if key.is_empty() {
+            if normalize_name(name).is_empty() {
                 continue;
             }
 
-            // Créé comme le ferait l'indexation s'il manque.
-            let artist_id = match known_items.get(&key) {
-                Some(id) => id.clone(),
-                None => {
-                    let created = ArtistRepository::insert_artist(
-                        &mut *tx,
-                        ArtistCreate {
-                            name: name.clone(),
-                            name_normalized: key.clone(),
-                            sort_name: normalize_sort_name(name),
-                        },
-                    )
-                    .await
-                    .map_err(|e| format!("Création de l'artiste « {name} » : {e}"))?;
-                    report.artists_created += 1;
-                    known_items.insert(key.clone(), created.id.clone());
-                    created.id
-                }
-            };
-
-            // Sans ça la liste des artistes ne le montre pas : elle passe par
-            // `library_artists`.
-            LibraryArtistRepository::insert_library_artist(
-                &mut *tx,
-                LibraryArtistCreate {
-                    library_id: track.library_id,
-                    artist_id: artist_id.clone(),
-                },
-            )
-            .await
-            .map_err(|e| format!("Rattachement de « {name} » à la bibliothèque : {e}"))?;
+            // Créé comme le ferait l'indexation s'il manque, et rattaché à la bibliothèque : la
+            // liste des artistes passe par `library_artists`.
+            let before = known_items.len();
+            let artist_id = resolve_artist(&mut tx, &mut known_items, name, track.library_id)
+                .await
+                .map_err(|e| format!("Artiste « {name} » : {e}"))?;
+            report.artists_created += (known_items.len() - before) as i64;
 
             // `changes()` dirait « 1 » même sur un upsert qui n'ajoute rien.
             let already_linked = LibraryTrackArtistRepository::exists(&mut *tx, &track.id, &artist_id)
@@ -315,6 +291,24 @@ mod tests {
         )
         .fetch_one(&pool).await.expect("nom");
         assert_eq!(name, "PJ Harvey");
+    }
+
+    /// Le tag ARTISTS nomme deux artistes : la reprise ne doit pas en refaire un seul « A & B ».
+    #[tokio::test]
+    async fn the_artists_tag_of_the_file_is_kept() {
+        let pool = base().await;
+        insert_track(&pool, "t8", "Simon & Garfunkel").await;
+        sqlx::query(r#"UPDATE library_tracks SET tags = '{"custom_tags":[["ARTISTS","Paul Simon"],["ARTISTS","Art Garfunkel"]]}' WHERE id = 't8'"#)
+            .execute(&pool).await.expect("tags");
+
+        repair(&pool, Some(1)).await.expect("reprise");
+
+        let names: Vec<String> = sqlx::query_scalar(
+            "SELECT a.name FROM library_track_artists lta JOIN artists a ON a.id = lta.artist_id
+             WHERE lta.library_track_id = 't8' ORDER BY a.name",
+        )
+        .fetch_all(&pool).await.expect("noms");
+        assert_eq!(names, ["Art Garfunkel", "Paul Simon"]);
     }
 
     /// Une piste déjà juste ne doit pas être comptée comme corrigée.

@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::core::podcast::fetch::client;
+use crate::utils::http::public_client::client;
 
 /// Une autre version du flux d'une station (format, débit).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

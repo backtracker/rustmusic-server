@@ -72,6 +72,7 @@
             is_active: user.is_active,
         };
         errors = {};
+        notice = { error: null, success: null };
     }
 
     async function save(event: SubmitEvent) {
@@ -82,6 +83,7 @@
         }
 
         errors = {};
+        notice = { error: null, success: null };
         saving = true;
 
         const { result, error } = await sendJson<boolean>(`/api/admin/users/${editing.id}`, "PUT", form);
@@ -103,7 +105,9 @@
     }
 
     async function remove(user: UserAdminData) {
-        if (!confirm($t("msg.supprimer_le_compte_p0_ses_sessions_sont", { p0: user.username }))) {
+        const warning = [$t("msg.supprimer_le_compte_p0", { p0: user.username })];
+        if (user.has_default_profil) warning.push($t("msg.supprimer_le_compte_profil_origine"));
+        if (!confirm(warning.join("\n\n"))) {
             return;
         }
 

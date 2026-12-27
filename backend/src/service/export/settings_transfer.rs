@@ -1,33 +1,11 @@
 use sqlx::SqlitePool;
-use serde::Serialize;
 
 use crate::service::export::{export_service, import_service};
+use crate::service::podcast::podcast_service;
+use crate::service::radio::radio_service;
 
-/// Ce que l'export a emporté, pour le dire à l'utilisateur.
-#[derive(Debug, Serialize)]
-pub struct ExportSummary {
-    pub path: String,
-    pub settings: usize,
-    #[serde(rename = "profils")]
-    pub profiles: usize,
-    pub playlists: usize,
-    pub tracks: usize,
-    pub liked: usize,
-    pub bytes: u64,
-}
-
-/// Écrit réglages, profils, playlists et titres aimés dans un fichier JSON.
-///
-/// # Pourquoi l'écriture se fait ici et non dans l'interface
-/// Faire transiter le fichier par l'interface pour qu'elle l'écrive imposerait
-/// de sérialiser deux fois et d'ouvrir au frontend un droit d'écriture sur
-/// n'importe quel chemin. Le chemin vient d'un sélecteur système — donc d'un
-/// choix explicite de l'utilisateur — et l'écriture reste du côté qui détient
-/// déjà les données.
-pub async fn export_settings_and_playlists(
-    pool: &SqlitePool,
-    path: String,
-) -> Result<ExportSummary, String> {
+/// Réglages, profils, playlists et titres aimés, en JSON.
+pub async fn export_settings_and_playlists(pool: &SqlitePool) -> Result<String, String> {
     let now = chrono::Utc::now().to_rfc3339();
 
     let bundle = export_service::collect(pool, env!("CARGO_PKG_VERSION"), &now)
@@ -40,8 +18,6 @@ pub async fn export_settings_and_playlists(
     let json = serde_json::to_string_pretty(&bundle)
         .map_err(|e| format!("Sérialisation : {e}"))?;
 
-    std::fs::write(&path, &json).map_err(|e| format!("Écriture de {path} : {e}"))?;
-
     let playlists: usize = bundle.profiles.iter().map(|p| p.playlists.len()).sum();
     let tracks: usize = bundle
         .profiles
@@ -52,23 +28,15 @@ pub async fn export_settings_and_playlists(
     let liked: usize = bundle.profiles.iter().map(|p| p.liked.len()).sum();
 
     tracing::info!(
-        "💾 Export : {} réglages, {} playlists, {} pistes, {} titres aimés → {}",
+        "💾 Export : {} réglages, {} playlists, {} pistes, {} titres aimés, {} octets",
         bundle.settings.len(),
         playlists,
         tracks,
         liked,
-        path
+        json.len()
     );
 
-    Ok(ExportSummary {
-        path: path.clone(),
-        settings: bundle.settings.len(),
-        profiles: bundle.profiles.len(),
-        playlists,
-        tracks,
-        liked,
-        bytes: json.len() as u64,
-    })
+    Ok(json)
 }
 
 /// Lit un fichier d'export et annonce ce qu'il ferait, sans rien écrire.
@@ -78,39 +46,28 @@ pub async fn export_settings_and_playlists(
 /// retrouvés — et lesquels manqueront — avant de s'engager.
 pub async fn preview_import(
     pool: &SqlitePool,
-    path: String,
-    options: Option<import_service::ImportOptions>,
+    user_id: &str,
+    content: &str,
+    options: import_service::ImportOptions,
 ) -> Result<import_service::ImportReport, String> {
-    let content = std::fs::read_to_string(&path).map_err(|e| format!("Lecture de {path} : {e}"))?;
-    let bundle = import_service::read_bundle(&content)?;
-
-    import_service::apply(
-        pool,
-        &bundle,
-        options.unwrap_or_default(),
-        true,
-    )
-    .await
-    .map_err(|e| format!("Analyse : {e}"))
+    let bundle = import_service::read_bundle(content)?;
+    import_service::apply(pool, user_id, &bundle, options, true).await.map_err(|e| format!("Analyse : {e}"))
 }
 
 /// Rejoue un fichier d'export dans la base.
 pub async fn import_settings_and_playlists(
     pool: &SqlitePool,
-    path: String,
-    options: Option<import_service::ImportOptions>,
+    user_id: &str,
+    content: &str,
+    options: import_service::ImportOptions,
 ) -> Result<import_service::ImportReport, String> {
-    let content = std::fs::read_to_string(&path).map_err(|e| format!("Lecture de {path} : {e}"))?;
-    let bundle = import_service::read_bundle(&content)?;
+    let bundle = import_service::read_bundle(content)?;
+    let report = import_service::apply(pool, user_id, &bundle, options, false).await.map_err(|e| format!("Import : {e}"))?;
 
-    let report = import_service::apply(
-        pool,
-        &bundle,
-        options.unwrap_or_default(),
-        false,
-    )
-    .await
-    .map_err(|e| format!("Import : {e}"))?;
+    // Ces deux interrupteurs vivent en mémoire : sans relecture, l'import ne se verrait
+    // qu'au redémarrage.
+    podcast_service::reload_enabled(pool).await;
+    radio_service::reload_enabled(pool).await;
 
     tracing::info!(
         "📥 Import : {} réglages, {} playlists créées, {} remplacées, {} ignorées, \

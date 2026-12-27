@@ -24,19 +24,30 @@
     let loading = $state(false);
     let error = $state<string | null>(null);
 
+    // Seule la dernière demande s'affiche ; un album se demande à la source qui l'a trouvé,
+    // même si le menu a changé depuis.
+    let turn = 0;
+    let hitsFrom: MetadataSource = "deezer";
+
     async function search(event?: SubmitEvent) {
         event?.preventDefault();
+        const n = ++turn;
+        const from = source;
         loading = true;
         proposal = null;
-        const { result, error: e } = await sendJson<AlbumHit[]>(`/api/tags/metadata/albums?source=${source}&q=${encodeURIComponent(text)}&limit=10`);
+        const { result, error: e } = await sendJson<AlbumHit[]>(`/api/tags/metadata/albums?source=${from}&q=${encodeURIComponent(text)}&limit=10`);
+        if (n !== turn) return;
+        hitsFrom = from;
         hits = result?.data ?? [];
         error = e;
         loading = false;
     }
 
     async function choose(hit: AlbumHit) {
+        const n = ++turn;
         loading = true;
-        const { result, error: e } = await sendJson<MatchProposal>(`/api/tags/metadata/albums/${encodeURIComponent(hit.id)}/match`, "POST", { source, tracks });
+        const { result, error: e } = await sendJson<MatchProposal>(`/api/tags/metadata/albums/${encodeURIComponent(hit.id)}/match`, "POST", { source: hitsFrom, tracks });
+        if (n !== turn) return;
         proposal = result?.data ?? null;
         error = e;
         // Les appariements sûrs sont cochés d'office
@@ -113,7 +124,7 @@
                     <Icon icon="lucide:arrow-right" width={12} class="text-neutral-400" />
                     <span class="flex-1 truncate">{found ? `${found.position}. ${found.title}` : $t("msg.aucune_piste")}</span>
                     <span class="w-16 text-right {m.confidence === 'sure' ? 'text-emerald-500' : m.confidence === 'doubtful' ? 'text-amber-500' : 'text-neutral-400'}">
-                        {m.confidence === "sure" ? $t("msg.sur") : m.confidence === "doubtful" ? "douteux" : $t("msg.ecarte")}
+                        {m.confidence === "sure" ? $t("msg.sur") : m.confidence === "doubtful" ? $t("msg.douteux") : $t("msg.ecarte")}
                     </span>
                 </li>
             {/each}

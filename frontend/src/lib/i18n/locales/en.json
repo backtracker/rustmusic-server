@@ -1975,6 +1975,8 @@
     "added_to": "Added to {name}",
     "added_to_n": "{n} tracks added to {name}",
     "added_to_one": "{n} track added to {name}",
+    "already_in": "Already in {name}",
+    "already_there": "already there: {n}",
     "album_playing": "Playing album",
     "cover_fetched": "Cover fetched from Deezer",
     "cover_not_found": "Album cover not found on Deezer",

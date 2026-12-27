@@ -3,15 +3,13 @@
 // morceaux ou artistes (`?vue=`). Les filtres (ceux venus de la page Années compris) vivent
 // dans l'adresse et resserrent tout, chiffres compris.
 import { page } from "$app/state";
-import { goto } from "$app/navigation";
 import { untrack } from "svelte";
-import { t, tc, lang } from "$lib/i18n/i18n";
+import { t, tc } from "$lib/i18n/i18n";
 import { formatNumber } from "$lib/utils/format";
 import { selectionStore } from "$lib/stores/library/selection.store";
 import { handleTracksPlay } from "$lib/actions/library/PlayAction";
-import { resetTagCache, sortTracks, type SortDir } from "$lib/config/trackColumns";
+import { sortTracks, type SortDir } from "$lib/config/trackColumns";
 import { listenDuration } from "$lib/utils/date";
-import { sortKey, comparerNaturel } from "$lib/utils/sortKey";
 import { shortDecade, decadeHue } from "$lib/utils/period";
 import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
 import DetailPage from "$lib/components/ui/layout/DetailPage.svelte";
@@ -20,11 +18,12 @@ import PlayButton from "$lib/components/ui/button/PlayButton.svelte";
 import RoundButton from "$lib/components/ui/button/RoundButton.svelte";
 import ViewModeSwitch from "$lib/components/ui/input/ViewModeSwitch.svelte";
 import YearChips from "$lib/components/ui/input/YearChips.svelte";
-import CollectionBrowser, { type TriAlbums } from "$lib/components/library/common/CollectionBrowser.svelte";
+import CollectionBrowser from "$lib/components/library/common/CollectionBrowser.svelte";
 import SelectionToggle from "$lib/components/ui/selection/SelectionToggle.svelte";
-import type { ArtistListRow as Artist } from "$lib/types/response/library";
 import { writeListFilters } from "$lib/utils/listFilters";
 import { filterAlbums, filterTracks, readPageFilters, writePageFilters } from "$lib/utils/pageFilters";
+import { setAddressParam } from "$lib/utils/address";
+import { byPresence, sortAlbums, type AlbumSort } from "$lib/utils/collection";
 
 let { data } = $props();
 
@@ -48,26 +47,16 @@ const vue = $derived.by((): Vue => {
 const debut = $derived(annee ?? decennie);
 const fin = $derived(annee ?? decennie + 9);
 
-function setParam(cle: string, valeur: string | null) {
-  const url = new URL(page.url.href);
-  if (valeur) url.searchParams.set(cle, valeur);
-  else url.searchParams.delete(cle);
-  goto(url.pathname + url.search, { replaceState: true, noScroll: true, keepFocus: true });
-}
+const setParam = (cle: string, valeur: string | null) => setAddressParam(page.url, cle, valeur);
 
-// Une autre période : la sélection portait sur l'ancienne, le cache des tags aussi.
+// Une autre période : la sélection portait sur l'ancienne.
 $effect(() => {
   void debut;
   void fin;
   untrack(() => selectionStore.stop());
 });
-$effect(() => {
-  void tracks;
-  resetTagCache();
-});
 
 // ─── Albums ───
-const byTitle = (x: string, y: string) => comparerNaturel.compare(sortKey(x), sortKey(y));
 const albumsBruts = $derived(data.allAlbums.filter((a) => a.year != null && a.year >= decennie && a.year <= decennie + 9));
 const albumsDecennie = $derived(filterAlbums(albumsBruts, herites));
 const parAnnee = $derived.by(() => {
@@ -76,26 +65,11 @@ const parAnnee = $derived.by(() => {
   return m;
 });
 
-let triAlbums = $state<TriAlbums>("year");
-const albums = $derived(
-  albumsDecennie
-    .filter((a) => a.year! >= debut && a.year! <= fin)
-    .sort((x, y) =>
-      triAlbums === "title" ? byTitle(x.title, y.title)
-      : triAlbums === "artist" ? byTitle(x.artist ?? "", y.artist ?? "") || (y.year! - x.year!)
-      : (y.year! - x.year!) || byTitle(x.artist ?? "", y.artist ?? "") || byTitle(x.title, y.title)),
-);
+let triAlbums = $state<AlbumSort>("year");
+const albums = $derived(sortAlbums(albumsDecennie.filter((a) => a.year! >= debut && a.year! <= fin), triAlbums, "artist"));
 
 // ─── Artistes : les plus présents sur la période ───
-const artistes = $derived.by((): Artist[] => {
-  const n = new Map<string, number>();
-  for (const x of tracks) if (x.artist_id) n.set(x.artist_id, (n.get(x.artist_id) ?? 0) + 1);
-  const parId = new Map(data.allArtists.map((a) => [a.id, a]));
-  return [...n.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([id]) => parId.get(id))
-    .filter((a): a is Artist => !!a);
-});
+const artistes = $derived(byPresence(tracks.map((x) => x.artist_id), data.allArtists));
 
 // ─── Chiffres et teinte ───
 const h = $derived(decadeHue(decennie));

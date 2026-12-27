@@ -61,13 +61,23 @@ pub fn blurred_cover(source: &str, saturation: f32, blur: f32) -> Result<PathBuf
     let blurred = image::imageops::blur(&small, blur);
 
     std::fs::create_dir_all(&folder).map_err(|e| format!("création de {}: {e}", folder.display()))?;
-    // Écrite à côté puis renommée : un affichage concurrent ne lit jamais une image à moitié écrite.
-    let temporaire = folder.join(format!("{key}.{}.tmp", std::process::id()));
-    blurred
-        .save_with_format(&temporaire, image::ImageFormat::Jpeg)
-        .map_err(|e| format!("écriture de {}: {e}", temporaire.display()))?;
-    std::fs::rename(&temporaire, &output).map_err(|e| format!("renommage de {}: {e}", output.display()))?;
+    save_jpeg(&blurred.into(), &output)?;
     Ok(output)
+}
+
+/// Écrite à côté puis renommée : un affichage concurrent ne lit jamais une image à moitié écrite,
+/// et un arrêt du serveur ne laisse pas une image tronquée en cache.
+fn save_jpeg(image: &DynamicImage, output: &std::path::Path) -> Result<(), String> {
+    let partial = output.with_extension(format!("{}.tmp", uuid::Uuid::new_v4()));
+    let saved = image
+        .to_rgb8()
+        .save_with_format(&partial, image::ImageFormat::Jpeg)
+        .map_err(|e| format!("écriture de {}: {e}", partial.display()))
+        .and_then(|()| std::fs::rename(&partial, output).map_err(|e| format!("renommage de {}: {e}", output.display())));
+    if saved.is_err() {
+        let _ = std::fs::remove_file(&partial);
+    }
+    saved
 }
 
 /// Saturation façon CSS `saturate()` : chaque canal s'écarte de la luminance.
@@ -164,10 +174,7 @@ pub fn generate_thumbnail(
     if let Some(parent) = output_path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("Création de {}: {e}", parent.display()))?;
     }
-    DynamicImage::ImageRgba8(result).save(output_path)
-        .map_err(|e| format!("Erreur save resize: {}", e))?;
-    
-    Ok(())
+    save_jpeg(&DynamicImage::ImageRgba8(result), output_path)
 }
 
 /// Résout le chemin d'un thumbnail.

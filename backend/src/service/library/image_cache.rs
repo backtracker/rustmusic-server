@@ -4,7 +4,7 @@ use sqlx::SqlitePool;
 use serde::Serialize;
 
 use crate::repository::library::image_repository::ImageRepository;
-use crate::service::library::album_cover::covers_root;
+use crate::app::platform::paths::covers_dir;
 use crate::utils::library::image_fetch::shrink_image;
 
 #[derive(Serialize)]
@@ -33,7 +33,7 @@ pub async fn clean_image_cache(pool: &SqlitePool) -> Result<CleanupSummary, Stri
         return Err("Aucune image référencée : nettoyage annulé par prudence".into());
     }
 
-    let root = covers_root();
+    let root = covers_dir();
     tokio::task::spawn_blocking(move || sweep_images(&root, &cites))
         .await
         .map_err(|e| e.to_string())

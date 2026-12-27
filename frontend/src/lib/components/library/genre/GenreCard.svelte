@@ -2,7 +2,7 @@
 // Carte de genre (0.4) : mosaïque de quatre pochettes teintée à la couleur du genre, nom,
 // albums · titres, artistes phares ; lecture, mélange et menu au survol.
 import Icon from "@iconify/svelte";
-import { t, tc, lang } from "$lib/i18n/i18n";
+import { t, tc } from "$lib/i18n/i18n";
 import { formatNumber } from "$lib/utils/format";
 import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
 import CollectionContextMenu from "$lib/components/ui/contextmenu/CollectionContextMenu.svelte";
@@ -12,6 +12,7 @@ import { selectionStore } from "$lib/stores/library/selection.store";
 import { groupKey, groupTracks, toggleGroupSelection } from "$lib/utils/selectionGroups";
 import { hue } from "$lib/utils/text";
 import type { GenreView } from "$lib/types/response/library";
+import { menuPoint, withoutNavigating } from "$lib/utils/cardEvents";
 
 let {
     libraryId,
@@ -47,12 +48,6 @@ function handleClick(e: MouseEvent) {
     toggleGroupSelection("genre", libraryId, genre.name);
 }
 
-function withoutNavigating(e: MouseEvent, action: () => void) {
-    e.preventDefault();
-    e.stopPropagation();
-    action();
-}
-
 const rond = "w-10 h-10 rounded-full flex items-center justify-center cursor-pointer shadow-[0_6px_16px_rgba(0,0,0,0.5)]";
 </script>
 
@@ -62,7 +57,7 @@ const rond = "w-10 h-10 rounded-full flex items-center justify-center cursor-poi
     class="group relative flex flex-col gap-3 min-w-0 cursor-pointer"
     style="--gc: {special ? 'var(--rg-mu)' : `oklch(0.7 0.17 ${h})`}"
     onclick={handleClick}
-    oncontextmenu={(e) => { if (special) return; e.preventDefault(); menu = { x: e.clientX, y: e.clientY }; }}
+    oncontextmenu={(e) => { if (special) return; e.preventDefault(); menu = menuPoint(e); }}
 >
     <div class="relative aspect-square rounded-[14px] overflow-hidden grid grid-cols-2 grid-rows-2 gap-0.5 isolate bg-(--rg-bg)
                 shadow-[0_10px_28px_rgba(0,0,0,0.25)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.4)] transition-shadow
@@ -88,7 +83,7 @@ const rond = "w-10 h-10 rounded-full flex items-center justify-center cursor-poi
         {:else if !special}
             <div class="absolute right-3 top-3 z-3 flex gap-1.5 opacity-0 -translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 focus-within:opacity-100 transition-all duration-150">
                 <button type="button" class="{rond} bg-black/60 text-white hover:bg-black/80" title={$t("genres_view.more")} aria-label={$t("genres_view.more")}
-                        onclick={(e) => withoutNavigating(e, () => (menu = { x: e.clientX, y: e.clientY }))}>
+                        onclick={(e) => withoutNavigating(e, () => (menu = menuPoint(e)))}>
                     <Icon icon="material-symbols:more-horiz" width="20" />
                 </button>
                 <button type="button" class="{rond} bg-black/60 text-white hover:bg-black/80" title={$t("genres_view.shuffle")} aria-label={$t("genres_view.shuffle")}

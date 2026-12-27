@@ -1,9 +1,9 @@
 // Filtres d'une fiche (genre, période, compositeur, mix, qualité, playlist) : dans l'adresse,
 // comme les listes, sans l'axe de la page ; ceux reçus d'une liste y sont déjà.
-import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import type { AlbumListRow, TrackListRow } from "$lib/types/response/library";
 import { albumMatches, countFilters, readListFilters, trackMatches, writeListFilters, type Axis, type ListFilters } from "$lib/utils/listFilters";
+import { replaceAddress } from "$lib/utils/address";
 
 export function readPageFilters(p: URLSearchParams, axis: Axis[]): ListFilters {
     const f = readListFilters(p);
@@ -28,7 +28,7 @@ export function writePageFilters(f: ListFilters, keep: string[] = ["min"]) {
     const gardees = keep.map((k) => [k, url.searchParams.get(k)] as const);
     writeListFilters(url.searchParams, f);
     for (const [k, v] of gardees) if (v != null) url.searchParams.set(k, v);
-    goto(url.pathname + url.search, { replaceState: true, noScroll: true, keepFocus: true });
+    replaceAddress(url);
 }
 
 /** Les titres qui passent les filtres (année et pochette : celles de leur album). */

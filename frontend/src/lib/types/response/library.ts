@@ -329,6 +329,8 @@ export type LibraryStats = {
 // GET /api/libraries/tasks : dernier événement de chaque tâche.
 export type LibraryTasks = {
     running: boolean;
+    /** Le scan en cours est à ce compte, ou le compte est administrateur. */
+    can_cancel: boolean;
     "import-start"?: { library_id: number; directory: string };
     "import-listing"?: { library_id: number; directory: string; found: number };
     "import-progress"?: { library_id: number; current: number; total: number; percent: number; file_name: string };

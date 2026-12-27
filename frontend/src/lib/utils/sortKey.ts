@@ -15,6 +15,9 @@ export function sortLetter(texte: string | null | undefined): string {
 /** Comparaison « naturelle » : « 2-13 » avant « 10-13 », sans tenir compte de la casse ni des accents. */
 export const comparerNaturel = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
+/** Deux noms ou deux titres, comme on les range : sans l'article ni les accents, nombres compris. */
+export const byName = (x: string | null | undefined, y: string | null | undefined) => comparerNaturel.compare(sortKey(x), sortKey(y));
+
 type PisteOrdonnable = { disc_number: number | null; track_number: number | null; filename: string };
 
 /** Ordre d'un disque : disque, numéro, puis nom de fichier quand les tags n'ont pas de numéro. */

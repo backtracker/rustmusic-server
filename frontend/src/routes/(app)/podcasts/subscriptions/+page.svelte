@@ -2,7 +2,7 @@
   // Tous les podcasts suivis par le profil (0.4) : filtre, tri, grille.
   import Icon from "@iconify/svelte";
   import { page } from "$app/state";
-  import { lang, t, tc } from "$lib/i18n/i18n";
+  import { t, tc } from "$lib/i18n/i18n";
   import { formatNumber } from "$lib/utils/format";
   import { podcastStore } from "$lib/stores/podcast/podcast.store";
   import { readPodcastSort, writePodcastSort, sortPodcasts, podcastSortOptions, type PodcastSort } from "$lib/utils/podcastSort";

@@ -64,7 +64,8 @@
             const { result: rows } = await sendJson<TrackListRow[]>("/api/playback/tracks", "POST", { paths: entry.path ? [entry.path] : [] });
             const tracks = rows?.data ?? [];
             if (tracks.length) player.playList(tracks, 0, entry.library ?? null);
-            else settingsStore.set("search_history", serializeHistory(forget(historique, entry)));
+            // Fichier disparu : l'entrée s'en va ; pas pour une panne
+            else if (rows?.valid) settingsStore.set("search_history", serializeHistory(forget(historique, entry)));
             return;
         }
         ouvrir(entry.type, entry.id, entry.title, entry.library ?? null);
@@ -97,6 +98,7 @@
     function handleInput() {
         if (debounceTimer) clearTimeout(debounceTimer);
         if (query.trim().length < 2) {
+            loading = false; // la recherche en route ne l'éteindra plus
             results = [];
             showDropdown = false;
             if (!query) ouvrirHistorique();
@@ -115,13 +117,15 @@
         input?.focus();
     }
 
+    let tour = 0;
     async function doSearch() {
         const demande = query;
         if (demande.trim().length < 2) return;
+        const n = ++tour;
         loading = true;
         const { result } = await sendJson<SearchResult[]>(`/api/libraries/search?q=${encodeURIComponent(demande)}&limit=10`);
-        // Champ modifié ou vidé pendant la recherche : ce résultat n'est plus le bon.
-        if (demande !== query) return;
+        // Champ modifié, vidé ou quitté pendant la recherche : la liste ne s'ouvre plus.
+        if (n !== tour || demande !== query) return;
         loading = false;
         results = result?.data ?? [];
         showDropdown = results.length > 0;
@@ -199,7 +203,15 @@
         else if (type === "playlist") goto(`/playlist/${id}`);
     }
 
+    /** Recherche en attente ou en route : abandonnée. */
+    function abandon() {
+        if (debounceTimer) clearTimeout(debounceTimer);
+        tour++;
+        loading = false;
+    }
+
     function close() {
+        abandon();
         showDropdown = false;
         showHistory = false;
         selectedIndex = -1;
@@ -214,6 +226,8 @@
     function handleBlur() {
         // Petit délai pour permettre le clic sur un résultat
         setTimeout(() => {
+            if (document.activeElement === input) return; // revenu dans le champ
+            abandon();
             showDropdown = false;
             showHistory = false;
         }, 200);
@@ -315,6 +329,7 @@
             role="combobox"
             aria-expanded={showDropdown || showHistory}
             aria-controls={showHistory ? "recherche-recents" : "recherche-suggestions"}
+            aria-activedescendant={selectedIndex >= 0 && (showDropdown || showHistory) ? `recherche-${selectedIndex}` : undefined}
         />
         <!-- Le raccourci existe : on le montre tant que le champ est vide. -->
         {#if !query}
@@ -343,7 +358,7 @@
                     {#each historique as entry, i (entry.type + entry.id + (entry.library ?? ""))}
                         {@const choisi = i === selectedIndex}
                         {@const sous = liens(entry)[0]}
-                        <div role="option" tabindex="-1" aria-selected={choisi} onclick={() => ouvrirEntree(entry)} onkeydown={(e) => { if (e.key === "Enter") ouvrirEntree(entry); }}
+                        <div id="recherche-{i}" role="option" tabindex="-1" aria-selected={choisi} onclick={() => ouvrirEntree(entry)} onkeydown={(e) => { if (e.key === "Enter") ouvrirEntree(entry); }}
                              onmouseenter={() => (selectedIndex = i)}
                              class="group/tuile relative min-w-0 px-1.5 py-2 rounded-[10px] text-center cursor-pointer transition-colors {choisi ? 'bg-green-500/10 dark:bg-green-500/15' : ''}">
                             {@render vignette(entry, "w-18 h-18 mx-auto mb-1.75")}
@@ -366,7 +381,7 @@
                 <div role="listbox" aria-label={$t("search.recent")} class="pt-1 max-h-100 overflow-y-auto">
                     {#each historique as entry, i (entry.type + entry.id + (entry.library ?? ""))}
                         {@const choisi = i === selectedIndex}
-                        <div role="option" tabindex="-1" aria-selected={choisi} onclick={() => ouvrirEntree(entry)} onkeydown={(e) => { if (e.key === "Enter") ouvrirEntree(entry); }}
+                        <div id="recherche-{i}" role="option" tabindex="-1" aria-selected={choisi} onclick={() => ouvrirEntree(entry)} onkeydown={(e) => { if (e.key === "Enter") ouvrirEntree(entry); }}
                              onmouseenter={() => (selectedIndex = i)}
                              class="group/ligne flex items-center gap-3 px-4 py-2.5 cursor-pointer transition-colors {choisi ? 'bg-green-500/10 dark:bg-green-500/15' : ''}">
                             {@render vignette(entry, "w-10 h-10")}
@@ -394,10 +409,12 @@
     {/if}
 
     {#if showDropdown}
-        <div id="recherche-suggestions" role="listbox" class="sb-menu absolute top-full left-0 right-0 mt-2 z-50 bg-white dark:bg-neutral-900 border border-neutral-200/60 dark:border-white/10
-                    rounded-xl shadow-2xl shadow-black/20 overflow-hidden max-h-100 overflow-y-auto">
+        <!-- Le clic garde le focus dans le champ, comme pour les récentes. -->
+        <div id="recherche-suggestions" tabindex="-1" role="listbox" class="sb-menu absolute top-full left-0 right-0 mt-2 z-50 bg-white dark:bg-neutral-900 border border-neutral-200/60 dark:border-white/10
+                    rounded-xl shadow-2xl shadow-black/20 overflow-hidden max-h-100 overflow-y-auto" onmousedown={(e) => e.preventDefault()}>
             {#each results as result, i (result.result_type + result.id)}
                 <div
+                    id="recherche-{i}"
                     role="option"
                     tabindex="-1"
                     aria-selected={i === selectedIndex}

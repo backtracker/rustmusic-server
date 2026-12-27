@@ -25,7 +25,7 @@
 //! événements Tauri. C'est ce qui le rend testable sans application : les tests
 //! ci-dessous collectent la progression dans un vecteur.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::future::Future;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -66,9 +66,6 @@ pub struct BatchReport {
     /// Seuls les échecs sont listés : c'est sur eux qu'on agit ensuite.
     pub failures: Vec<BatchFailure>,
     pub cancelled: bool,
-}
-
-impl BatchReport {
 }
 
 #[cfg(test)]
@@ -163,38 +160,75 @@ where
 /// Un seul registre pour tout le serveur ([`registry`]) : la requête
 /// d'annulation arrive séparément de celle qui a lancé le lot, il faut donc un
 /// point de rendez-vous.
+///
+/// Il garde aussi l'avancement de chaque lot et le bilan des derniers finis : deux
+/// lots peuvent tourner en même temps, et chacun doit retrouver le sien.
 #[derive(Default)]
 pub struct BatchRegistry {
-    running: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    running: Mutex<HashMap<String, RunningBatch>>,
+    finished: Mutex<VecDeque<BatchReport>>,
 }
+
+struct RunningBatch {
+    cancel: Arc<AtomicBool>,
+    progress: Option<BatchProgress>,
+}
+
+/// Bilans gardés : de quoi laisser le temps à chaque client de lire le sien.
+const KEPT_REPORTS: usize = 20;
 
 impl BatchRegistry {
     /// Enregistre un lot et rend son drapeau d'annulation.
     pub fn start(&self, job_id: &str) -> Arc<AtomicBool> {
         let flag = Arc::new(AtomicBool::new(false));
-        self.lock().insert(job_id.to_string(), flag.clone());
+        self.lock().insert(job_id.to_string(), RunningBatch { cancel: flag.clone(), progress: None });
         flag
+    }
+
+    /// Note l'avancement d'un lot en cours.
+    pub fn progress(&self, progress: &BatchProgress) {
+        if let Some(batch) = self.lock().get_mut(&progress.job_id) {
+            batch.progress = Some(progress.clone());
+        }
+    }
+
+    /// L'avancement d'un lot en cours, et son bilan une fois fini.
+    pub fn status(&self, job_id: &str) -> (Option<BatchProgress>, Option<BatchReport>) {
+        let progress = self.lock().get(job_id).and_then(|batch| batch.progress.clone());
+        let done = self.reports().iter().find(|report| report.job_id == job_id).cloned();
+        (progress, done)
     }
 
     /// Demande l'annulation. Faux si le lot est inconnu ou déjà terminé.
     pub fn cancel(&self, job_id: &str) -> bool {
         match self.lock().get(job_id) {
-            Some(flag) => {
-                flag.store(true, Ordering::Relaxed);
+            Some(batch) => {
+                batch.cancel.store(true, Ordering::Relaxed);
                 true
             }
             None => false,
         }
     }
 
-    pub fn finish(&self, job_id: &str) {
-        self.lock().remove(job_id);
+    /// Range le bilan d'un lot fini et oublie son drapeau.
+    pub fn finish(&self, report: BatchReport) {
+        let job_id = report.job_id.clone();
+        {
+            let mut reports = self.reports();
+            reports.push_front(report);
+            reports.truncate(KEPT_REPORTS);
+        }
+        self.lock().remove(&job_id);
+    }
+
+    fn reports(&self) -> std::sync::MutexGuard<'_, VecDeque<BatchReport>> {
+        self.finished.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Un verrou empoisonné signifie qu'une tâche a paniqué en le tenant. La
     /// table reste exploitable — on récupère plutôt que de propager la panique
     /// à tous les lots suivants.
-    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, Arc<AtomicBool>>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, RunningBatch>> {
         self.running.lock().unwrap_or_else(|e| e.into_inner())
     }
 }
@@ -354,8 +388,26 @@ mod tests {
 
         assert!(!registry.cancel("inconnu"), "un lot inconnu ne doit pas être annulable");
 
-        registry.finish("job-1");
+        registry.finish(report("job-1"));
         assert!(!registry.cancel("job-1"), "un lot terminé ne doit plus être annulable");
+    }
+
+    #[test]
+    fn two_jobs_at_once_keep_their_own_report() {
+        let registry = BatchRegistry::default();
+        registry.start("a");
+        registry.start("b");
+        registry.progress(&BatchProgress { job_id: "a".into(), done: 1, total: 2, failed: 0, current: "x".into() });
+        registry.finish(report("b"));
+        registry.finish(report("a"));
+
+        assert_eq!(registry.status("a").1.map(|r| r.job_id), Some("a".to_string()));
+        assert_eq!(registry.status("b").1.map(|r| r.job_id), Some("b".to_string()));
+        assert!(registry.status("inconnu").1.is_none());
+    }
+
+    fn report(job_id: &str) -> BatchReport {
+        BatchReport { job_id: job_id.into(), total: 0, succeeded: 0, failures: Vec::new(), cancelled: false }
     }
 }
 

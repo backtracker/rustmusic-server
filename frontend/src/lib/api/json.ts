@@ -21,6 +21,9 @@ export type JsonOutcome<T> =
 // Un 500 garde un message générique : le détail technique reste dans le journal du serveur.
 const EXPLAINED_STATUSES = [400, 404, 409, 503];
 
+// Karbon fait précéder ses messages du nom anglais de l'erreur (« Not found: … »).
+const KARBON_PREFIX = /^(Bad request|Not found|Conflict|Service unavailable): /;
+
 type ErrorBody = { code?: unknown; message?: unknown };
 
 /** Le corps JSON d'une erreur, `null` s'il est vide ou n'est pas du JSON. */
@@ -41,7 +44,7 @@ async function errorBody(res: Response): Promise<ErrorBody | null> {
 function refusalMessage(status: number, body: ErrorBody | null): string | null {
     const translated = errorText(body?.code);
     if (translated) return translated;
-    const message = typeof body?.message === "string" ? body.message.trim() : "";
+    const message = typeof body?.message === "string" ? body.message.trim().replace(KARBON_PREFIX, "") : "";
     if (!message) return null;
     return get(lang) === "fr" ? message : `${errorText(`generic_${status}`)} (${message})`;
 }

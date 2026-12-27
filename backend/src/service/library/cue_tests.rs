@@ -8,7 +8,6 @@ use super::library_service::{Listing, list_files, save_files_to_library};
 use super::missing_files::{relink_renamed, remove_missing_files};
 use crate::core::cue::virtual_path;
 use crate::query::track::track_list_row::TrackListRow;
-use crate::repository::library::library_files_repository::LibraryFilesRepository;
 use crate::repository::library::library_track_repository::LibraryTrackRepository;
 use crate::utils::task::Task;
 
@@ -437,8 +436,7 @@ async fn ten_tracks_and_more_stay_in_order() {
     b.scan().await;
     assert_eq!(b.tracks().await.iter().map(|t| t.0).collect::<Vec<_>>(), (1..=12).collect::<Vec<_>>());
     let audio = b.root.join("Album.wav").to_str().unwrap().to_string();
-    let paths = LibraryFilesRepository::cue_track_paths(&b.pool, 1, &audio).await.unwrap();
-    assert_eq!(paths, (1..=12).map(|n| virtual_path::build(&audio, n)).collect::<Vec<_>>());
+    let paths: Vec<String> = (1..=12).map(|n| virtual_path::build(&audio, n)).collect();
 
     // La page Dossiers montre les pistes à la place du fichier.
     let folder = super::folder_browse::list_directory(&b.pool, 1, b.root.to_str().unwrap().to_string()).await.unwrap();
@@ -469,7 +467,7 @@ async fn a_cue_track_is_never_written_nor_moved() {
 
     // Les routes : un refus au code traduisible, avant de toucher à quoi que ce soit.
     let payload = || serde_json::from_value::<TagEditPayload>(serde_json::json!({ "title": "Autre" })).unwrap();
-    let error = write_track_tags(&b.pool, track.clone(), payload()).await.err().unwrap();
+    let error = write_track_tags(&b.pool, 1, track.clone(), payload()).await.err().unwrap();
     assert_eq!(error.code(), Some("cue_track_read_only"));
     let error = tag_batch::write_tags_batch(&b.pool, vec![audio.to_str().unwrap().into(), track.clone()], payload()).await.err().unwrap();
     assert_eq!(error.code(), Some("cue_track_read_only"), "un lot qui en contient une n'écrit rien");
@@ -512,7 +510,7 @@ async fn the_dlna_server_lists_each_track() {
     b.write("Album.wav", &wav(10), 1);
     b.write("Album.cue", THREE.as_bytes(), 1);
     b.scan().await;
-    let provider = crate::core::dlna_server::library::sqlite_provider::SqliteLibraryProvider::new(std::sync::Arc::new(b.pool.clone()));
+    let provider = crate::service::dlna::sqlite_provider::SqliteLibraryProvider::new(std::sync::Arc::new(b.pool.clone()));
     let listed = provider.list_folder_entries(1, b.root.to_str().unwrap()).await.unwrap().tracks;
     assert_eq!(listed.iter().map(|t| t.title.as_str()).collect::<Vec<_>>(), ["Départ", "Dérive", "Retour"]);
     assert!(listed.iter().all(|t| t.image_track));

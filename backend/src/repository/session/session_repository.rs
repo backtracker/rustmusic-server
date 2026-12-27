@@ -194,26 +194,39 @@ impl SessionRepository {
         Ok(result.rows_affected() == 1)
     }
 
-    /// Révoque toutes les sessions d'un compte sauf celle-ci (changement de
-    /// mot de passe : les autres appareils sont déconnectés).
+    /// Révoque toutes les sessions d'un compte sauf celle-ci, désignée par l'empreinte
+    /// de son refresh token ou par son identifiant (changement de mot de passe : les
+    /// autres appareils sont déconnectés).
     pub async fn revoke_others(
         conn: &mut sqlx::SqliteConnection,
         user_id: &str,
         keep_token_hash: &str,
+        keep_id: &str,
     ) -> Result<(), sqlx::Error> {
 
         sqlx::query(
             r#"
             UPDATE user_device_sessions
             SET revoked_at = CURRENT_TIMESTAMP
-            WHERE user_id = ? AND token_hash <> ? AND revoked_at IS NULL
+            WHERE user_id = ? AND token_hash <> ? AND id <> ? AND revoked_at IS NULL
             "#,
         )
         .bind(user_id)
         .bind(keep_token_hash)
+        .bind(keep_id)
         .execute(conn)
         .await?;
 
         Ok(())
+    }
+
+    /// Efface les sessions expirées ou révoquées depuis plus de `days` jours ; rend leur nombre.
+    pub async fn delete_ended_since(pool: &sqlx::SqlitePool, days: i64) -> Result<u64, sqlx::Error> {
+        let result = sqlx::query("DELETE FROM user_device_sessions WHERE MIN(expires_at, COALESCE(revoked_at, expires_at)) < datetime('now', ?)")
+            .bind(format!("-{days} days"))
+            .execute(pool)
+            .await?;
+
+        Ok(result.rows_affected())
     }
 }

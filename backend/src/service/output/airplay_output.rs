@@ -56,9 +56,13 @@ pub fn selected() -> Option<AirplayDevice> {
     session().as_ref().map(|s| s.device.clone())
 }
 
+fn opened() -> Option<(AirplayTarget, AudioPlayer)> {
+    session().as_ref()?.open.clone()
+}
+
 /// Le lecteur de l'appareil choisi, s'il a déjà joué.
 pub fn current() -> Option<AudioPlayer> {
-    session().as_ref().and_then(|s| s.open.as_ref().map(|(_, player)| player.clone()))
+    opened().map(|(_, player)| player)
 }
 
 /// Le lecteur de l'appareil choisi, créé au besoin (la connexion s'ouvre au premier son).
@@ -90,6 +94,18 @@ pub fn stop() {
     if let Some(s) = session().as_mut() {
         s.shown = None;
     }
+}
+
+/// Volume (0 à 1) : celui de l'appareil, ou le volume logiciel du lecteur si l'appareil ne donne
+/// pas le sien. `None` tant qu'il n'a rien joué.
+pub fn volume() -> Option<f32> {
+    let (target, player) = opened()?;
+    Some(target.volume().unwrap_or_else(|| player.status().volume))
+}
+
+pub fn set_volume(volume: f32) -> Result<(), String> {
+    let Some((target, player)) = opened() else { return Ok(()) };
+    if target.set_volume(volume) { Ok(()) } else { player.set_volume(volume).map_err(|e| e.to_string()) }
 }
 
 /// Position entendue, après un déplacement ou une reprise (barre de progression de l'appareil).

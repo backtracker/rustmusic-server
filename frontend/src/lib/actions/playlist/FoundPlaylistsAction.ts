@@ -55,7 +55,7 @@ export async function importFoundPlaylists(library: number, chosen: number[], re
             duration: ACTION_MS,
             action: {
                 label: tr(others.length ? "found_playlists.open_lists" : "found_playlists.open_list"),
-                run: () => void goto(others.length ? "/playlists" : `/playlists/${first.playlist_id}`),
+                run: () => void goto(others.length ? "/playlists" : `/playlist/${first.playlist_id}`),
             },
         });
     }

@@ -9,7 +9,7 @@
   import { page } from "$app/state";
   import { t, lang } from "$lib/i18n/i18n";
   import { sendJson } from "$lib/api/json";
-  import { sendOrToast } from "$lib/api/notify";
+  import { sendOrToast, toastFailure } from "$lib/api/notify";
   import { apiFetch } from "$lib/api/http";
   import { settingsStore } from "$lib/stores/settings/settings.store";
   import { onlineFeatures } from "$lib/stores/online/online.store";
@@ -31,6 +31,8 @@
   import Badge from "$lib/components/ui/text/Badge.svelte";
   import ListenBrainzSettings from "$lib/components/settings/ListenBrainzSettings.svelte";
   import LastfmSettings from "$lib/components/settings/LastfmSettings.svelte";
+  import { downloadBlob } from "$lib/utils/download";
+  import { inTurn } from "$lib/utils/inTurn";
 
   const admin = $derived(page.data.me?.user.role === "admin");
 
@@ -51,18 +53,20 @@
 
   onMount(async () => {
     if (!admin) return;
-    const { result } = await sendJson<Partial<ServerOnline>>("/api/admin/settings/online");
-    serveur = { ...SERVEUR_DEFAUT, ...(result?.data ?? {}) };
+    const outcome = await sendJson<Partial<ServerOnline>>("/api/admin/settings/online");
+    // Illisibles, ils ne s'affichent pas : le premier clic enregistrerait les défauts à leur place.
+    if (toastFailure(outcome)) serveur = { ...SERVEUR_DEFAUT, ...(outcome.result?.data ?? {}) };
   });
 
+  const tour = inTurn();
   async function saveServeur(changes: Partial<ServerOnline>) {
     if (!serveur) return;
-    const avant = serveur;
+    const avant = Object.fromEntries(Object.keys(changes).map((k) => [k, serveur![k as keyof ServerOnline]])) as Partial<ServerOnline>;
     serveur = { ...serveur, ...changes };
-    const { result, error } = await sendJson("/api/admin/settings/online", "PUT", serveur);
-    if (error || !result?.valid) {
-      serveur = avant;
-      toasts.push({ type: "error", title: error ?? $t("msg.enregistrement_impossible") });
+    // Ils partent en bloc : l'un après l'autre, chacun avec ce qui est alors affiché.
+    const envoi = await tour(() => sendJson("/api/admin/settings/online", "PUT", serveur));
+    if (!toastFailure(envoi, $t("msg.enregistrement_impossible"))) {
+      serveur = { ...serveur, ...avant };
       return;
     }
     // Les pages Podcasts et Radios relisent ce que le serveur ouvre
@@ -83,7 +87,8 @@
       cancelText: $t("common.cancel"),
       variant: "danger",
       onConfirm: async () => {
-        await sendOrToast(`/api/${kind}/history`, "DELETE");
+        const { result } = await sendOrToast(`/api/${kind}/history`, "DELETE");
+        if (!result?.valid) return;
         await (kind === "podcasts" ? podcastStore.refresh() : radioStore.refresh());
         toasts.push({ type: "success", title: $t(`${kind}.history_cleared`) });
       },
@@ -102,13 +107,11 @@
     opml = "import";
     const body = new FormData();
     body.append("file", file);
-    const { result, error } = await sendJson<{ added: number; existing: number; failed: number }>("/api/podcasts/opml", "POST", body);
+    const outcome = await sendJson<{ added: number; existing: number; failed: number }>("/api/podcasts/opml", "POST", body);
     opml = null;
-    const r = result?.valid ? result.data : null;
-    if (!r) {
-      toasts.push({ type: "error", title: $t("podcasts.opml_import"), message: error ?? Object.values(result?.errors ?? {})[0] ?? "" });
-      return;
-    }
+    if (!toastFailure(outcome, $t("podcasts.opml_import"))) return;
+    const r = outcome.result?.data;
+    if (!r) return;
     await podcastStore.refresh();
     const message = $t("podcasts.opml_imported").replace("{added}", String(r.added)).replace("{existing}", String(r.existing))
       + (r.failed ? " · " + $t("podcasts.opml_failed").replace("{n}", String(r.failed)) : "");
@@ -121,10 +124,7 @@
     try {
       const res = await apiFetch("/api/podcasts/opml");
       if (!res.ok) throw new Error();
-      const url = URL.createObjectURL(await res.blob());
-      const a = Object.assign(document.createElement("a"), { href: url, download: "rustmusic-podcasts.opml" });
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(await res.blob(), "rustmusic-podcasts.opml");
       toasts.push({ type: "success", title: $t("podcasts.opml_export"), message: $t("podcasts.opml_exported").replace("{n}", String($podcastStore.podcasts.length)) });
     } catch {
       toasts.push({ type: "error", title: $t("podcasts.opml_export"), message: $t("msg.impossible_de_contacter_le_serveur") });
@@ -138,7 +138,9 @@
   $effect(() => {
     if (!podcasts) return;
     if (!$podcastStore.loaded) void podcastStore.refresh();
-    sendJson<DownloadView[]>("/api/podcasts/downloads").then(({ result }) => (occupe = (result?.data ?? []).reduce((s, d) => s + d.size, 0)));
+    sendJson<DownloadView[]>("/api/podcasts/downloads").then(({ result }) => {
+      if (result?.valid) occupe = (result.data ?? []).reduce((s, d) => s + d.size, 0);
+    });
   });
 </script>
 

@@ -1,7 +1,10 @@
+use std::collections::HashMap;
+
 use serde::Serialize;
 use sqlx::SqlitePool;
 
-use crate::query::track::track_list_row::{TRACK_VIEW_FROM, TRACK_VIEW_SELECT, TrackListRow};
+use crate::query::track::track_list_row::{TrackListRow, track_view_sql};
+use crate::utils::string::string::json_list;
 
 /// Accès Subsonic d'un profil.
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
@@ -18,11 +21,19 @@ pub struct SubsonicRepository;
 
 impl SubsonicRepository {
 
+    /// L'accès de cet identifiant, tant que son profil et son compte sont actifs : un
+    /// compte désactivé ou supprimé perd aussi ses lecteurs Subsonic.
     pub async fn find_by_login(pool: &SqlitePool, login: &str) -> Result<Option<SubsonicCredential>, sqlx::Error> {
-        sqlx::query_as("SELECT profil_id, login, password, created_at, last_used_at FROM subsonic_credentials WHERE login = ?")
-            .bind(login)
-            .fetch_optional(pool)
-            .await
+        sqlx::query_as(
+            "SELECT s.profil_id, s.login, s.password, s.created_at, s.last_used_at
+             FROM subsonic_credentials s
+             JOIN profil p ON p.id = s.profil_id AND p.is_active = 1
+             JOIN users u ON u.id = p.user_id AND u.is_active = 1
+             WHERE s.login = ?",
+        )
+        .bind(login)
+        .fetch_optional(pool)
+        .await
     }
 
     pub async fn find_by_profile(pool: &SqlitePool, profile_id: i64) -> Result<Option<SubsonicCredential>, sqlx::Error> {
@@ -74,15 +85,13 @@ impl SubsonicRepository {
         if ids.is_empty() {
             return Ok(Vec::new());
         }
-        let marks = vec!["?"; ids.len()].join(",");
-        let sql = format!("{TRACK_VIEW_SELECT} {TRACK_VIEW_FROM} WHERE lt.id IN ({marks})");
-        // Seuls des « ? » sont insérés : les identifiants passent par bind
-        let mut query = sqlx::query_as::<_, TrackListRow>(sqlx::AssertSqlSafe(sql));
-        for id in ids {
-            query = query.bind(id);
-        }
-        let rows = query.fetch_all(pool).await?;
-        Ok(ids.iter().filter_map(|id| rows.iter().find(|row| &row.id == id).cloned()).collect())
+        // La liste passe en JSON, dans une seule valeur liée : sa longueur n'a pas de limite.
+        let rows: Vec<TrackListRow> = sqlx::query_as(track_view_sql("WHERE lt.id IN (SELECT value FROM json_each(?))"))
+            .bind(json_list(ids))
+            .fetch_all(pool)
+            .await?;
+        let by_id: HashMap<&str, &TrackListRow> = rows.iter().map(|row| (row.id.as_str(), row)).collect();
+        Ok(ids.iter().filter_map(|id| by_id.get(id.as_str()).map(|row| (*row).clone())).collect())
     }
 
     /// Écoutes par album d'une bibliothèque : (album, écoutes, dernière écoute).

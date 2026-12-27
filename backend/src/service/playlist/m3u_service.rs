@@ -17,6 +17,7 @@ use crate::repository::library::library_track_repository::LibraryTrackRepository
 use crate::repository::playlist::playlist_item_repository::PlaylistItemRepository;
 use crate::repository::playlist::playlist_repository::PlaylistRepository;
 use crate::utils::files::track_path;
+use crate::utils::string::encoding;
 
 #[derive(Debug, Serialize)]
 pub struct M3uImport {
@@ -26,11 +27,6 @@ pub struct M3uImport {
     pub added: usize,
     /// Lignes de la liste sans morceau correspondant.
     pub missing: usize,
-}
-
-/// Texte d'une liste : UTF-8, sinon Latin-1 (vieilles .m3u de Winamp).
-fn decode_text(bytes: Vec<u8>) -> String {
-    String::from_utf8(bytes).unwrap_or_else(|e| e.into_bytes().iter().map(|&b| b as char).collect())
 }
 
 /// Les morceaux du profil : par chemin exact (sans la casse) et par dossier/fichier.
@@ -73,7 +69,8 @@ impl ReadList {
 
 /// `file` : le nom d'origine de la liste, et son dossier si elle est sur le serveur.
 pub fn read(index: &LocalIndex, file: &Path, content: Vec<u8>) -> ReadList {
-    let text = decode_text(content);
+    // Une vieille .m3u de Winamp n'est pas en UTF-8.
+    let text = encoding::decode(&content);
     let base = file.parent().unwrap_or(Path::new(""));
     let Xspf { title, paths } = if xspf::is_xspf(&text) { xspf::parse(&text, base) } else { Xspf { title: None, paths: m3u::parse(&text, base) } };
     let mut ids: Vec<String> = Vec::new();
@@ -116,13 +113,12 @@ pub async fn create(pool: &SqlitePool, profile_id: i64, list: ReadList) -> Resul
         return Ok(None);
     }
     let name = free_name(pool, profile_id, &name).await.map_err(|e| e.to_string())?;
-    let playlist = PlaylistRepository::insert_playlist(pool, profile_id, None, name.clone(), None, "#8b5cf6".into(), "mynaui:music".into(), None, 0)
+    let track_ids = serde_json::to_string(&ids).map_err(|e| e.to_string())?;
+    let mut tx = pool.begin().await.map_err(|e| e.to_string())?;
+    let playlist = PlaylistRepository::insert_playlist(&mut *tx, profile_id, None, name.clone(), None, "#8b5cf6".into(), "mynaui:music".into(), None, 0)
         .await
         .map_err(|e| e.to_string())?;
-    let mut tx = pool.begin().await.map_err(|e| e.to_string())?;
-    for (i, id) in ids.iter().enumerate() {
-        PlaylistItemRepository::insert_playlist_item(&mut *tx, playlist.id, id.clone(), i as i64).await.map_err(|e| e.to_string())?;
-    }
+    PlaylistItemRepository::insert_all(&mut *tx, playlist.id, &track_ids, profile_id).await.map_err(|e| e.to_string())?;
     PlaylistRepository::recalculate_stats(&mut *tx, playlist.id).await.map_err(|e| e.to_string())?;
     tx.commit().await.map_err(|e| e.to_string())?;
     Ok(Some(M3uImport { name, playlist_id: playlist.id, added: ids.len(), missing }))

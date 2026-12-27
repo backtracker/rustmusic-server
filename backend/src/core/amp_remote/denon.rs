@@ -151,7 +151,8 @@ impl DenonCodec {
             "SS" => {
                 // « SSFUNCD CD » : nom donné à l'entrée ; « SSSODDVD DEL » : entrée masquée.
                 if let Some(rest) = param.strip_prefix("FUN") {
-                    if let Some((id, name)) = rest.split_once(' ') {
+                    // « SSFUN END » clôt la liste : pas d'entrée.
+                    if let Some((id, name)) = rest.split_once(' ').filter(|(id, _)| !id.is_empty()) {
                         let id = id.to_string();
                         self.renamed.retain(|c| c.id != id);
                         self.renamed.push(Choice { id, name: name.trim().to_string() });
@@ -197,7 +198,13 @@ fn apply_screen(param: &str, net: &mut super::model::Net) {
     let cut = |s: &str| s.split('\0').next().unwrap_or_default().trim().to_string();
     if n == 0 {
         net.title = cut(rest);
-        net.playback = net.title.starts_with("Now Playing");
+        let playback = net.title.starts_with("Now Playing");
+        // L'écran ne dit pas si la lecture est en pause : elle joue quand il s'ouvre, puis nos
+        // propres commandes la suivent.
+        if playback && !net.playback {
+            net.status = "play".into();
+        }
+        net.playback = playback;
         if net.playback {
             net.lines.clear();
             net.cursor = None;
@@ -249,9 +256,9 @@ impl Codec for DenonCodec {
         GAP
     }
 
-    fn encode(&self, cmd: &Command, status: &Status) -> Vec<Vec<u8>> {
+    fn encode(&self, cmd: &Command, status: &mut Status) -> Vec<Vec<u8>> {
         let caps = &status.caps;
-        let net = &status.state.net;
+        let net = &mut status.state.net;
         let on_net = status.state.main.input.as_deref().is_some_and(|i| NET_INPUTS.contains(&i));
         let z = |zone: &Zone, main: &str, z2: &str| if *zone == Zone::Main { main.to_string() } else { z2.to_string() };
         let mut out: Vec<String> = match cmd {
@@ -304,8 +311,18 @@ impl Codec for DenonCodec {
             }
             Command::Transport { action } => vec![
                 match action {
-                    Transport::PlayPause => if net.status == "play" { "NS9B" } else { "NS9A" },
-                    Transport::Stop => "NS9C",
+                    Transport::PlayPause if net.status == "play" => {
+                        net.status = "pause".into();
+                        "NS9B"
+                    }
+                    Transport::PlayPause => {
+                        net.status = "play".into();
+                        "NS9A"
+                    }
+                    Transport::Stop => {
+                        net.status = "stop".into();
+                        "NS9C"
+                    }
                     Transport::Next => "NS9D",
                     Transport::Previous => "NS9E",
                     Transport::Repeat => "NSRPT",
@@ -395,7 +412,7 @@ mod tests {
     #[test]
     fn reads_renamed_and_hidden_inputs() {
         let (mut c, mut st) = (DenonCodec::default(), status());
-        feed(&mut c, &mut st, &["SSFUNCD Platine CD", "SSFUNDVD DVD", "SSFUNNET Online Music", "SSSODDVD DEL", "SSSODCD USE"]);
+        feed(&mut c, &mut st, &["SSFUNCD Platine CD", "SSFUNDVD DVD", "SSFUNNET Online Music", "SSFUN END", "SSSODDVD DEL", "SSSODCD USE", "SSSOD END"]);
         let names: Vec<_> = st.caps.inputs.iter().map(|i| (i.id.as_str(), i.name.as_str())).collect();
         assert_eq!(names, vec![("CD", "Platine CD"), ("NET", "Online Music")]);
     }
@@ -418,21 +435,33 @@ mod tests {
     fn encodes_commands() {
         let c = DenonCodec::default();
         let mut st = status();
-        assert_eq!(sent(c.encode(&Command::Volume { zone: Zone::Main, value: 45.5 }, &st)), vec!["MV455"]);
-        assert_eq!(sent(c.encode(&Command::Volume { zone: Zone::Main, value: 7.0 }, &st)), vec!["MV07"]);
-        assert_eq!(sent(c.encode(&Command::Volume { zone: Zone::Zone2, value: 40.0 }, &st)), vec!["Z240"]);
-        assert_eq!(sent(c.encode(&Command::Power { zone: Zone::Main, on: false }, &st)), vec!["ZMOFF"]);
-        assert_eq!(sent(c.encode(&Command::Mute { zone: Zone::Zone2, on: true }, &st)), vec!["Z2MUON"]);
-        assert_eq!(sent(c.encode(&Command::Input { zone: Zone::Main, id: "SAT/CBL".into() }, &st)), vec!["SISAT/CBL"]);
-        assert_eq!(sent(c.encode(&Command::Bass { value: -2 }, &st)), vec!["PSTONE CTRL ON", "PSBAS 48", "PSBAS ?", "PSTRE ?"]);
-        assert_eq!(sent(c.encode(&Command::Nav { key: NavKey::Up }, &st)), vec!["MNCUP"]);
+        assert_eq!(sent(c.encode(&Command::Volume { zone: Zone::Main, value: 45.5 }, &mut st)), vec!["MV455"]);
+        assert_eq!(sent(c.encode(&Command::Volume { zone: Zone::Main, value: 7.0 }, &mut st)), vec!["MV07"]);
+        assert_eq!(sent(c.encode(&Command::Volume { zone: Zone::Zone2, value: 40.0 }, &mut st)), vec!["Z240"]);
+        assert_eq!(sent(c.encode(&Command::Power { zone: Zone::Main, on: false }, &mut st)), vec!["ZMOFF"]);
+        assert_eq!(sent(c.encode(&Command::Mute { zone: Zone::Zone2, on: true }, &mut st)), vec!["Z2MUON"]);
+        assert_eq!(sent(c.encode(&Command::Input { zone: Zone::Main, id: "SAT/CBL".into() }, &mut st)), vec!["SISAT/CBL"]);
+        assert_eq!(sent(c.encode(&Command::Bass { value: -2 }, &mut st)), vec!["PSTONE CTRL ON", "PSBAS 48", "PSBAS ?", "PSTRE ?"]);
+        assert_eq!(sent(c.encode(&Command::Nav { key: NavKey::Up }, &mut st)), vec!["MNCUP"]);
 
         st.state.main.input = Some("NET".into());
         st.state.net.cursor = Some(1);
-        assert_eq!(sent(c.encode(&Command::Nav { key: NavKey::Up }, &st)), vec!["NS90", "NSE"]);
-        assert_eq!(sent(c.encode(&Command::NetSelect { line: 3 }, &st)), vec!["NS91", "NS91", "NS94", "NSE"]);
-        st.state.net.status = "play".into();
-        assert_eq!(sent(c.encode(&Command::Transport { action: Transport::PlayPause }, &st)), vec!["NS9B", "NSE"]);
+        assert_eq!(sent(c.encode(&Command::Nav { key: NavKey::Up }, &mut st)), vec!["NS90", "NSE"]);
+        assert_eq!(sent(c.encode(&Command::NetSelect { line: 3 }, &mut st)), vec!["NS91", "NS91", "NS94", "NSE"]);
+    }
+
+    /// L'ampli n'annonce ni la lecture ni la pause.
+    #[test]
+    fn play_pause_alternates() {
+        let (mut c, mut st) = (DenonCodec::default(), status());
+        feed(&mut c, &mut st, &["SINET", "NSE0Now Playing Server\0"]);
+        let toggle = Command::Transport { action: Transport::PlayPause };
+        assert_eq!(sent(c.encode(&toggle, &mut st)), vec!["NS9B", "NSE"]);
+        // L'écran relu après la commande ne la contredit pas.
+        feed(&mut c, &mut st, &["NSE0Now Playing Server\0"]);
+        assert_eq!(st.state.net.status, "pause");
+        assert_eq!(sent(c.encode(&toggle, &mut st)), vec!["NS9A", "NSE"]);
+        assert_eq!(sent(c.encode(&toggle, &mut st)), vec!["NS9B", "NSE"]);
     }
 
     #[test]
