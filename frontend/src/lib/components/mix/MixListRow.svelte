@@ -4,14 +4,14 @@
   // ne se fait qu'à l'approche de l'écran ; un clic ouvre la fiche du mix (ou le coche en
   // sélection), le bouton ▶ le lance.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-  import Menu from "$lib/components/ui/menu/Menu.svelte";
-  import MenuItem from "$lib/components/ui/menu/MenuItem.svelte";
-  import SelectionCheck from "$lib/components/ui/selection/SelectionCheck.svelte";
-  import type { SourceMix } from "$lib/stores/mix/mix.store";
-  import type { ActionMix } from "$lib/components/mix/MixCard.svelte";
-  import { mixDraw } from "$lib/components/mix/mixDraw.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+  import Menu from "#lib/components/ui/menu/Menu.svelte";
+  import MenuItem from "#lib/components/ui/menu/MenuItem.svelte";
+  import SelectionCheck from "#lib/components/ui/selection/SelectionCheck.svelte";
+  import type { SourceMix } from "#lib/stores/mix/mix.store.ts";
+  import type { ActionMix } from "#lib/components/mix/MixCard.svelte";
+  import { mixDraw } from "#lib/components/mix/mixDraw.svelte.ts";
 
   let {
     libraryId,

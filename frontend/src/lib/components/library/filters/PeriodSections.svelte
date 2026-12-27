@@ -1,11 +1,11 @@
 <script lang="ts">
   // Décennies en puces, puis les années en liste à cocher (les plus récentes d'abord) :
   // une seule section pour le tri, l'une ou l'autre suffit à garder un élément.
-  import { t } from "$lib/i18n/i18n";
-  import FilterSection from "$lib/components/library/filters/FilterSection.svelte";
-  import DecadeChips from "$lib/components/library/filters/DecadeChips.svelte";
-  import Checklist from "$lib/components/library/filters/Checklist.svelte";
-  import { toggleIn } from "$lib/utils/listFilters";
+  import { t } from "#lib/i18n/i18n.ts";
+  import FilterSection from "#lib/components/library/filters/FilterSection.svelte";
+  import DecadeChips from "#lib/components/library/filters/DecadeChips.svelte";
+  import Checklist from "#lib/components/library/filters/Checklist.svelte";
+  import { toggleIn } from "#lib/utils/listFilters.ts";
 
   let {
     decades,

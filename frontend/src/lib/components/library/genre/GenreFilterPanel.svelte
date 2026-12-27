@@ -3,18 +3,18 @@
   // puis décennies, qualité et formats se cochent ; le nombre de genres retenus se met à jour
   // en direct, le bouton vert applique. Briques communes : components/library/filters.
   import { untrack } from "svelte";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { formatNumber } from "$lib/utils/format";
-  import FilterPanel from "$lib/components/library/filters/FilterPanel.svelte";
-  import FilterSection from "$lib/components/library/filters/FilterSection.svelte";
-  import SizeSlider from "$lib/components/library/filters/SizeSlider.svelte";
-  import DecadeChips from "$lib/components/library/filters/DecadeChips.svelte";
-  import TierCards from "$lib/components/library/filters/TierCards.svelte";
-  import FormatCards from "$lib/components/library/filters/FormatCards.svelte";
-  import ToggleCard from "$lib/components/library/filters/ToggleCard.svelte";
-  import { decadeColumns, formatCounts, keptTracks, matchesFilters, sizeSteps, tierCounts, type GenreFilters } from "$lib/utils/genreFilter";
-  import { toggleIn } from "$lib/utils/listFilters";
-  import type { GenreView } from "$lib/types/response/library";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import FilterPanel from "#lib/components/library/filters/FilterPanel.svelte";
+  import FilterSection from "#lib/components/library/filters/FilterSection.svelte";
+  import SizeSlider from "#lib/components/library/filters/SizeSlider.svelte";
+  import DecadeChips from "#lib/components/library/filters/DecadeChips.svelte";
+  import TierCards from "#lib/components/library/filters/TierCards.svelte";
+  import FormatCards from "#lib/components/library/filters/FormatCards.svelte";
+  import ToggleCard from "#lib/components/library/filters/ToggleCard.svelte";
+  import { decadeColumns, formatCounts, keptTracks, matchesFilters, sizeSteps, tierCounts, type GenreFilters } from "#lib/utils/genreFilter.ts";
+  import { toggleIn } from "#lib/utils/listFilters.ts";
+  import type { GenreView } from "#lib/types/response/library.ts";
 
   let {
     genres,

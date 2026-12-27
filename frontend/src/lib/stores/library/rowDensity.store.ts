@@ -1,5 +1,5 @@
 import { writable } from "svelte/store";
-import { readLocal, writeLocal } from "$lib/utils/storage";
+import { readLocal, writeLocal } from "#lib/utils/storage.ts";
 
 // Hauteur des lignes de titres des pages album et artiste (menu « ⋯ »), retenue.
 export type RowDensity = "compact" | "standard" | "airy";

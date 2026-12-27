@@ -3,24 +3,24 @@
   // grandes vignettes ; un clic choisit celui de cet appareil (en-tête X-Profil-Id), « Gérer les profils »
   // et « Ajouter » ouvrent la fiche (nom, couleur, image), suppression confirmée par un mot tapé.
   import Icon from "@iconify/svelte";
-  import { invalidateAll } from "$app/navigation";
+  import { refreshAll } from "$app/navigation";
   import { page } from "$app/state";
   import { fade, scale } from "svelte/transition";
 
-  import { t } from "$lib/i18n/i18n";
-  import { apiFetch } from "$lib/api/http";
-  import { sendJson } from "$lib/api/json";
-  import { activeProfil } from "$lib/stores/profil/profil.store";
-  import { profilPopinStore } from "$lib/stores/profil/profilPopin.store";
-  import type { MeData, ProfilData } from "$lib/types/response/account";
-  import { motion } from "$lib/utils/motion";
-  import { portal } from "$lib/utils/portal";
-  import { PROFIL_COLORS as PALETTE, PROFIL_ICON_IDS } from "$lib/config/profilIcons";
-  import ProfilIcon from "$lib/components/profil/ProfilIcon.svelte";
-  import LogoRustMusic from "$lib/components/ui/logo/LogoRustMusic.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { apiFetch } from "#lib/api/http.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { activeProfil } from "#lib/stores/profil/profil.store.ts";
+  import { profilPopinStore } from "#lib/stores/profil/profilPopin.store.ts";
+  import type { MeData, ProfilData } from "#lib/types/response/account.ts";
+  import { motion } from "#lib/utils/motion.ts";
+  import { portal } from "#lib/utils/portal.ts";
+  import { PROFIL_COLORS as PALETTE, PROFIL_ICON_IDS } from "#lib/config/profilIcons.ts";
+  import ProfilIcon from "#lib/components/profil/ProfilIcon.svelte";
+  import LogoRustMusic from "#lib/components/ui/logo/LogoRustMusic.svelte";
   import { tick } from "svelte";
-  import { switchProfil } from "$lib/actions/profil/ProfilAction";
-  import { avatarUrl } from "$lib/components/profil/ProfilAvatar.svelte";
+  import { switchProfil } from "#lib/actions/profil/ProfilAction.ts";
+  import { avatarUrl } from "#lib/components/profil/ProfilAvatar.svelte";
 
   const me = $derived(page.data.me as MeData | undefined);
   const profils = $derived(me?.profils ?? []);
@@ -189,7 +189,7 @@
         mode = "edit";
         editId = id;
       }
-      await invalidateAll();
+      await refreshAll();
       if (ok) back();
     }
     isSubmitting = false;
@@ -206,7 +206,7 @@
     }
     if (courant?.id === editId) return void switchProfil(null);
     back();
-    await invalidateAll();
+    await refreshAll();
   }
 
   // À l'ouverture (et au retour d'une fiche) : le profil actif a le focus, Entrée l'ouvre.

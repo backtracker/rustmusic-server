@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { AlbumListRow } from "$lib/types/response/library";
-import { albumFormats, albumMixed, albumQualities, albumTiers, dsdLabel, hasSound, khz, mosaicCovers, nominalBitrate, qualityLevels, soundsOf, tracksOf, trackQuality } from "$lib/utils/quality";
+import type { AlbumListRow } from "#lib/types/response/library.ts";
+import { albumFormats, albumMixed, albumQualities, albumTiers, dsdLabel, hasSound, khz, mosaicCovers, nominalBitrate, qualityLevels, soundsOf, tracksOf, trackQuality } from "#lib/utils/quality.ts";
 
 const SANS = "Sans format";
 

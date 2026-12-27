@@ -1,4 +1,4 @@
-import { readLocal, writeLocal } from "$lib/utils/storage";
+import { readLocal, writeLocal } from "#lib/utils/storage.ts";
 
 // Liens de soutien du projet (0.4) : section « Soutenir » d'À propos et message après une mise à jour.
 export const SUPPORT_LINKS = {

@@ -5,14 +5,14 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
 
-  import { lang, t, tc } from "$lib/i18n/i18n";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-  import { activeProfil } from "$lib/stores/profil/profil.store";
-  import type { MeData } from "$lib/types/response/account";
-  import type { Library } from "$lib/types/response/library";
-  import { formatBitrate } from "$lib/utils/audioFormat";
-  import { listenDuration } from "$lib/utils/date";
-  import { formatSize } from "$lib/utils/format";
+  import { lang, t, tc } from "#lib/i18n/i18n.ts";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+  import { activeProfil } from "#lib/stores/profil/profil.store.ts";
+  import type { MeData } from "#lib/types/response/account.ts";
+  import type { Library } from "#lib/types/response/library.ts";
+  import { formatBitrate } from "#lib/utils/audioFormat.ts";
+  import { listenDuration } from "#lib/utils/date.ts";
+  import { formatSize } from "#lib/utils/format.ts";
 
   let { data } = $props();
   const stats = $derived(data.stats);
@@ -64,7 +64,7 @@
                  border-neutral-200 dark:border-white/10 text-neutral-800 dark:text-neutral-200 focus:ring-0"
           value={data.library.id}
           aria-label={$t("nav.library")}
-          onchange={(e) => goto(`/stats?library=${e.currentTarget.value}`, { replaceState: true })}
+          onchange={(e) => goto(`/stats?library=${e.currentTarget.value}`, { replace: true })}
         >
           {#each libraries as l (l.id)}<option value={l.id}>{l.name}</option>{/each}
         </select>

@@ -1,7 +1,7 @@
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import type { Library, LibraryStats } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import type { Library, LibraryStats } from "#lib/types/response/library.ts";
 
 // Les morceaux les plus écoutés arrivent avec leur pochette (entity/library/library_stats.rs).
 export type StatsData = Omit<LibraryStats, "top_played"> & {

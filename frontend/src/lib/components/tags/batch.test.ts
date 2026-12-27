@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const answers: unknown[] = [];
-vi.mock("$lib/api/json", () => ({
+vi.mock("#lib/api/json.ts", () => ({
     sendJson: vi.fn(async (_url: string, method = "GET") =>
         method === "PUT" ? { result: { valid: true, data: "lot-1" }, error: null } : (answers.shift() ?? { result: { valid: true, data: { progress: null, done: null } }, error: null })),
 }));
 
-import { sendJson } from "$lib/api/json";
+import { sendJson } from "#lib/api/json.ts";
 import { runBatch } from "./batch";
 
 const state = (data: unknown) => ({ result: { valid: true, data }, error: null });

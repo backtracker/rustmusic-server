@@ -2,12 +2,12 @@
   // Image cliquable ouverte en plein écran, où l'on zoome : molette (autour du curseur),
   // pincement, double-clic, boutons et touches + / - / 0 ; glisser pour se déplacer.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
+  import { t } from "#lib/i18n/i18n.ts";
   import { fade, scale as scaleIn } from "svelte/transition";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
 
   import type { Snippet } from "svelte";
-  import { portal } from "$lib/utils/portal";
+  import { portal } from "#lib/utils/portal.ts";
 
   let {
     src = "",

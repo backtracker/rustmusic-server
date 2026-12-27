@@ -1,13 +1,13 @@
 <script lang="ts">
 // Carte de compositeur de la grille (0.4) : sa photo si on la connaît, sinon ses initiales ; lecture au survol.
 import Icon from "@iconify/svelte";
-import { t, tc } from "$lib/i18n/i18n";
-import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-import ArtistAvatar from "$lib/components/ui/image/ArtistAvatar.svelte";
-import { handleComposerPlay } from "$lib/actions/library/PlayAction";
+import { t, tc } from "#lib/i18n/i18n.ts";
+import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+import ArtistAvatar from "#lib/components/ui/image/ArtistAvatar.svelte";
+import { handleComposerPlay } from "#lib/actions/library/PlayAction.ts";
 import ComposerMenu from "./ComposerMenu.svelte";
-import type { ComposerView } from "$lib/types/response/library";
-import { menuPoint } from "$lib/utils/cardEvents";
+import type { ComposerView } from "#lib/types/response/library.ts";
+import { menuPoint } from "#lib/utils/cardEvents.ts";
 
 let { libraryId, composer }: { libraryId: number; composer: ComposerView } = $props();
 

@@ -4,14 +4,14 @@
     // à l'autre sans le fermer ; chaque onglet a sa ligne d'outils.
     import Icon from "@iconify/svelte";
 
-    import { t } from "$lib/i18n/i18n";
-    import LyricsTab from "$lib/components/player/LyricsTab.svelte";
-    import PanelBackdrop from "$lib/components/player/PanelBackdrop.svelte";
-    import QueueTab from "$lib/components/player/QueueTab.svelte";
-    import { player } from "$lib/stores/player/player.store";
-    import { closePanels, lyricsPanelOpened, queuePanelOpened, showPanel, type PanelTab } from "$lib/stores/ui/panels.store";
-    import { stageFade, stageShown } from "$lib/stores/ui/nowPlayingStage.store";
-    import { popinStore } from "$lib/stores/ui/popin/popin.store";
+    import { t } from "#lib/i18n/i18n.ts";
+    import LyricsTab from "#lib/components/player/LyricsTab.svelte";
+    import PanelBackdrop from "#lib/components/player/PanelBackdrop.svelte";
+    import QueueTab from "#lib/components/player/QueueTab.svelte";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { closePanels, lyricsPanelOpened, queuePanelOpened, showPanel, type PanelTab } from "#lib/stores/ui/panels.store.ts";
+    import { stageFade, stageShown } from "#lib/stores/ui/nowPlayingStage.store.ts";
+    import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
 
     const ouvert = $derived($queuePanelOpened || $lyricsPanelOpened);
     // Lecteur affiché à gauche : un seul fond, sans ombre entre les deux ; seul, le panneau en porte une (#94).

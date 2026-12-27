@@ -2,13 +2,13 @@
   // Choisir la qualité à lire (bureau, quality/VersionMenu.ui) : d'un album (`album`), ou d'un titre.
   import Icon from "@iconify/svelte";
   import { goto } from "$app/navigation";
-  import { lang, t } from "$lib/i18n/i18n";
-  import ContextMenuShell from "$lib/components/ui/contextmenu/ContextMenuShell.svelte";
-  import QualityPlate from "$lib/components/ui/text/QualityPlate.svelte";
-  import { versions } from "$lib/stores/library/versions.store";
-  import { formatSize } from "$lib/utils/format";
-  import { soundDetail, soundName, soundPlate, toneOf } from "$lib/utils/versions";
-  import type { AlbumGroup, Sound } from "$lib/types/response/library";
+  import { lang, t } from "#lib/i18n/i18n.ts";
+  import ContextMenuShell from "#lib/components/ui/contextmenu/ContextMenuShell.svelte";
+  import QualityPlate from "#lib/components/ui/text/QualityPlate.svelte";
+  import { versions } from "#lib/stores/library/versions.store.ts";
+  import { formatSize } from "#lib/utils/format.ts";
+  import { soundDetail, soundName, soundPlate, toneOf } from "#lib/utils/versions.ts";
+  import type { AlbumGroup, Sound } from "#lib/types/response/library.ts";
 
   let {
     ancre,

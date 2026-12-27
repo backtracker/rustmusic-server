@@ -2,7 +2,7 @@
     // Une ligne de la barre : vignette, titre, sous-titre et menu « … » (repris de la 0.4).
     import Icon from "@iconify/svelte";
     import type { Snippet } from "svelte";
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
 
     let { titre, sousTitre = "", actif = false, enLecture = false, replie = false, onclick, onmenu, vignette }: {
         titre: string;

@@ -5,21 +5,21 @@
   // nombre retenu en direct.
   import { onMount, untrack } from "svelte";
   import Icon from "@iconify/svelte";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { formatNumber } from "$lib/utils/format";
-  import { sendJson } from "$lib/api/json";
-  import FilterPanel from "$lib/components/library/filters/FilterPanel.svelte";
-  import FilterSection from "$lib/components/library/filters/FilterSection.svelte";
-  import GenreSection from "$lib/components/library/filters/GenreSection.svelte";
-  import DecadeChips from "$lib/components/library/filters/DecadeChips.svelte";
-  import TierCards from "$lib/components/library/filters/TierCards.svelte";
-  import FormatCards from "$lib/components/library/filters/FormatCards.svelte";
-  import ToggleCard from "$lib/components/library/filters/ToggleCard.svelte";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import FilterPanel from "#lib/components/library/filters/FilterPanel.svelte";
+  import FilterSection from "#lib/components/library/filters/FilterSection.svelte";
+  import GenreSection from "#lib/components/library/filters/GenreSection.svelte";
+  import DecadeChips from "#lib/components/library/filters/DecadeChips.svelte";
+  import TierCards from "#lib/components/library/filters/TierCards.svelte";
+  import FormatCards from "#lib/components/library/filters/FormatCards.svelte";
+  import ToggleCard from "#lib/components/library/filters/ToggleCard.svelte";
   import {
     comboMatches, countKeys, genreCounts, hasFlag, NO_FILTERS, sortedByCount, sortedDecades, tierRecord, toggleIn,
     type Flag, type ListFilters,
-  } from "$lib/utils/listFilters";
-  import type { TrackCombo } from "$lib/types/response/library";
+  } from "#lib/utils/listFilters.ts";
+  import type { TrackCombo } from "#lib/types/response/library.ts";
 
   let {
     libraryId,

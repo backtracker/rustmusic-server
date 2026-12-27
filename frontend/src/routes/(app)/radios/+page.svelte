@@ -3,21 +3,21 @@
   // les titres passés à l'antenne, les plus écoutées du pays par genre.
   import Icon from "@iconify/svelte";
   import { page } from "$app/state";
-  import { lang, t, tc } from "$lib/i18n/i18n";
-  import { formatNumber } from "$lib/utils/format";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import { radioStore } from "$lib/stores/radio/radio.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import { asStation, playRadio } from "$lib/components/online/play";
-  import { podcastCountry, countryName, countryOptions } from "$lib/utils/podcastCountry";
-  import OnlineGate from "$lib/components/online/OnlineGate.svelte";
-  import MenuSelect from "$lib/components/ui/menu/MenuSelect.svelte";
-  import CarouselSection from "$lib/components/ui/carousel/CarouselSection.svelte";
-  import HeroSearchBar from "$lib/components/ui/input/HeroSearchBar.svelte";
-  import HeaderGlow from "$lib/components/ui/deco/HeaderGlow.svelte";
-  import RadioCard from "$lib/components/radio/RadioCard.svelte";
-  import RadioTitleHistory from "$lib/components/radio/RadioTitleHistory.svelte";
-  import type { RadioStation, SavedRadio } from "$lib/types/response/online";
+  import { lang, t, tc } from "#lib/i18n/i18n.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import { radioStore } from "#lib/stores/radio/radio.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import { asStation, playRadio } from "#lib/components/online/play.ts";
+  import { podcastCountry, countryName, countryOptions } from "#lib/utils/podcastCountry.ts";
+  import OnlineGate from "#lib/components/online/OnlineGate.svelte";
+  import MenuSelect from "#lib/components/ui/menu/MenuSelect.svelte";
+  import CarouselSection from "#lib/components/ui/carousel/CarouselSection.svelte";
+  import HeroSearchBar from "#lib/components/ui/input/HeroSearchBar.svelte";
+  import HeaderGlow from "#lib/components/ui/deco/HeaderGlow.svelte";
+  import RadioCard from "#lib/components/radio/RadioCard.svelte";
+  import RadioTitleHistory from "#lib/components/radio/RadioTitleHistory.svelte";
+  import type { RadioStation, SavedRadio } from "#lib/types/response/online.ts";
 
   const actif = $derived($settingsStore.radios === "true");
 

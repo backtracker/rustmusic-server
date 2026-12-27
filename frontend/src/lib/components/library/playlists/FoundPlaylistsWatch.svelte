@@ -2,11 +2,11 @@
   // Playlists trouvées (#116) : le message à l'arrivée et à la fin de chaque analyse, puis la fenêtre.
   import { page } from "$app/state";
   import { untrack } from "svelte";
-  import { announceFoundPlaylists } from "$lib/actions/playlist/FoundPlaylistsAction";
-  import { foundPlaylists } from "$lib/stores/playlist/foundPlaylists.store";
-  import { libraryStore } from "$lib/stores/library/library.store";
-  import FoundPlaylistsPopin from "$lib/components/library/playlists/FoundPlaylistsPopin.svelte";
-  import type { Library } from "$lib/types/response/library";
+  import { announceFoundPlaylists } from "#lib/actions/playlist/FoundPlaylistsAction.ts";
+  import { foundPlaylists } from "#lib/stores/playlist/foundPlaylists.store.ts";
+  import { libraryStore } from "#lib/stores/library/library.store.ts";
+  import FoundPlaylistsPopin from "#lib/components/library/playlists/FoundPlaylistsPopin.svelte";
+  import type { Library } from "#lib/types/response/library.ts";
 
   // Les bilans de fin changent aussi quand l'analyse tient entre deux relevés.
   const done = $derived(JSON.stringify([$libraryStore.tasks?.["import-complete"], $libraryStore.tasks?.["rescan-complete"], $libraryStore.isImporting]));

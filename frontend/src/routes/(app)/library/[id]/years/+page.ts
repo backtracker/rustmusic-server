@@ -1,7 +1,7 @@
 import { redirect } from "@sveltejs/kit";
 import type { PageLoad } from "./$types";
 
-import { versions } from "$lib/stores/library/versions.store";
+import { versions } from "#lib/stores/library/versions.store.ts";
 
 // Années : les albums datés, regroupés par décennie dans la page.
 export const load: PageLoad = async ({ params, url, fetch }) => {

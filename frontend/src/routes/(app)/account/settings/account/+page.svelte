@@ -1,17 +1,17 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import { untrack } from "svelte";
-    import { invalidateAll } from "$app/navigation";
+    import { refreshAll } from "$app/navigation";
 
     import Icon from "@iconify/svelte";
-    import PasswordStrength from "$lib/components/ui/input/PasswordStrength.svelte";
-    import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-    import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-    import SettingsField from "$lib/components/settings/SettingsField.svelte";
-    import SettingsButton from "$lib/components/settings/SettingsButton.svelte";
-    import SettingsNotice from "$lib/components/settings/SettingsNotice.svelte";
-    import TwoFactorSection from "$lib/components/settings/TwoFactorSection.svelte";
-    import { sendJson } from "$lib/api/json";
+    import PasswordStrength from "#lib/components/ui/input/PasswordStrength.svelte";
+    import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+    import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+    import SettingsField from "#lib/components/settings/SettingsField.svelte";
+    import SettingsButton from "#lib/components/settings/SettingsButton.svelte";
+    import SettingsNotice from "#lib/components/settings/SettingsNotice.svelte";
+    import TwoFactorSection from "#lib/components/settings/TwoFactorSection.svelte";
+    import { sendJson } from "#lib/api/json.ts";
 
     let { data } = $props();
 
@@ -47,7 +47,7 @@
         }
 
         identityNotice = { error: null, success: $t("msg.compte_enregistre") };
-        await invalidateAll();
+        await refreshAll();
     }
 
     // ─── Mot de passe ───
@@ -88,7 +88,7 @@
         passwordNotice = { error: null, success: $t("msg.mot_de_passe_change_vos_autres_appareils") };
 
         // Un mot de passe provisoire vient d'être remplacé : l'accès se libère
-        await invalidateAll();
+        await refreshAll();
     }
 </script>
 

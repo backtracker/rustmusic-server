@@ -1,11 +1,11 @@
 // Filtres d'une fiche (genre, période, compositeur, mix, qualité, playlist) : dans l'adresse,
 // comme les listes, sans l'axe de la page ; ceux reçus d'une liste y sont déjà.
-import { page } from "$app/state";
-import type { AlbumListRow, TrackListRow } from "$lib/types/response/library";
-import { albumMatches, countFilters, readListFilters, trackMatches, writeListFilters, type Axis, type ListFilters } from "$lib/utils/listFilters";
-import { replaceAddress } from "$lib/utils/address";
+import { page, type ReadonlyURLSearchParams } from "$app/state";
+import type { AlbumListRow, TrackListRow } from "#lib/types/response/library.ts";
+import { albumMatches, countFilters, readListFilters, trackMatches, writeListFilters, type Axis, type ListFilters } from "#lib/utils/listFilters.ts";
+import { replaceAddress } from "#lib/utils/address.ts";
 
-export function readPageFilters(p: URLSearchParams, axis: Axis[]): ListFilters {
+export function readPageFilters(p: ReadonlyURLSearchParams, axis: Axis[]): ListFilters {
     const f = readListFilters(p);
     const genre = axis.includes("genre");
     const period = axis.includes("period");

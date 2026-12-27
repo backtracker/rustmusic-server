@@ -3,7 +3,7 @@
 // Chaque entrée garde de quoi s'afficher et s'ouvrir seule (image, liens artiste, album,
 // année) : un clic ne relance pas la recherche.
 
-import type { SearchResult } from "$lib/types/response/library";
+import type { SearchResult } from "#lib/types/response/library.ts";
 
 export type HistoryEntry = {
     /** Type du résultat : track, album, artist, composer, playlist. */

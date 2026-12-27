@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onDestroy } from "svelte";
 
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
 
     // Barre de progression du lecteur : rail fin qui s'épaissit au survol, remplissage à la couleur du morceau.
     // `marks` (en %) : débuts de chapitres, découpés dans le rail. `disabled` : durée inconnue, rien à déplacer.

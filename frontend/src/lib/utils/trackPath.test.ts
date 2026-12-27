@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { pipelineMode } from "$lib/utils/audioChain";
-import { fileStem } from "$lib/utils/text";
-import { fileLabel, filePath, isCueTrack, splitPath } from "$lib/utils/trackPath";
-import type { TrackListRow } from "$lib/types/response/library";
+import { pipelineMode } from "#lib/utils/audioChain.ts";
+import { fileStem } from "#lib/utils/text.ts";
+import { fileLabel, filePath, isCueTrack, splitPath } from "#lib/utils/trackPath.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 describe("chemin d'une piste dans un fichier plus long", () => {
     it("retrouve le fichier d'une piste CUE", () => {

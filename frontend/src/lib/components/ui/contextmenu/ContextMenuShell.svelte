@@ -7,10 +7,10 @@
   //   laisserait passer celui du navigateur) et par Échap.
   import type { Snippet } from "svelte";
 
-  import { t } from "$lib/i18n/i18n";
-  import { portal } from "$lib/utils/portal";
-  import { dialogFocus } from "$lib/utils/dialogFocus";
-  import { menuKeys } from "$lib/utils/menuKeys";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { portal } from "#lib/utils/portal.ts";
+  import { dialogFocus } from "#lib/utils/dialogFocus.ts";
+  import { menuKeys } from "#lib/utils/menuKeys.ts";
 
   let {
     x,

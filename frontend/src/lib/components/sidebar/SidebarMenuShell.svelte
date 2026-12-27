@@ -4,10 +4,10 @@
     import type { Snippet } from "svelte";
     import { scale } from "svelte/transition";
 
-    import { dialogFocus } from "$lib/utils/dialogFocus";
-    import { menuKeys } from "$lib/utils/menuKeys";
-    import { motion } from "$lib/utils/motion";
-    import { closeOnOutside, portal } from "$lib/utils/portal";
+    import { dialogFocus } from "#lib/utils/dialogFocus.ts";
+    import { menuKeys } from "#lib/utils/menuKeys.ts";
+    import { motion } from "#lib/utils/motion.ts";
+    import { closeOnOutside, portal } from "#lib/utils/portal.ts";
 
     type Props = {
         x: number;

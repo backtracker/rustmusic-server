@@ -1,9 +1,9 @@
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import { fetchList } from "$lib/api/notify";
-import { versions } from "$lib/stores/library/versions.store";
-import type { ArtistListRow, GenreMix, LibraryStats } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { fetchList } from "#lib/api/notify.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import type { ArtistListRow, GenreMix, LibraryStats } from "#lib/types/response/library.ts";
 
 // La fiche d'un mix : de quoi retrouver sa définition (comme la page Mix : genres, albums
 // pour les décennies, nombre de titres Hi-Res ; les mix créés viennent du layout), et les

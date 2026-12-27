@@ -1,6 +1,6 @@
 import { writable } from "svelte/store";
 
-import { readLocal, writeLocal } from "$lib/utils/storage";
+import { readLocal, writeLocal } from "#lib/utils/storage.ts";
 
 const KEY = "rustmusic.queue_past";
 

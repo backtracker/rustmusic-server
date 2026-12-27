@@ -1,17 +1,17 @@
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import { versions } from "$lib/stores/library/versions.store";
-import { recent } from "$lib/stores/recent/recent.store";
-import { liked } from "$lib/stores/playlist/like.store";
-import { settingsStore } from "$lib/stores/settings/settings.store";
-import type { GenreMix, GenreView, LibraryStats } from "$lib/types/response/library";
-import type { CollectionCovers } from "$lib/types/response/playlist";
+import { sendJson } from "#lib/api/json.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import { recent } from "#lib/stores/recent/recent.store.ts";
+import { liked } from "#lib/stores/playlist/like.store.ts";
+import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+import type { GenreMix, GenreView, LibraryStats } from "#lib/types/response/library.ts";
+import type { CollectionCovers } from "#lib/types/response/playlist.ts";
 
 // L'accueil (design 0.4) : la bibliothèque par défaut du profil — chiffres,
 // genres, genres à mix, albums —, les pochettes des playlists, et les stores
 // partagés (historique, titres aimés, réglages) chargés avant le premier
-// affichage. Relancé après chaque scan (invalidateAll du suivi des tâches).
+// affichage. Relancé après chaque scan (refreshAll du suivi des tâches).
 export const load: PageLoad = async ({ parent, fetch }) => {
     const { libraries } = await parent();
     const library = libraries.find((l) => l.is_default) ?? libraries[0] ?? null;

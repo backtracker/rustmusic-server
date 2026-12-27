@@ -1,13 +1,13 @@
 import { get, writable } from "svelte/store";
-import { invalidateAll } from "$app/navigation";
+import { refreshAll } from "$app/navigation";
 
-import { t } from "$lib/i18n/i18n";
-import { sendJson } from "$lib/api/json";
-import { failureOf } from "$lib/api/notify";
-import { libraryStore } from "$lib/stores/library/library.store";
-import { popinStore } from "$lib/stores/ui/popin/popin.store";
-import ArtistCheckPopin from "$lib/components/library/common/popin/ArtistCheckPopin.svelte";
-import type { LibraryTasks } from "$lib/types/response/library";
+import { t } from "#lib/i18n/i18n.ts";
+import { sendJson } from "#lib/api/json.ts";
+import { failureOf } from "#lib/api/notify.ts";
+import { libraryStore } from "#lib/stores/library/library.store.ts";
+import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+import ArtistCheckPopin from "#lib/components/library/common/popin/ArtistCheckPopin.svelte";
+import type { LibraryTasks } from "#lib/types/response/library.ts";
 
 // Artistes multiples (repris de la 0.4, artistCheck.store) : état en direct de la
 // vérification, que la fenêtre de bilan affiche. La 0.4 écoutait les événements de
@@ -61,7 +61,7 @@ export function openArtistReport(props: { one?: string } = {}) {
 async function finished(runId: number | null, error: string | null) {
     state.update((s) => ({ ...s, running: false, current: "", runId, error }));
     // Des artistes ont pu être séparés : listes et fiches changent.
-    await invalidateAll();
+    await refreshAll();
     if (isPopinOpen() || !silencieux) return;
     if (get(state).live.some((x) => x.decision !== "whole")) openArtistReport();
 }

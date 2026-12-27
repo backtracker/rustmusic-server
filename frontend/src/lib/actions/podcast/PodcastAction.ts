@@ -1,8 +1,8 @@
 // Écoute et téléchargement des épisodes (repris de la 0.4, actions/podcast).
 
-import { podcastQueue, type QueuedEpisode } from "$lib/stores/podcast/podcastQueue.store";
-import { call } from "$lib/stores/podcast/podcast.store";
-import type { Episode } from "$lib/types/response/online";
+import { podcastQueue, type QueuedEpisode } from "#lib/stores/podcast/podcastQueue.store.ts";
+import { call } from "#lib/stores/podcast/podcast.store.ts";
+import type { Episode } from "#lib/types/response/online.ts";
 
 /** Épisodes non écoutés mis à la suite de celui qu'on lance. */
 const MAX_SUITE = 50;

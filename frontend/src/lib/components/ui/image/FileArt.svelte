@@ -1,6 +1,6 @@
 <script lang="ts">
   // Fichier audio illustré (SVG de la 0.4) : feuille à coin plié, égaliseur, étiquette du format ; teinte selon la qualité.
-  import type { PalierPiste } from "$lib/utils/audioFormat";
+  import type { PalierPiste } from "#lib/utils/audioFormat.ts";
 
   let { format = "", palier = "lossless", class: classes = "" }: { format?: string; palier?: PalierPiste; class?: string } = $props();
   const id = $props.id();

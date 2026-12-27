@@ -1,8 +1,8 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import { formatNumber } from "$lib/utils/format";
-  import type { LibraryStats } from "$lib/types/response/library";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import type { LibraryStats } from "#lib/types/response/library.ts";
 
   let { nom, libraryId, stats, onajouter, sousTitre = null, bouton = true, edition = false, onedition }: {
     nom: string | null | undefined;

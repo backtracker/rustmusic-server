@@ -1,16 +1,16 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import Icon from "@iconify/svelte";
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
 
-    import Input from "$lib/components/ui/input/Input.svelte";
-    import PasswordStrength from "$lib/components/ui/input/PasswordStrength.svelte";
-    import Button from "$lib/components/ui/button/Button.svelte";
-    import CardTitle from "$lib/components/install/CardTitle.svelte";
-    import AuthCard from "$lib/components/auth/AuthCard.svelte";
+    import Input from "#lib/components/ui/input/Input.svelte";
+    import PasswordStrength from "#lib/components/ui/input/PasswordStrength.svelte";
+    import Button from "#lib/components/ui/button/Button.svelte";
+    import CardTitle from "#lib/components/install/CardTitle.svelte";
+    import AuthCard from "#lib/components/auth/AuthCard.svelte";
 
-    import { sendJson } from "$lib/api/json";
+    import { sendJson } from "#lib/api/json.ts";
 
     // Le jeton du lien reçu par email (`/auth/reset?token=…`)
     const token = page.url.searchParams.get("token") ?? "";

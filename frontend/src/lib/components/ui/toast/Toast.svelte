@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { toasts, type Toast } from "$lib/stores/ui/popin/toast/toast.store"
-  import { t } from "$lib/i18n/i18n";
+  import { toasts, type Toast } from "#lib/stores/ui/popin/toast/toast.store.ts"
+  import { t } from "#lib/i18n/i18n.ts";
   import { onDestroy } from "svelte";
 
   /** Affichage d'un avis sans durée propre (ms) ; la barre du bas se vide au même rythme. */

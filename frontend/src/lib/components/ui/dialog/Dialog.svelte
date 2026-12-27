@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import { t } from "$lib/i18n/i18n";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import { t } from "#lib/i18n/i18n.ts";
 
   let {
     message = "",

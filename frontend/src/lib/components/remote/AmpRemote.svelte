@@ -4,11 +4,11 @@
   import Icon from "@iconify/svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { t } from "$lib/i18n/i18n";
-  import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
-  import AmpRemoteNav from "$lib/components/remote/AmpRemoteNav.svelte";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import { ampRemoteStore, type AmpBrand, type AmpChoice, type AmpZone, type AmpZoneState } from "$lib/stores/audio/ampRemote.store";
+  import { t } from "#lib/i18n/i18n.ts";
+  import ToggleSwitch from "#lib/components/ui/input/ToggleSwitch.svelte";
+  import AmpRemoteNav from "#lib/components/remote/AmpRemoteNav.svelte";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import { ampRemoteStore, type AmpBrand, type AmpChoice, type AmpZone, type AmpZoneState } from "#lib/stores/audio/ampRemote.store.ts";
 
   const MARQUE: Record<AmpBrand, string> = { onkyo: "Onkyo", denon: "Denon", yamaha: "Yamaha" };
 

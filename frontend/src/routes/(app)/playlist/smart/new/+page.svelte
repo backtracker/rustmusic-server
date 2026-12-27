@@ -3,8 +3,8 @@
   // reste pour les liens existants et montre le même compositeur en page.
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { t } from "$lib/i18n/i18n";
-  import SmartPlaylistPage from "$lib/components/playlist/smart/SmartPlaylistPage.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import SmartPlaylistPage from "#lib/components/playlist/smart/SmartPlaylistPage.svelte";
 
   // « Créer un mix » (page des mix de la bibliothèque) : ?mix=1, enregistré avec is_mix
   const mix = page.url.searchParams.get("mix") === "1";

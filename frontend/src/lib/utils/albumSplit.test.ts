@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { commonArtist, moveTracks, windowOrder, yearSpan } from "$lib/utils/albumSplit";
-import type { TrackListRow } from "$lib/types/response/library";
+import { commonArtist, moveTracks, windowOrder, yearSpan } from "#lib/utils/albumSplit.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 const track = (id: string, artist: string, n: number, year: string | null = null) =>
     ({ id, artist, album_artist: null, track_number: n, disc_number: 1, year, filename: `${id}.flac` }) as TrackListRow;

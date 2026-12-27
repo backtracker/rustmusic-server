@@ -1,21 +1,21 @@
 <script lang="ts">
 // Titre d'une page d'album en vue grille (0.4) : numéro (lecture au survol), jaquette, titre, invités, durée, j'aime.
 import Icon from "@iconify/svelte";
-import { t } from "$lib/i18n/i18n";
-import VersionChip from "$lib/components/library/quality/VersionChip.svelte";
-import TrackContextMenu from "$lib/components/ui/contextmenu/TrackContextMenu.svelte";
-import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-import SelectionCheck from "$lib/components/ui/selection/SelectionCheck.svelte";
-import { liked } from "$lib/stores/playlist/like.store";
-import { currentTrack } from "$lib/stores/player/player.store";
-import { versions } from "$lib/stores/library/versions.store";
-import { selectionStore } from "$lib/stores/library/selection.store";
-import { trackPrefs } from "$lib/stores/library/trackColumns.store";
-import { playRow, preloadRow } from "$lib/actions/library/PlayAction";
-import { minutesSeconds } from "$lib/utils/audioFormat";
-import type { TrackListRow } from "$lib/types/response/library";
-import { rowDensity } from "$lib/stores/library/rowDensity.store";
-import { menuPoint } from "$lib/utils/cardEvents";
+import { t } from "#lib/i18n/i18n.ts";
+import VersionChip from "#lib/components/library/quality/VersionChip.svelte";
+import TrackContextMenu from "#lib/components/ui/contextmenu/TrackContextMenu.svelte";
+import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+import SelectionCheck from "#lib/components/ui/selection/SelectionCheck.svelte";
+import { liked } from "#lib/stores/playlist/like.store.ts";
+import { currentTrack } from "#lib/stores/player/player.store.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import { selectionStore } from "#lib/stores/library/selection.store.ts";
+import { trackPrefs } from "#lib/stores/library/trackColumns.store.ts";
+import { playRow, preloadRow } from "#lib/actions/library/PlayAction.ts";
+import { minutesSeconds } from "#lib/utils/audioFormat.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
+import { rowDensity } from "#lib/stores/library/rowDensity.store.ts";
+import { menuPoint } from "#lib/utils/cardEvents.ts";
 
 let {
     libraryId,

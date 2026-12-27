@@ -1,18 +1,18 @@
 import { get } from "svelte/store";
-import { goto, invalidateAll } from "$app/navigation";
+import { goto, refreshAll } from "$app/navigation";
 
-import { sendJson } from "$lib/api/json";
-import { toastFailure } from "$lib/api/notify";
-import { sendTracks } from "$lib/actions/playlist/PlaylistAction";
-import { t, lang } from "$lib/i18n/i18n";
-import { player } from "$lib/stores/player/player.store";
-import { renew, forget, draw, type SourceMix } from "$lib/stores/mix/mix.store";
-import { toggleTracksGroup } from "$lib/utils/selectionGroups";
-import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-import type { ActionMix } from "$lib/components/mix/MixCard.svelte";
-import type { SpecMix } from "$lib/config/mixes";
-import type { TrackListRow } from "$lib/types/response/library";
-import type { Playlist } from "$lib/types/response/playlist";
+import { sendJson } from "#lib/api/json.ts";
+import { toastFailure } from "#lib/api/notify.ts";
+import { sendTracks } from "#lib/actions/playlist/PlaylistAction.ts";
+import { t, lang } from "#lib/i18n/i18n.ts";
+import { player } from "#lib/stores/player/player.store.ts";
+import { renew, forget, draw, type SourceMix } from "#lib/stores/mix/mix.store.ts";
+import { toggleTracksGroup } from "#lib/utils/selectionGroups.ts";
+import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+import type { ActionMix } from "#lib/components/mix/MixCard.svelte";
+import type { SpecMix } from "#lib/config/mixes.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
+import type { Playlist } from "#lib/types/response/playlist.ts";
 
 /** Le menu d'un mix : nouveau tirage, le garder ; et pour un mix créé, le modifier ou le supprimer. */
 export function actionsMix(spec: SpecMix, libraryId: number): ActionMix[] {
@@ -52,7 +52,7 @@ async function saveMix(spec: SpecMix, liste: TrackListRow[]) {
 
     // Un doublon ou un fichier disparu n'arrête pas les autres
     const { added: n, failure } = await sendTracks(outcome.result.data.id, liste);
-    await invalidateAll();
+    await refreshAll();
     if (failure !== null) {
         toasts.push({ type: "error", title: tr("mix_view.keep"), message: failure });
         return;
@@ -63,7 +63,7 @@ async function saveMix(spec: SpecMix, liste: TrackListRow[]) {
 async function deleteMix(cle: string, playlist: Playlist) {
     if (!toastFailure(await sendJson(`/api/playlists/${playlist.id}`, "DELETE"), playlist.name)) return;
     forget(cle);
-    await invalidateAll();
+    await refreshAll();
     toasts.push({ type: "success", title: playlist.name, message: get(t)("mix_view.deleted") });
 }
 

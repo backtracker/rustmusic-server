@@ -1,6 +1,6 @@
 <script lang="ts">
   // Plaque d'une qualité : « HR », « CD », « DSD », « MP3 ». Couleurs : `.teinte` (views.css).
-  import type { Tone } from "$lib/types/response/library";
+  import type { Tone } from "#lib/types/response/library.ts";
 
   let { tone, text, size = "xs" }: { tone: Tone; text: string; size?: "xs" | "sm" | "lg" } = $props();
 

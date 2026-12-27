@@ -1,14 +1,14 @@
 <script lang="ts">
 // Ligne de compositeur de la liste (0.4) : pastille (lecture au survol), nom, albums, titres, durée, actions.
 import Icon from "@iconify/svelte";
-import { t, tc } from "$lib/i18n/i18n";
-import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-import ArtistAvatar from "$lib/components/ui/image/ArtistAvatar.svelte";
-import { handleComposerAddToQueue, handleComposerPlay } from "$lib/actions/library/PlayAction";
-import { listenDuration } from "$lib/utils/date";
+import { t, tc } from "#lib/i18n/i18n.ts";
+import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+import ArtistAvatar from "#lib/components/ui/image/ArtistAvatar.svelte";
+import { handleComposerAddToQueue, handleComposerPlay } from "#lib/actions/library/PlayAction.ts";
+import { listenDuration } from "#lib/utils/date.ts";
 import ComposerMenu from "./ComposerMenu.svelte";
-import type { ComposerView } from "$lib/types/response/library";
-import { menuPoint, withoutNavigating } from "$lib/utils/cardEvents";
+import type { ComposerView } from "#lib/types/response/library.ts";
+import { menuPoint, withoutNavigating } from "#lib/utils/cardEvents.ts";
 
 let { libraryId, composer }: { libraryId: number; composer: ComposerView } = $props();
 

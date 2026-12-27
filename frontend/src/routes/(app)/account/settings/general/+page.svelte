@@ -2,14 +2,14 @@
   // Général (0.4) : langue, lecture, intégration au système. Les réglages propres au
   // bureau (lancement au démarrage, zone de notification, scan au lancement) n'ont pas
   // de sens dans un onglet : ils ne sont pas repris.
-  import { settingsStore, type SettingKey } from "$lib/stores/settings/settings.store";
-  import { LANGUAGES, lang, setLang, t, type Lang } from "$lib/i18n/i18n";
+  import { settingsStore, type SettingKey } from "#lib/stores/settings/settings.store.ts";
+  import { LANGUAGES, lang, setLang, t, type Lang } from "#lib/i18n/i18n.ts";
   import { page } from "$app/state";
-  import { readPolicy } from "$lib/utils/versions";
-  import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-  import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
-  import SelectField from "$lib/components/ui/input/SelectField.svelte";
-  import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
+  import { readPolicy } from "#lib/utils/versions.ts";
+  import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+  import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
+  import SelectField from "#lib/components/ui/input/SelectField.svelte";
+  import ToggleSwitch from "#lib/components/ui/input/ToggleSwitch.svelte";
 
   type Interrupteur = { cle: SettingKey; titre: string; desc: string; motsCles?: string };
 

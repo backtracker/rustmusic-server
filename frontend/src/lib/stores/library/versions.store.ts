@@ -1,12 +1,12 @@
 import { derived, get, writable } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
-import { fetchList, sendOrToast } from "$lib/api/notify";
-import { player } from "$lib/stores/player/player.store";
-import { settingsStore } from "$lib/stores/settings/settings.store";
-import { discOrder } from "$lib/utils/sortKey";
-import { AlbumVersions, readPolicy } from "$lib/utils/versions";
-import type { AlbumGroup, AlbumListRow, AlbumVersionsData, TrackListRow, VersionFile } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { fetchList, sendOrToast } from "#lib/api/notify.ts";
+import { player } from "#lib/stores/player/player.store.ts";
+import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+import { discOrder } from "#lib/utils/sortKey.ts";
+import { AlbumVersions, readPolicy } from "#lib/utils/versions.ts";
+import type { AlbumGroup, AlbumListRow, AlbumVersionsData, TrackListRow, VersionFile } from "#lib/types/response/library.ts";
 
 // Les albums du profil présents en plusieurs qualités (GET /api/libraries/versions), et la
 // qualité choisie pour chacun. Réglage éteint : rien à réunir, tout s'affiche fichier par fichier.

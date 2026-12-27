@@ -1,21 +1,21 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import { t, lang } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { player, playerTime } from "$lib/stores/player/player.store";
-  import { recent } from "$lib/stores/recent/recent.store";
-  import { liked } from "$lib/stores/playlist/like.store";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import { queuePanelOpened, lyricsPanelOpened } from "$lib/stores/ui/panels.store";
-  import { playInAlbum, playPaths } from "$lib/actions/player/PlayerAction";
-  import { formatTime, dateToYear, ilYA } from "$lib/utils/date";
-  import { displayTitle } from "$lib/utils/text";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-  import BlurredCover from "$lib/components/ui/image/BlurredCover.svelte";
-  import InstallDisc from "$lib/components/install/InstallDisc.svelte";
-  import type { TrackListRow, TrackLocation } from "$lib/types/response/library";
-  import { albumLink, artistLink, locateOne } from "$lib/utils/trackLocation";
-  import { decadeOf, isDated } from "$lib/utils/period";
+  import { t, lang } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { player, playerTime } from "#lib/stores/player/player.store.ts";
+  import { recent } from "#lib/stores/recent/recent.store.ts";
+  import { liked } from "#lib/stores/playlist/like.store.ts";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import { queuePanelOpened, lyricsPanelOpened } from "#lib/stores/ui/panels.store.ts";
+  import { playInAlbum, playPaths } from "#lib/actions/player/PlayerAction.ts";
+  import { formatTime, dateToYear, ilYA } from "#lib/utils/date.ts";
+  import { displayTitle } from "#lib/utils/text.ts";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+  import BlurredCover from "#lib/components/ui/image/BlurredCover.svelte";
+  import InstallDisc from "#lib/components/install/InstallDisc.svelte";
+  import type { TrackListRow, TrackLocation } from "#lib/types/response/library.ts";
+  import { albumLink, artistLink, locateOne } from "#lib/utils/trackLocation.ts";
+  import { decadeOf, isDated } from "#lib/utils/period.ts";
 
   let { onajouter, peutAjouter = true, libraryId = null, ancreRecents = false, totalTitres = 0 }: {
     onajouter: () => void;

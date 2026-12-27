@@ -1,6 +1,6 @@
 // Lignes de l'atelier de tags : les valeurs du fichier, et celles que l'on corrige avant d'écrire.
 
-import type { TagField, WorkshopTrack } from "$lib/types/response/tags";
+import type { TagField, WorkshopTrack } from "#lib/types/response/tags.ts";
 
 export const TAG_FIELDS: TagField[] = ["track_number", "title", "artist", "album", "album_artist", "disc_number", "year", "genre", "composer", "total_tracks", "total_discs", "comment"];
 

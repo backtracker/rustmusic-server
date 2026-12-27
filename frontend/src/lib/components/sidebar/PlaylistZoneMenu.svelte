@@ -3,9 +3,9 @@
     // playlists, organiser la barre, les raccourcis à interrupteur, réglages d'affichage.
     import Icon from "@iconify/svelte";
 
-    import { t } from "$lib/i18n/i18n";
-    import { shellSettings } from "$lib/stores/ui/shellSettings.store";
-    import { settingsStore } from "$lib/stores/settings/settings.store";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { shellSettings } from "#lib/stores/ui/shellSettings.store.ts";
+    import { settingsStore } from "#lib/stores/settings/settings.store.ts";
     import SidebarMenuShell from "./SidebarMenuShell.svelte";
 
     let {

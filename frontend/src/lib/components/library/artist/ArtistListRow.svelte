@@ -1,16 +1,16 @@
 <script lang="ts">
 // Ligne d'artiste de la liste (0.4) : portrait (lecture au survol), nom, albums, titres, durée, actions.
 import Icon from "@iconify/svelte";
-import { t, tc } from "$lib/i18n/i18n";
-import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-import SelectionCheck from "$lib/components/ui/selection/SelectionCheck.svelte";
-import LibraryItemMenu from "$lib/components/ui/contextmenu/LibraryItemMenu.svelte";
-import { handleArtistAddToQueue, handleArtistPlay } from "$lib/actions/library/PlayAction";
-import { selectionStore } from "$lib/stores/library/selection.store";
-import { groupKey, toggleGroupSelection } from "$lib/utils/selectionGroups";
-import { listenDuration } from "$lib/utils/date";
-import type { ArtistListRow } from "$lib/types/response/library";
-import { menuPoint, withoutNavigating } from "$lib/utils/cardEvents";
+import { t, tc } from "#lib/i18n/i18n.ts";
+import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+import SelectionCheck from "#lib/components/ui/selection/SelectionCheck.svelte";
+import LibraryItemMenu from "#lib/components/ui/contextmenu/LibraryItemMenu.svelte";
+import { handleArtistAddToQueue, handleArtistPlay } from "#lib/actions/library/PlayAction.ts";
+import { selectionStore } from "#lib/stores/library/selection.store.ts";
+import { groupKey, toggleGroupSelection } from "#lib/utils/selectionGroups.ts";
+import { listenDuration } from "#lib/utils/date.ts";
+import type { ArtistListRow } from "#lib/types/response/library.ts";
+import { menuPoint, withoutNavigating } from "#lib/utils/cardEvents.ts";
 
 // `query` : les filtres de la liste, que la fiche reprend.
 let { libraryId, artist, query = "" }: { libraryId: number; artist: ArtistListRow; query?: string } = $props();

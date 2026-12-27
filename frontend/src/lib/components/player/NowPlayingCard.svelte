@@ -3,10 +3,10 @@
     // Posée sur leur fond sombre flouté.
     import Icon from "@iconify/svelte";
 
-    import { t } from "$lib/i18n/i18n";
-    import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-    import { player, playerTime } from "$lib/stores/player/player.store";
-    import { minutesSeconds } from "$lib/utils/audioChain";
+    import { t } from "#lib/i18n/i18n.ts";
+    import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+    import { player, playerTime } from "#lib/stores/player/player.store.ts";
+    import { minutesSeconds } from "#lib/utils/audioChain.ts";
 
     const media = $derived($player.media);
     const track = $derived(media ? null : ($player.queue[$player.index] ?? null));

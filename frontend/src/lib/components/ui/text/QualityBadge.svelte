@@ -1,6 +1,6 @@
 <script lang="ts">
   // Badge de qualité (0.4) ; couleurs : `.teinte` (views.css).
-  import type { PalierPiste } from "$lib/utils/audioFormat";
+  import type { PalierPiste } from "#lib/utils/audioFormat.ts";
 
   let { palier, texte, mono = true, class: classes = "" }: { palier: PalierPiste; texte: string; mono?: boolean; class?: string } = $props();
 </script>

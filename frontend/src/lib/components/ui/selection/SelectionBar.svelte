@@ -4,20 +4,20 @@
   // ne s'affichent que pour eux.
   import Icon from "@iconify/svelte";
   import { fly } from "svelte/transition";
-  import { goto, invalidateAll } from "$app/navigation";
+  import { goto, refreshAll } from "$app/navigation";
   import { page } from "$app/state";
-  import { t, tc, lang } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { addToPlaylist } from "$lib/actions/playlist/PlaylistAction";
-  import { selectionStore } from "$lib/stores/library/selection.store";
-  import { tagWorkshop } from "$lib/stores/library/tagWorkshop.store";
-  import { player } from "$lib/stores/player/player.store";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import TagEditor from "$lib/components/tags/TagEditor.svelte";
-  import type { Playlist } from "$lib/types/response/playlist";
-  import { closeOnOutside } from "$lib/utils/portal";
-  import { toastFailure } from "$lib/api/notify";
+  import { t, tc, lang } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { addToPlaylist } from "#lib/actions/playlist/PlaylistAction.ts";
+  import { selectionStore } from "#lib/stores/library/selection.store.ts";
+  import { tagWorkshop } from "#lib/stores/library/tagWorkshop.store.ts";
+  import { player } from "#lib/stores/player/player.store.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import TagEditor from "#lib/components/tags/TagEditor.svelte";
+  import type { Playlist } from "#lib/types/response/playlist.ts";
+  import { closeOnOutside } from "#lib/utils/portal.ts";
+  import { toastFailure } from "#lib/api/notify.ts";
 
   const selection = $derived($selectionStore);
   const canSelectAll = selectionStore.canSelectAll;
@@ -77,7 +77,7 @@
       toasts.push({ type: "info", title: $t("tags.edit"), message: `${all.length - writable.length} ${$t("tags.skipped_unsupported")}` });
     }
     selectionStore.stop();
-    popinStore.open($t("tags.edit"), TagEditor, { paths: writable, onsaved: () => invalidateAll() }, { size: "xl", icon: "lucide:tags" });
+    popinStore.open($t("tags.edit"), TagEditor, { paths: writable, onsaved: () => refreshAll() }, { size: "xl", icon: "lucide:tags" });
   }
 
   /** Le jeu de travail passe par le magasin : cinquante chemins ne tiennent pas dans une URL. */

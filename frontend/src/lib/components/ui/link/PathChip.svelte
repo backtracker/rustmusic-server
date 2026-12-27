@@ -2,9 +2,9 @@
   // Chemin en police mono avec « copier » (0.4). Le client web n'a pas accès à
   // l'explorateur du serveur : « ouvrir le dossier » de la 0.4 n'a pas d'équivalent ici.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import { copyText } from "$lib/utils/clipboard";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import { copyText } from "#lib/utils/clipboard.ts";
 
   let { chemin }: { chemin: string } = $props();
 

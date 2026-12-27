@@ -7,7 +7,7 @@
   // Carte de données des fiches (mix, niveau de qualité) : un titre, puis une barre par
   // élément, longue en proportion du plus gros ; à droite, le nombre et la part du total.
   import Icon from "@iconify/svelte";
-  import { formatNumber } from "$lib/utils/format";
+  import { formatNumber } from "#lib/utils/format.ts";
 
   let { titre, icone, barres, total }: {
     titre: string;

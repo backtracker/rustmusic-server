@@ -2,9 +2,9 @@
 // l'édition des tuiles, le réglage d'Apparence et le menu d'un onglet.
 import { get } from "svelte/store";
 
-import { moveTab, readTabs, toggleTab } from "$lib/config/libraryLayout";
-import type { LibraryTabKey } from "$lib/config/libraryTabs";
-import { settingsStore } from "$lib/stores/settings/settings.store";
+import { moveTab, readTabs, toggleTab } from "#lib/config/libraryLayout.ts";
+import type { LibraryTabKey } from "#lib/config/libraryTabs.ts";
+import { settingsStore } from "#lib/stores/settings/settings.store.ts";
 
 export const currentTabs = () => readTabs(get(settingsStore).library_tabs);
 

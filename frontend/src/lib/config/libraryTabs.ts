@@ -3,7 +3,7 @@
 // Le serveur y ajoute ses vues propres (statistiques, gestion, atelier de tags). Playlists
 // n'est pas une section de la bibliothèque (elles sont au profil) mais se coche comme elles.
 
-import { readLocal, writeLocal } from "$lib/utils/storage";
+import { readLocal, writeLocal } from "#lib/utils/storage.ts";
 
 export type LibraryTabKey = "tracks" | "albums" | "artists" | "genres" | "years" | "quality" | "folders" | "mixes" | "playlists" | "stats" | "manage" | "tags";
 

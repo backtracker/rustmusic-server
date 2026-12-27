@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { addToPlaylist, sendTracks } from "$lib/actions/playlist/PlaylistAction";
-import { sendJson } from "$lib/api/json";
-import { lang, ready } from "$lib/i18n/i18n";
-import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
+import { addToPlaylist, sendTracks } from "#lib/actions/playlist/PlaylistAction.ts";
+import { sendJson } from "#lib/api/json.ts";
+import { lang, ready } from "#lib/i18n/i18n.ts";
+import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
 
-vi.mock("$app/navigation", () => ({ invalidateAll: vi.fn(async () => {}) }));
-vi.mock("$lib/stores/playlist/covers.store", () => ({ couverturesPlaylists: { refresh: vi.fn(async () => {}) } }));
-vi.mock("$lib/api/json", () => ({ sendJson: vi.fn() }));
+vi.mock("$app/navigation", () => ({ refreshAll: vi.fn(async () => {}) }));
+vi.mock("#lib/stores/playlist/covers.store.ts", () => ({ couverturesPlaylists: { refresh: vi.fn(async () => {}) } }));
+vi.mock("#lib/api/json.ts", () => ({ sendJson: vi.fn() }));
 
 const send = vi.mocked(sendJson);
 const push = vi.spyOn(toasts, "push");

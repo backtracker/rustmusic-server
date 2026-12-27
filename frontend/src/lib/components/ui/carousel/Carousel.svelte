@@ -2,7 +2,7 @@
   // Rangée défilante sans barre : flèches aux bords et fondu tant qu'il reste à voir (0.4).
   import Icon from "@iconify/svelte";
   import type { Snippet } from "svelte";
-  import { t } from "$lib/i18n/i18n";
+  import { t } from "#lib/i18n/i18n.ts";
 
   let {
     children,

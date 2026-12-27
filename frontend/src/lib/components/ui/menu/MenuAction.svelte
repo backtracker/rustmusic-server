@@ -3,7 +3,7 @@
   // `fin` : flèche ou compteur, `alerte` : tuile ambrée, `tourne` : tâche en cours (un anneau remplace
   // l'icône), `progression` : son pourcentage, s'il est connu.
   import Icon from "@iconify/svelte";
-  import { formatNumber } from "$lib/utils/format";
+  import { formatNumber } from "#lib/utils/format.ts";
 
   let {
     icon,

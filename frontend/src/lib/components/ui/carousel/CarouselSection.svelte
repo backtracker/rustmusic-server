@@ -2,9 +2,9 @@
   // Section titrée (0.4) : carrousel de cartes (flèches dans l'en-tête) en grille, lignes en liste.
   import Icon from "@iconify/svelte";
   import type { Snippet } from "svelte";
-  import { t } from "$lib/i18n/i18n";
+  import { t } from "#lib/i18n/i18n.ts";
   import Carousel from "./Carousel.svelte";
-  import ToolbarButton from "$lib/components/ui/button/ToolbarButton.svelte";
+  import ToolbarButton from "#lib/components/ui/button/ToolbarButton.svelte";
 
   let {
     titre,

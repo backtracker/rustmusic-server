@@ -5,16 +5,16 @@
     import Icon from "@iconify/svelte";
     import { fade } from "svelte/transition";
 
-    import { t } from "$lib/i18n/i18n";
-    import LoadingRing from "$lib/components/ui/loader/LoadingRing.svelte";
+    import { t } from "#lib/i18n/i18n.ts";
+    import LoadingRing from "#lib/components/ui/loader/LoadingRing.svelte";
     import MiniVolume from "./MiniVolume.svelte";
     import PlayerProgressBar from "./PlayerProgressBar.svelte";
-    import { player, playerTime } from "$lib/stores/player/player.store";
-    import { couleurMorceau } from "$lib/stores/player/trackColor.store";
-    import { exitMicroPlayer } from "$lib/stores/ui/miniPlayer.store";
-    import { minutesSeconds } from "$lib/utils/audioChain";
-    import { motion } from "$lib/utils/motion";
-    import { coverUrl } from "$lib/utils/cover";
+    import { player, playerTime } from "#lib/stores/player/player.store.ts";
+    import { couleurMorceau } from "#lib/stores/player/trackColor.store.ts";
+    import { exitMicroPlayer } from "#lib/stores/ui/miniPlayer.store.ts";
+    import { minutesSeconds } from "#lib/utils/audioChain.ts";
+    import { motion } from "#lib/utils/motion.ts";
+    import { coverUrl } from "#lib/utils/cover.ts";
 
     let { fenetre = false, onclose }: { fenetre?: boolean; onclose: () => void } = $props();
 

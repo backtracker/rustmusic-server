@@ -1,7 +1,7 @@
 import { get, writable } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
-import { toastFailure } from "$lib/api/notify";
+import { sendJson } from "#lib/api/json.ts";
+import { toastFailure } from "#lib/api/notify.ts";
 
 // Réglages du profil (clé → valeur texte, comme la table `settings` de la
 // 0.4), gardés par le serveur : GET/PUT /api/account/settings. Un réglage
@@ -194,7 +194,7 @@ async function setMany(values: Partial<ProfilSettings>): Promise<boolean> {
     }
     // « Un clic = lecture » est aussi lu par les lignes de morceaux (trackPrefs, chargé à part) : il suit.
     if ("single_click_play" in values) {
-        const { trackPrefs } = await import("$lib/stores/library/trackColumns.store");
+        const { trackPrefs } = await import("#lib/stores/library/trackColumns.store.ts");
         if (get(trackPrefs).single_click_play !== values.single_click_play) await trackPrefs.set("single_click_play", values.single_click_play ?? DEFAULTS.single_click_play);
     }
     return true;

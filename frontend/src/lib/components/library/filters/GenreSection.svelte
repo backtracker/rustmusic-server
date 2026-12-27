@@ -1,10 +1,10 @@
 <script lang="ts">
   // Section Genres du panneau Filtres : la liste à cocher, puis « Sans genre » en case à cocher
   // (le champ s'éteint quand elle est cochée : les deux s'excluent).
-  import { t } from "$lib/i18n/i18n";
-  import FilterSection from "$lib/components/library/filters/FilterSection.svelte";
-  import Checklist from "$lib/components/library/filters/Checklist.svelte";
-  import CheckRow from "$lib/components/library/filters/CheckRow.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import FilterSection from "#lib/components/library/filters/FilterSection.svelte";
+  import Checklist from "#lib/components/library/filters/Checklist.svelte";
+  import CheckRow from "#lib/components/library/filters/CheckRow.svelte";
 
   let {
     items,

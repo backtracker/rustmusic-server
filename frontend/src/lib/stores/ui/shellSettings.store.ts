@@ -5,7 +5,7 @@
 
 import { derived, get } from "svelte/store";
 
-import { settingsStore, type SettingKey } from "$lib/stores/settings/settings.store";
+import { settingsStore, type SettingKey } from "#lib/stores/settings/settings.store.ts";
 
 export type ShellSettings = {
     sidebar_collapsed: boolean;

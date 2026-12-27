@@ -3,8 +3,8 @@
   // de pastilles (ce qui est pris en charge) qui défilent en sens contraires.
   // Sans rien de tout ça, quelques petites icônes flottent autour.
   import Icon from "@iconify/svelte";
-  import type { WhatsNewSlide } from "$lib/config/whatsNew";
-  import { t } from "$lib/i18n/i18n";
+  import type { WhatsNewSlide } from "#lib/config/whatsNew.ts";
+  import { t } from "#lib/i18n/i18n.ts";
 
   // Sans flou d'arrière-plan ni filtre : WebKitGTK les recalcule à chaque image du défilement,
   // et peint en noir une couche floutée montée hors écran (les diapos voisines).

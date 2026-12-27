@@ -1,14 +1,14 @@
 import { get } from "svelte/store";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { renewSession } from "$lib/api/http";
-import { sendJson } from "$lib/api/json";
-import type { Media } from "$lib/stores/player/player.state";
-import type { TrackListRow } from "$lib/types/response/library";
+import { renewSession } from "#lib/api/http.ts";
+import { sendJson } from "#lib/api/json.ts";
+import type { Media } from "#lib/stores/player/player.state.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 vi.mock("$app/navigation", () => ({ invalidate: vi.fn(async () => {}) }));
-vi.mock("$lib/api/http", () => ({ apiFetch: vi.fn(async () => new Response("{}")), renewSession: vi.fn(async () => true) }));
-vi.mock("$lib/api/json", () => ({ sendJson: vi.fn(async () => ({ result: { valid: true, data: null, errors: {} }, error: null })) }));
+vi.mock("#lib/api/http.ts", () => ({ apiFetch: vi.fn(async () => new Response("{}")), renewSession: vi.fn(async () => true) }));
+vi.mock("#lib/api/json.ts", () => ({ sendJson: vi.fn(async () => ({ result: { valid: true, data: null, errors: {} }, error: null })) }));
 
 const hls = vi.hoisted(() => ({ attached: 0, destroyed: 0, loaded: Promise.resolve() as Promise<void>, fatal: () => {} }));
 vi.mock("hls.js", async () => {
@@ -100,8 +100,8 @@ const radio: Media = { kind: "radio", title: "FIP", subtitle: null, image: null,
 const send = vi.mocked(sendJson);
 const settle = () => new Promise<void>((done) => setTimeout(done));
 
-let player: typeof import("$lib/stores/player/player.store").player;
-let playerTime: typeof import("$lib/stores/player/player.store").playerTime;
+let player: typeof import("#lib/stores/player/player.store.ts").player;
+let playerTime: typeof import("#lib/stores/player/player.store.ts").playerTime;
 /** L'élément qu'on entend : le seul en lecture. */
 const heard = () => FakeAudio.all.filter((el) => !el.paused);
 const sent = (url: string) => send.mock.calls.filter((c) => c[0] === url);
@@ -114,7 +114,7 @@ beforeEach(async () => {
     vi.stubGlobal("Audio", FakeAudio);
     send.mockClear();
     vi.mocked(renewSession).mockClear().mockResolvedValue(true);
-    ({ player, playerTime } = await import("$lib/stores/player/player.store"));
+    ({ player, playerTime } = await import("#lib/stores/player/player.store.ts"));
 });
 
 describe("morceau suivant préparé d'avance", () => {

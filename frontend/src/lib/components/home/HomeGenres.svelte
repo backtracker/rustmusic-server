@@ -1,13 +1,13 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
   import { goto } from "$app/navigation";
-  import { t } from "$lib/i18n/i18n";
-  import { formatNumber } from "$lib/utils/format";
-  import { hue } from "$lib/utils/text";
-  import { genreIcon } from "$lib/utils/genreIcon";
-  import type { GenreView } from "$lib/types/response/library";
-  import { gridColumns } from "$lib/utils/grid";
-  import { fit, tier } from "$lib/config/homeLayout";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import { hue } from "#lib/utils/text.ts";
+  import { genreIcon } from "#lib/utils/genreIcon.ts";
+  import type { GenreView } from "#lib/types/response/library.ts";
+  import { gridColumns } from "#lib/utils/grid.ts";
+  import { fit, tier } from "#lib/config/homeLayout.ts";
 
   let { libraryId, genres }: { libraryId: number; genres: GenreView[] } = $props();
 

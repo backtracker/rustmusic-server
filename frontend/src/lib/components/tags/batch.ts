@@ -1,7 +1,7 @@
 // Lance un lot d'écriture de tags puis suit sa progression jusqu'au bilan.
 
-import { sendJson } from "$lib/api/json";
-import type { BatchProgress, BatchReport, BatchState } from "$lib/types/response/tags";
+import { sendJson } from "#lib/api/json.ts";
+import type { BatchProgress, BatchReport, BatchState } from "#lib/types/response/tags.ts";
 
 const POLL = 400;
 /** Relevés sans nouvelle du lot avant d'abandonner (30 s) : une coupure passagère ne vaut pas un échec. */

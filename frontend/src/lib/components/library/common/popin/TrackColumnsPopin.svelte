@@ -4,13 +4,13 @@
   // Rien n'est écrit avant « Appliquer » : on édite une copie.
   import { onMount } from "svelte";
   import Icon from "@iconify/svelte";
-  import ClearButton from "$lib/components/ui/input/ClearButton.svelte";
+  import ClearButton from "#lib/components/ui/input/ClearButton.svelte";
   import { fade, scale } from "svelte/transition";
-  import { t } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { portal } from "$lib/utils/portal";
-  import { COLONNES_FIXES, COLONNES_PAR_DEFAUT, tagTitle, columnLabel, isOfferableTag, type TrackColumn } from "$lib/config/trackColumns";
-  import { dialogFocus } from "$lib/utils/dialogFocus";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { portal } from "#lib/utils/portal.ts";
+  import { COLONNES_FIXES, COLONNES_PAR_DEFAUT, tagTitle, columnLabel, isOfferableTag, type TrackColumn } from "#lib/config/trackColumns.ts";
+  import { dialogFocus } from "#lib/utils/dialogFocus.ts";
 
   type TagCandidate = { key: string; filled: number };
 

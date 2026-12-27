@@ -2,17 +2,17 @@
   // Les actions d'une playlist, au clic droit sur sa carte (repris de la 0.4) : lire, modifier,
   // exporter en .m3u, export automatique, épingler, supprimer.
   import Icon from "@iconify/svelte";
-  import ContextMenuShell from "$lib/components/ui/contextmenu/ContextMenuShell.svelte";
+  import ContextMenuShell from "#lib/components/ui/contextmenu/ContextMenuShell.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { t } from "$lib/i18n/i18n";
-  import { player } from "$lib/stores/player/player.store";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import { exportM3u, playlistTracks, removePlaylist, setAutoExport, setPinned } from "$lib/actions/playlist/PlaylistAction";
-  import EditPlaylistPopin from "$lib/components/playlist/popin/EditPlaylistPopin.svelte";
-  import SmartPlaylistPopin from "$lib/components/playlist/smart/SmartPlaylistPopin.svelte";
-  import type { Playlist } from "$lib/types/response/playlist";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { player } from "#lib/stores/player/player.store.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import { exportM3u, playlistTracks, removePlaylist, setAutoExport, setPinned } from "#lib/actions/playlist/PlaylistAction.ts";
+  import EditPlaylistPopin from "#lib/components/playlist/popin/EditPlaylistPopin.svelte";
+  import SmartPlaylistPopin from "#lib/components/playlist/smart/SmartPlaylistPopin.svelte";
+  import type { Playlist } from "#lib/types/response/playlist.ts";
 
   let { x, y, playlist: cible, onclose }: {
     x: number;

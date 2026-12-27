@@ -1,11 +1,11 @@
 import { error, redirect } from "@sveltejs/kit";
 import { get } from "svelte/store";
-import { t } from "$lib/i18n/i18n";
+import { t } from "#lib/i18n/i18n.ts";
 import type { PageLoad } from "./$types";
 
-import { apiFetch } from "$lib/api/http";
-import type { HttpResponse } from "$lib/types/common/http-response";
-import type { MailSettingsData } from "$lib/types/response/admin";
+import { apiFetch } from "#lib/api/http.ts";
+import type { HttpResponse } from "#lib/types/common/http-response.ts";
+import type { MailSettingsData } from "#lib/types/response/admin.ts";
 
 // Réservé aux administrateurs : le serveur refuse de toute façon (403),
 // on évite juste d'afficher une page inutilisable.

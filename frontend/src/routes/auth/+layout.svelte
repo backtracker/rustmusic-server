@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import LogoRustMusic from "$lib/components/ui/logo/LogoRustMusic.svelte";
+  import LogoRustMusic from "#lib/components/ui/logo/LogoRustMusic.svelte";
 
   let { children } = $props();
 </script>

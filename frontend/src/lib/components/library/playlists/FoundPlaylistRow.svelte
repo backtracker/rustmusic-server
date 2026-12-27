@@ -1,10 +1,10 @@
 <script lang="ts">
   // Une liste trouvée sur le disque : sa case, sa mosaïque et la part de ses titres retrouvés.
   import Icon from "@iconify/svelte";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { formatNumber } from "$lib/utils/format";
-  import CoverMosaic from "$lib/components/ui/image/CoverMosaic.svelte";
-  import type { FoundList } from "$lib/types/response/playlist";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import CoverMosaic from "#lib/components/ui/image/CoverMosaic.svelte";
+  import type { FoundList } from "#lib/types/response/playlist.ts";
 
   let { list, checked, ontoggle }: { list: FoundList; checked: boolean; ontoggle: () => void } = $props();
 

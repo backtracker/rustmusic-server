@@ -5,9 +5,9 @@
   // reçu. Échap ou un clic à côté referme la liste, pas le panneau. Par défaut : les genres.
   import { tick } from "svelte";
   import Icon from "@iconify/svelte";
-  import ClearButton from "$lib/components/ui/input/ClearButton.svelte";
-  import { t } from "$lib/i18n/i18n";
-  import { formatNumber } from "$lib/utils/format";
+  import ClearButton from "#lib/components/ui/input/ClearButton.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
 
   let {
     items,

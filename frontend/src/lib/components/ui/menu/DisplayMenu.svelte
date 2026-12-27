@@ -1,8 +1,8 @@
 <script lang="ts">
   // Bouton « ⋯ » des options d'affichage d'une liste de titres : densité des lignes et, si fourni, les jaquettes.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import { rowDensity, type RowDensity } from "$lib/stores/library/rowDensity.store";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { rowDensity, type RowDensity } from "#lib/stores/library/rowDensity.store.ts";
   import Menu from "./Menu.svelte";
 
   let { jaquettes = null, onjaquettes }: {

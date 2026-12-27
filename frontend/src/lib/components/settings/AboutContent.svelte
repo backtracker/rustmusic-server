@@ -3,15 +3,15 @@
   // s'installe pas de mise à jour : un administrateur vérifie la dernière version du serveur.
   import Icon from "@iconify/svelte";
   import { page } from "$app/state";
-  import { t } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { APP_VERSION } from "$lib/config/whatsNew";
-  import { SUPPORT_LINKS } from "$lib/config/support";
-  import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-  import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
-  import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-  import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-  import Badge from "$lib/components/ui/text/Badge.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { APP_VERSION } from "#lib/config/whatsNew.ts";
+  import { SUPPORT_LINKS } from "#lib/config/support.ts";
+  import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+  import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
+  import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+  import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+  import Badge from "#lib/components/ui/text/Badge.svelte";
 
   type Update = { current: string; latest: string | null; available: boolean; url: string | null };
 

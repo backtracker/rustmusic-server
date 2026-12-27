@@ -1,4 +1,4 @@
-import type { SettingKey } from "$lib/stores/settings/settings.store";
+import type { SettingKey } from "#lib/stores/settings/settings.store.ts";
 
 // Sections des réglages, dans l'ordre de la navigation de la 0.4 : d'abord celles
 // du profil (général, apparence…), puis celles du compte, celles du serveur

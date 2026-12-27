@@ -2,20 +2,20 @@
   import Icon from "@iconify/svelte";
   import { onMount } from "svelte";
   import { page } from "$app/state";
-  import { t, tc, lang } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { refreshPlaylists } from "$lib/actions/playlist/PlaylistAction";
-  import { forget } from "$lib/stores/mix/mix.store";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import { minutesSeconds } from "$lib/utils/audioFormat";
-  import type { Library } from "$lib/types/response/library";
-  import type { Playlist } from "$lib/types/response/playlist";
+  import { t, tc, lang } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { refreshPlaylists } from "#lib/actions/playlist/PlaylistAction.ts";
+  import { forget } from "#lib/stores/mix/mix.store.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import { minutesSeconds } from "#lib/utils/audioFormat.ts";
+  import type { Library } from "#lib/types/response/library.ts";
+  import type { Playlist } from "#lib/types/response/playlist.ts";
   import { PLAYLIST_COLORS, PLAYLIST_ICONS } from "../playlistConfig";
   import RuleGroup from "./RuleGroup.svelte";
   import { PRESETS, type Preset } from "./presets";
   import { fieldLabel, pruneGroup, type FieldOption, type Group, type Limit, type Vocabulary } from "./types";
-  import PlaylistLook from "$lib/components/playlist/popin/PlaylistLook.svelte";
-  import { failureOf } from "$lib/api/notify";
+  import PlaylistLook from "#lib/components/playlist/popin/PlaylistLook.svelte";
+  import { failureOf } from "#lib/api/notify.ts";
 
   /**
    * Composer une playlist intelligente (0.4).

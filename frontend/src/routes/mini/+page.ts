@@ -1,8 +1,8 @@
 import { redirect } from "@sveltejs/kit";
 import type { PageLoad } from "./$types";
 
-import { apiFetch } from "$lib/api/http";
-import { settingsStore } from "$lib/stores/settings/settings.store";
+import { apiFetch } from "#lib/api/http.ts";
+import { settingsStore } from "#lib/stores/settings/settings.store.ts";
 
 // Le mini-lecteur (fenêtre compacte de l'application installée) : session exigée.
 export const load: PageLoad = async ({ fetch }) => {

@@ -3,7 +3,7 @@
 
 import { get } from "svelte/store";
 
-import { lang } from "$lib/i18n/i18n";
+import { lang } from "#lib/i18n/i18n.ts";
 
 /**
  * Une date du serveur : « AAAA-MM-JJ HH:MM:SS » (SQLite, sans fuseau) est en UTC ;

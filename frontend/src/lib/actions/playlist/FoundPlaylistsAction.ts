@@ -1,15 +1,15 @@
 import { get } from "svelte/store";
 import { goto } from "$app/navigation";
 
-import { t, tc } from "$lib/i18n/i18n";
-import { sendJson } from "$lib/api/json";
-import { sendOrToast } from "$lib/api/notify";
-import { refreshPlaylists } from "$lib/actions/playlist/PlaylistAction";
-import { foundPlaylists } from "$lib/stores/playlist/foundPlaylists.store";
-import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-import { formatNumber } from "$lib/utils/format";
-import { importTotals } from "$lib/utils/foundPlaylists";
-import type { FoundImport, FoundNews } from "$lib/types/response/playlist";
+import { t, tc } from "#lib/i18n/i18n.ts";
+import { sendJson } from "#lib/api/json.ts";
+import { sendOrToast } from "#lib/api/notify.ts";
+import { refreshPlaylists } from "#lib/actions/playlist/PlaylistAction.ts";
+import { foundPlaylists } from "#lib/stores/playlist/foundPlaylists.store.ts";
+import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+import { formatNumber } from "#lib/utils/format.ts";
+import { importTotals } from "#lib/utils/foundPlaylists.ts";
+import type { FoundImport, FoundNews } from "#lib/types/response/playlist.ts";
 
 // Les playlists trouvées pendant l'analyse (#116) : le message de fin, puis l'import.
 

@@ -4,10 +4,10 @@
 
 import { writable } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
-import { sendOrToast } from "$lib/api/notify";
-import { call } from "$lib/stores/podcast/podcast.store";
-import type { RadioStation, SavedRadio, StreamVariant } from "$lib/types/response/online";
+import { sendJson } from "#lib/api/json.ts";
+import { sendOrToast } from "#lib/api/notify.ts";
+import { call } from "#lib/stores/podcast/podcast.store.ts";
+import type { RadioStation, SavedRadio, StreamVariant } from "#lib/types/response/online.ts";
 
 type RadioState = { radios: SavedRadio[]; recent: SavedRadio[]; loaded: boolean };
 

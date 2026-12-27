@@ -2,10 +2,10 @@
   // Carte d'une playlist (0.4) : mosaïque, nom, nature et taille ; la punaise l'épingle dans la barre.
   // L'accueil n'en passe que l'essentiel : sans punaise, menu ni sélection, la carte reste un lien.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-  import SelectionCheck from "$lib/components/ui/selection/SelectionCheck.svelte";
-  import { selectionStore } from "$lib/stores/library/selection.store";
+  import { t } from "#lib/i18n/i18n.ts";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+  import SelectionCheck from "#lib/components/ui/selection/SelectionCheck.svelte";
+  import { selectionStore } from "#lib/stores/library/selection.store.ts";
 
   let {
     href,

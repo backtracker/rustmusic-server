@@ -4,9 +4,9 @@
   import { untrack, type Snippet } from "svelte";
   import { slide } from "svelte/transition";
   import Icon from "@iconify/svelte";
-  import { readLocal, writeLocal } from "$lib/utils/storage";
-  import { rechercheReglages } from "$lib/stores/ui/settingsSearch.store";
-  import { plis, toutPlier } from "$lib/stores/ui/settingsFold.store";
+  import { readLocal, writeLocal } from "#lib/utils/storage.ts";
+  import { rechercheReglages } from "#lib/stores/ui/settingsSearch.store.ts";
+  import { plis, toutPlier } from "#lib/stores/ui/settingsFold.store.ts";
 
   let {
     title,

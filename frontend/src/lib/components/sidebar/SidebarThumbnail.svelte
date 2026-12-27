@@ -2,7 +2,7 @@
     // Vignette d'une ligne (repris de la 0.4) : mosaïque dès quatre pochettes, une seule
     // sinon, et à défaut un carré de la couleur avec son icône.
     import Icon from "@iconify/svelte";
-    import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
+    import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
 
     let { couvertures = [], couleur, icone = null }: { couvertures?: string[]; couleur: string; icone?: string | null } = $props();
 </script>

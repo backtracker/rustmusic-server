@@ -1,7 +1,7 @@
 import { writable } from "svelte/store";
 
-import { WHATS_NEW_VERSION, slidesFor } from "$lib/config/whatsNew";
-import { readLocal, writeLocal } from "$lib/utils/storage";
+import { WHATS_NEW_VERSION, slidesFor } from "#lib/config/whatsNew.ts";
+import { readLocal, writeLocal } from "#lib/utils/storage.ts";
 
 // Nouveautés de la version (repris de la 0.4), retenues par navigateur.
 // Valeur = version concernée : une version qui apporte ses diapos remet tout à zéro.

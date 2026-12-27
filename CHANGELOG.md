@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Only administrators and the account whose library is being scanned can stop a scan.
 - A two-factor code works only once. Signing in on a second device means waiting for the next code.
 - Sign-in history and ended sessions are erased after 90 days.
+- The web interface is now built with SvelteKit 3. Nothing changes in how it looks or works.
 
 ### Fixed
 

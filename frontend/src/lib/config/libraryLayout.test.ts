@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ONGLETS_PAR_DEFAUT, moveTab, readTabs, resolveTabs, sortTabs, toggleTab } from "$lib/config/libraryLayout";
+import { ONGLETS_PAR_DEFAUT, moveTab, readTabs, resolveTabs, sortTabs, toggleTab } from "#lib/config/libraryLayout.ts";
 
 describe("sections de la bibliothèque", () => {
     it("l'ordre choisi est gardé, les clés inconnues et les doublons écartés", () => {

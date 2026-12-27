@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
     artistMatches, comboMatches, countFilters, filtersQuery, genreCounts, matchesGenres, matchesYear, NO_FILTERS, readListFilters, trackMatches,
     writeListFilters, type ListFilters,
-} from "$lib/utils/listFilters";
-import type { AlbumListRow, ArtistCombo, TrackCombo, TrackListRow } from "$lib/types/response/library";
+} from "#lib/utils/listFilters.ts";
+import type { AlbumListRow, ArtistCombo, TrackCombo, TrackListRow } from "#lib/types/response/library.ts";
 
 const f = (x: Partial<ListFilters>): ListFilters => ({ ...NO_FILTERS, ...x });
 

@@ -4,10 +4,10 @@
   // inconnue (404 de SvelteKit, message anglais) prend le libellé de la langue.
   import Icon from "@iconify/svelte";
   import { page } from "$app/state";
-  import { invalidateAll } from "$app/navigation";
+  import { refreshAll } from "$app/navigation";
 
-  import { t } from "$lib/i18n/i18n";
-  import Button from "$lib/components/ui/button/Button.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import Button from "#lib/components/ui/button/Button.svelte";
 
   const status = $derived(page.status);
   const introuvable = $derived(status === 404);
@@ -24,7 +24,7 @@
   let nouvelEssai = $state(false);
   async function reessayer() {
     nouvelEssai = true;
-    await invalidateAll();
+    await refreshAll();
     nouvelEssai = false;
   }
 </script>

@@ -1,15 +1,15 @@
 <script lang="ts">
 // Carte d'artiste de la grille (0.4) : portrait rond (lecture et menu au survol), nom, albums · titres.
 import Icon from "@iconify/svelte";
-import { t, tc } from "$lib/i18n/i18n";
-import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-import SelectionCheck from "$lib/components/ui/selection/SelectionCheck.svelte";
-import LibraryItemMenu from "$lib/components/ui/contextmenu/LibraryItemMenu.svelte";
-import { handleArtistPlay } from "$lib/actions/library/PlayAction";
-import { selectionStore } from "$lib/stores/library/selection.store";
-import { groupKey, toggleGroupSelection } from "$lib/utils/selectionGroups";
-import type { ArtistListRow } from "$lib/types/response/library";
-import { menuPoint, withoutNavigating } from "$lib/utils/cardEvents";
+import { t, tc } from "#lib/i18n/i18n.ts";
+import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+import SelectionCheck from "#lib/components/ui/selection/SelectionCheck.svelte";
+import LibraryItemMenu from "#lib/components/ui/contextmenu/LibraryItemMenu.svelte";
+import { handleArtistPlay } from "#lib/actions/library/PlayAction.ts";
+import { selectionStore } from "#lib/stores/library/selection.store.ts";
+import { groupKey, toggleGroupSelection } from "#lib/utils/selectionGroups.ts";
+import type { ArtistListRow } from "#lib/types/response/library.ts";
+import { menuPoint, withoutNavigating } from "#lib/utils/cardEvents.ts";
 
 // `query` : les filtres de la liste, que la fiche reprend.
 let { libraryId, artist, query = "" }: { libraryId: number; artist: ArtistListRow; query?: string } = $props();

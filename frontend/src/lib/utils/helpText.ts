@@ -1,4 +1,4 @@
-import { isTerm, type TermeId } from "$lib/config/glossary";
+import { isTerm, type TermeId } from "#lib/config/glossary.ts";
 
 // Balisage des traductions : « [[dac|convertisseur]] » marque un terme expliqué.
 const BALISE = /\[\[([a-z_]+)\|([^\]]+)\]\]/g;

@@ -3,10 +3,10 @@
     import Icon from "@iconify/svelte";
     import { scale } from "svelte/transition";
 
-    import { lang, t } from "$lib/i18n/i18n";
-    import { player, playerTime } from "$lib/stores/player/player.store";
-    import { motion } from "$lib/utils/motion";
-    import { closeOnOutside } from "$lib/utils/portal";
+    import { lang, t } from "#lib/i18n/i18n.ts";
+    import { player, playerTime } from "#lib/stores/player/player.store.ts";
+    import { motion } from "#lib/utils/motion.ts";
+    import { closeOnOutside } from "#lib/utils/portal.ts";
 
     const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
     const MIN = 0.5, MAX = 3, STEP = 0.05;

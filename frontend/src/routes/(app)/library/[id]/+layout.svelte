@@ -5,19 +5,19 @@
     import { navigating, page } from "$app/state";
     import { fade } from "svelte/transition";
 
-    import LibraryHeader from "$lib/components/library/common/LibraryHeader.svelte";
-    import ImportWelcome from "$lib/components/library/common/ImportWelcome.svelte";
-    import LibraryImporting from "$lib/components/library/common/LibraryImporting.svelte";
-    import LibraryAlbumSkeleton from "$lib/components/library/common/skeleton/LibraryAlbumSkeleton.svelte";
-    import LibraryArtistSkeleton from "$lib/components/library/common/skeleton/LibraryArtistSkeleton.svelte";
-    import SelectionBar from "$lib/components/ui/selection/SelectionBar.svelte";
-    import { ongletCourant, rememberTab } from "$lib/config/libraryTabs";
-    import { libraryStore } from "$lib/stores/library/library.store";
-    import { libraryHeader } from "$lib/stores/library/libraryHeader";
-    import { pinsStore } from "$lib/stores/library/pins.store";
-    import { artistCheck } from "$lib/stores/library/artistCheck.store";
-    import { watchPlayStats } from "$lib/stores/library/playStats.store";
-    import { watchLibraryEvents } from "$lib/stores/library/libraryEvents.store";
+    import LibraryHeader from "#lib/components/library/common/LibraryHeader.svelte";
+    import ImportWelcome from "#lib/components/library/common/ImportWelcome.svelte";
+    import LibraryImporting from "#lib/components/library/common/LibraryImporting.svelte";
+    import LibraryAlbumSkeleton from "#lib/components/library/common/skeleton/LibraryAlbumSkeleton.svelte";
+    import LibraryArtistSkeleton from "#lib/components/library/common/skeleton/LibraryArtistSkeleton.svelte";
+    import SelectionBar from "#lib/components/ui/selection/SelectionBar.svelte";
+    import { ongletCourant, rememberTab } from "#lib/config/libraryTabs.ts";
+    import { libraryStore } from "#lib/stores/library/library.store.ts";
+    import { libraryHeader } from "#lib/stores/library/libraryHeader.ts";
+    import { pinsStore } from "#lib/stores/library/pins.store.ts";
+    import { artistCheck } from "#lib/stores/library/artistCheck.store.ts";
+    import { watchPlayStats } from "#lib/stores/library/playStats.store.ts";
+    import { watchLibraryEvents } from "#lib/stores/library/libraryEvents.store.ts";
 
     let { data, children } = $props();
 

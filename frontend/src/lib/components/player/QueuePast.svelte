@@ -2,10 +2,10 @@
     // Les titres précédents de la file (#111), au-dessus de celui en cours : un clic y revient.
     import Icon from "@iconify/svelte";
 
-    import { lang, t } from "$lib/i18n/i18n";
-    import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-    import { player } from "$lib/stores/player/player.store";
-    import { minutesSeconds } from "$lib/utils/audioChain";
+    import { lang, t } from "#lib/i18n/i18n.ts";
+    import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { minutesSeconds } from "#lib/utils/audioChain.ts";
 
     let { onplay }: { onplay: (index: number) => void } = $props();
 

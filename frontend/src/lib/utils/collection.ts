@@ -1,7 +1,7 @@
 // Ce que partagent les fiches qui regroupent des titres (genre, période, compositeur,
 // niveau de qualité, mix) : tri de leurs albums, artistes les plus présents.
-import type { AlbumListRow } from "$lib/types/response/library";
-import { byName, compareYears } from "$lib/utils/sortKey";
+import type { AlbumListRow } from "#lib/types/response/library.ts";
+import { byName, compareYears } from "#lib/utils/sortKey.ts";
 
 export type AlbumSort = "year" | "title" | "artist";
 

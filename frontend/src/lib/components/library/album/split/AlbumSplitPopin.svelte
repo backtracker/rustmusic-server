@@ -5,17 +5,17 @@
   import { onMount } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import { fade, scale } from "svelte/transition";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { toastFailure } from "$lib/api/notify";
-  import { portal } from "$lib/utils/portal";
-  import { formatNumber } from "$lib/utils/format";
-  import { commonArtist, moveTracks, windowOrder } from "$lib/utils/albumSplit";
-  import { splitAlbum } from "$lib/actions/library/AlbumSplitAction";
-  import AlbumSplitGroup from "$lib/components/library/album/split/AlbumSplitGroup.svelte";
-  import AlbumSplitNote from "$lib/components/library/album/split/AlbumSplitNote.svelte";
-  import type { AlbumSplitInfo, TrackListRow } from "$lib/types/response/library";
-  import { dialogFocus } from "$lib/utils/dialogFocus";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { toastFailure } from "#lib/api/notify.ts";
+  import { portal } from "#lib/utils/portal.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import { commonArtist, moveTracks, windowOrder } from "#lib/utils/albumSplit.ts";
+  import { splitAlbum } from "#lib/actions/library/AlbumSplitAction.ts";
+  import AlbumSplitGroup from "#lib/components/library/album/split/AlbumSplitGroup.svelte";
+  import AlbumSplitNote from "#lib/components/library/album/split/AlbumSplitNote.svelte";
+  import type { AlbumSplitInfo, TrackListRow } from "#lib/types/response/library.ts";
+  import { dialogFocus } from "#lib/utils/dialogFocus.ts";
 
   let { libraryId, albumId, title, onclose }: { libraryId: number; albumId: string; title: string; onclose: () => void } = $props();
 

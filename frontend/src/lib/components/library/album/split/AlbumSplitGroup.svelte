@@ -1,13 +1,13 @@
 <script lang="ts">
   // Un des albums de la fenêtre « Séparer l'album » : en-tête teinté par sa pochette, titres à cocher.
   import Icon from "@iconify/svelte";
-  import { t, tc } from "$lib/i18n/i18n";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-  import { coverColor } from "$lib/utils/coverColor";
-  import { coverUrl } from "$lib/utils/cover";
-  import { formatDuration, formatNumber } from "$lib/utils/format";
-  import { commonArtist, yearSpan } from "$lib/utils/albumSplit";
-  import type { TrackListRow } from "$lib/types/response/library";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+  import { coverColor } from "#lib/utils/coverColor.ts";
+  import { coverUrl } from "#lib/utils/cover.ts";
+  import { formatDuration, formatNumber } from "#lib/utils/format.ts";
+  import { commonArtist, yearSpan } from "#lib/utils/albumSplit.ts";
+  import type { TrackListRow } from "#lib/types/response/library.ts";
 
   let { tracks, selected, single, ontoggle, ontoggleall }: {
     tracks: TrackListRow[];

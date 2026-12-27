@@ -4,7 +4,7 @@
 // → artiste Midnight Oil, album 20.000 Watt R.S.L, année 1997, piste 4, titre White Skin Black Heart.
 // Ce ne sont que des suggestions : rien n'est écrit sans être relu.
 
-import { filePath } from "$lib/utils/trackPath";
+import { filePath } from "#lib/utils/trackPath.ts";
 
 export type PathGuess = Partial<Record<"title" | "artist" | "album" | "album_artist" | "year" | "track_number" | "disc_number", string>>;
 

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { writable } from "svelte/store";
 
 const state = vi.hoisted(() => ({ player: null as unknown }));
-vi.mock("$lib/stores/player/player.store", () => ({ player: (state.player = writable({ playing: false, media: null, queue: [], index: -1 })) }));
+vi.mock("#lib/stores/player/player.store.ts", () => ({ player: (state.player = writable({ playing: false, media: null, queue: [], index: -1 })) }));
 
 import { startPlaybackEffects } from "./playbackEffects";
 

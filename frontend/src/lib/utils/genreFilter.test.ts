@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { GenreView } from "$lib/types/response/library";
+import type { GenreView } from "#lib/types/response/library.ts";
 import { activeFilters, decadeColumns, formatCounts, genresQuery, highlight, keptTracks, matchesFilters, NO_GENRE_FILTERS, readFilters, searchGenres, sizeSteps, tierCounts, trackKept, writeFilters } from "./genreFilter";
-import type { TrackListRow } from "$lib/types/response/library";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 type Combo = NonNullable<GenreView["combos"]>[number];
 // Un genre décrit par ses combinaisons (décennie, niveau, format, titres) ; le reste en découle.

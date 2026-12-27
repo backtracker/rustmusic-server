@@ -3,24 +3,24 @@
 // Double-clic : lecture de la liste à partir de ce morceau ; en sélection, un clic coche.
 import { goto } from "$app/navigation";
 import Icon from "@iconify/svelte";
-import { t, lang } from "$lib/i18n/i18n";
-import ComposerLinks from "$lib/components/library/composer/ComposerLinks.svelte";
-import VersionMenu from "$lib/components/library/quality/VersionMenu.svelte";
-import TrackContextMenu from "$lib/components/ui/contextmenu/TrackContextMenu.svelte";
-import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-import StarRating from "$lib/components/ui/rating/StarRating.svelte";
-import SelectionCheck from "$lib/components/ui/selection/SelectionCheck.svelte";
-import { liked } from "$lib/stores/playlist/like.store";
-import { currentTrack } from "$lib/stores/player/player.store";
-import { versions } from "$lib/stores/library/versions.store";
-import { selectionStore } from "$lib/stores/library/selection.store";
-import { trackPrefs } from "$lib/stores/library/trackColumns.store";
-import { playRow, preloadRow } from "$lib/actions/library/PlayAction";
-import { playStats, withPlayStats } from "$lib/stores/library/playStats.store";
-import { formatBitrate, formatCourt, minutesSeconds, trackTier } from "$lib/utils/audioFormat";
-import type { TrackColumn } from "$lib/config/trackColumns";
-import type { TrackListRow } from "$lib/types/response/library";
-import { menuPoint } from "$lib/utils/cardEvents";
+import { t, lang } from "#lib/i18n/i18n.ts";
+import ComposerLinks from "#lib/components/library/composer/ComposerLinks.svelte";
+import VersionMenu from "#lib/components/library/quality/VersionMenu.svelte";
+import TrackContextMenu from "#lib/components/ui/contextmenu/TrackContextMenu.svelte";
+import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+import StarRating from "#lib/components/ui/rating/StarRating.svelte";
+import SelectionCheck from "#lib/components/ui/selection/SelectionCheck.svelte";
+import { liked } from "#lib/stores/playlist/like.store.ts";
+import { currentTrack } from "#lib/stores/player/player.store.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import { selectionStore } from "#lib/stores/library/selection.store.ts";
+import { trackPrefs } from "#lib/stores/library/trackColumns.store.ts";
+import { playRow, preloadRow } from "#lib/actions/library/PlayAction.ts";
+import { playStats, withPlayStats } from "#lib/stores/library/playStats.store.ts";
+import { formatBitrate, formatCourt, minutesSeconds, trackTier } from "#lib/utils/audioFormat.ts";
+import type { TrackColumn } from "#lib/config/trackColumns.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
+import { menuPoint } from "#lib/utils/cardEvents.ts";
 
 let {
     libraryId,

@@ -2,12 +2,12 @@
   // Carte d'un abonnement : pochette, titre, auteur ; pastille des nouveaux épisodes,
   // étoile des favoris (épinglés dans la barre latérale).
   import Icon from "@iconify/svelte";
-  import { lang, t, tc } from "$lib/i18n/i18n";
-  import { podcastStore } from "$lib/stores/podcast/podcast.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
+  import { lang, t, tc } from "#lib/i18n/i18n.ts";
+  import { podcastStore } from "#lib/stores/podcast/podcast.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
   import PodcastCover from "./PodcastCover.svelte";
-  import PodcastContextMenu from "$lib/components/ui/contextmenu/PodcastContextMenu.svelte";
-  import type { DirectoryPodcast, Podcast } from "$lib/types/response/online";
+  import PodcastContextMenu from "#lib/components/ui/contextmenu/PodcastContextMenu.svelte";
+  import type { DirectoryPodcast, Podcast } from "#lib/types/response/online.ts";
 
   let { podcast }: { podcast: Podcast } = $props();
 

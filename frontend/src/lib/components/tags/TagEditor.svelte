@@ -1,18 +1,18 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import Icon from "@iconify/svelte";
     import { onMount } from "svelte";
 
-    import Input from "$lib/components/ui/input/Input.svelte";
-    import Button from "$lib/components/ui/button/Button.svelte";
-    import Notice from "$lib/components/ui/alert/Notice.svelte";
-    import CoverSearch from "$lib/components/tags/CoverSearch.svelte";
-    import { sendJson, type JsonOutcome } from "$lib/api/json";
-    import { popinStore } from "$lib/stores/ui/popin/popin.store";
-    import { runBatch } from "$lib/components/tags/batch";
-    import type { EditableTags, EmbeddedImage, StagedImage, TagEditPayload, TagField, WorkshopTrack } from "$lib/types/response/tags";
-    import { player } from "$lib/stores/player/player.store";
-    import { failureOf } from "$lib/api/notify";
+    import Input from "#lib/components/ui/input/Input.svelte";
+    import Button from "#lib/components/ui/button/Button.svelte";
+    import Notice from "#lib/components/ui/alert/Notice.svelte";
+    import CoverSearch from "#lib/components/tags/CoverSearch.svelte";
+    import { sendJson, type JsonOutcome } from "#lib/api/json.ts";
+    import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+    import { runBatch } from "#lib/components/tags/batch.ts";
+    import type { EditableTags, EmbeddedImage, StagedImage, TagEditPayload, TagField, WorkshopTrack } from "#lib/types/response/tags.ts";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { failureOf } from "#lib/api/notify.ts";
 
     // Modifier les tags d'un fichier, ou les champs communs de plusieurs.
     let { paths, onsaved = null }: { paths: string[]; onsaved?: (() => void) | null } = $props();

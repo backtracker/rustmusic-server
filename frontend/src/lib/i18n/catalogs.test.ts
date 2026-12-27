@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { LANGUAGES } from "$lib/i18n/i18n";
-import { SERVER_STRINGS } from "$lib/i18n/server";
-import { UI_STRINGS } from "$lib/i18n/ui";
-import { MESSAGE_STRINGS } from "$lib/i18n/messages";
-import { ERROR_STRINGS } from "$lib/i18n/errors";
+import { LANGUAGES } from "#lib/i18n/i18n.ts";
+import { SERVER_STRINGS } from "#lib/i18n/serverStrings.ts";
+import { UI_STRINGS } from "#lib/i18n/ui.ts";
+import { MESSAGE_STRINGS } from "#lib/i18n/messages.ts";
+import { ERROR_STRINGS } from "#lib/i18n/errors.ts";
 
 // Chaque langue a toutes les clés : sinon le français de repli s'affiche sans bruit.
 // Le russe peut en avoir en plus, ses formes `_one`, `_few` et `_many`.

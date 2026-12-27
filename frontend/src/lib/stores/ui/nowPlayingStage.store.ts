@@ -1,6 +1,6 @@
 import { derived, get, readable } from "svelte/store";
 
-import { settingsStore } from "$lib/stores/settings/settings.store";
+import { settingsStore } from "#lib/stores/settings/settings.store.ts";
 
 // Panneau « En cours » à gauche des panneaux File et Paroles (#81). Deux modes, choisis
 // dans l'en-tête de ces panneaux et retenus par profil : le lecteur à gauche, ou le fond

@@ -1,7 +1,7 @@
 // Tri des podcasts suivis : partagé par l'accueil et « Mes podcasts », retenu d'une visite à l'autre.
-import { comparerNaturel, sortKey } from "$lib/utils/sortKey";
-import { readLocal, writeLocal } from "$lib/utils/storage";
-import type { DirectoryPodcast as DirectoryResult, Podcast as PodcastView } from "$lib/types/response/online";
+import { comparerNaturel, sortKey } from "#lib/utils/sortKey.ts";
+import { readLocal, writeLocal } from "#lib/utils/storage.ts";
+import type { DirectoryPodcast as DirectoryResult, Podcast as PodcastView } from "#lib/types/response/online.ts";
 
 export type PodcastSort = "recent" | "name" | "added" | "new";
 const KEY = "podcasts:tri";

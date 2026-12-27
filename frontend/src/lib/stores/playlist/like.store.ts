@@ -1,8 +1,8 @@
 import { derived, get, writable } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
-import { toastFailure } from "$lib/api/notify";
-import { versions } from "$lib/stores/library/versions.store";
+import { sendJson } from "#lib/api/json.ts";
+import { toastFailure } from "#lib/api/notify.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
 
 // Les titres aimés du profil, par chemin : un cœur se lit en O(1) partout (lecteur,
 // hero, listes, menus). Un « J'aime » vaut pour toutes les qualités du titre.

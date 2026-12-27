@@ -3,9 +3,9 @@
   // (retour, mini-fiche passé l'en-tête, commandes, lecture).
   import Icon from "@iconify/svelte";
   import type { Snippet } from "svelte";
-  import PlayButton from "$lib/components/ui/button/PlayButton.svelte";
-  import { coverColor } from "$lib/utils/coverColor";
-  import { coverUrl } from "$lib/utils/cover";
+  import PlayButton from "#lib/components/ui/button/PlayButton.svelte";
+  import { coverColor } from "#lib/utils/coverColor.ts";
+  import { coverUrl } from "#lib/utils/cover.ts";
 
   let {
     image = null,

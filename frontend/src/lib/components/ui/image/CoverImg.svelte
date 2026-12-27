@@ -1,7 +1,7 @@
 <script lang="ts">
     // Une pochette du serveur (chemin du dossier des pochettes), servie par
     // GET /api/covers. Sans chemin, ou image introuvable : le disque par défaut.
-    import { coverUrl } from "$lib/utils/cover";
+    import { coverUrl } from "#lib/utils/cover.ts";
 
     let {
         path = null,

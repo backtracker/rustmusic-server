@@ -1,8 +1,8 @@
 import { get } from "svelte/store";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { currentTrack, state, time, type CurrentTrack, type Media } from "$lib/stores/player/player.state";
-import type { TrackListRow } from "$lib/types/response/library";
+import { currentTrack, state, time, type CurrentTrack, type Media } from "#lib/stores/player/player.state.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 const track = (id: string, path = `/music/${id}.flac`) => ({ id, path }) as TrackListRow;
 const radio: Media = { kind: "radio", title: "FIP", subtitle: null, image: null, src: "https://example.org/fip" };

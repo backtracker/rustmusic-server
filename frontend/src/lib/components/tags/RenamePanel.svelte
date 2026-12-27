@@ -1,12 +1,12 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import Icon from "@iconify/svelte";
     import { untrack } from "svelte";
 
-    import Button from "$lib/components/ui/button/Button.svelte";
-    import { sendJson } from "$lib/api/json";
-    import { failureOf } from "$lib/api/notify";
-    import type { MoveOutcome, RenamePreview } from "$lib/types/response/tags";
+    import Button from "#lib/components/ui/button/Button.svelte";
+    import { sendJson } from "#lib/api/json.ts";
+    import { failureOf } from "#lib/api/notify.ts";
+    import type { MoveOutcome, RenamePreview } from "#lib/types/response/tags.ts";
 
     // Renomme (ou range dans des dossiers) les fichiers selon un motif de tags.
     let { libraryId, files, dirty, ondone }: {

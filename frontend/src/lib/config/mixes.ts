@@ -1,8 +1,8 @@
-import { hue } from "$lib/utils/text";
-import { isDated, decadeOf, shortDecade, decadeHue } from "$lib/utils/period";
-import type { SourceMix } from "$lib/stores/mix/mix.store";
-import type { AlbumListRow, GenreMix } from "$lib/types/response/library";
-import type { Playlist } from "$lib/types/response/playlist";
+import { hue } from "#lib/utils/text.ts";
+import { isDated, decadeOf, shortDecade, decadeHue } from "#lib/utils/period.ts";
+import type { SourceMix } from "#lib/stores/mix/mix.store.ts";
+import type { AlbumListRow, GenreMix } from "#lib/types/response/library.ts";
+import type { Playlist } from "#lib/types/response/playlist.ts";
 
 // Les mix proposés (repris de la 0.4, config/mixes) : ce qu'on tire, et comment
 // on le présente. Toutes les sortes existent côté serveur (GET /mix?kind=…).

@@ -1,13 +1,13 @@
 import { error } from "@sveltejs/kit";
 import { get } from "svelte/store";
-import { t } from "$lib/i18n/i18n";
+import { t } from "#lib/i18n/i18n.ts";
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import { listOf } from "$lib/api/notify";
-import type { Group, Limit, Vocabulary } from "$lib/components/playlist/smart/types";
-import type { TrackListRow } from "$lib/types/response/library";
-import type { Playlist, PlaylistItem } from "$lib/types/response/playlist";
+import { sendJson } from "#lib/api/json.ts";
+import { listOf } from "#lib/api/notify.ts";
+import type { Group, Limit, Vocabulary } from "#lib/components/playlist/smart/types.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
+import type { Playlist, PlaylistItem } from "#lib/types/response/playlist.ts";
 
 // Une playlist : sa fiche, ses morceaux et ses lignes (pour retirer un morceau).
 // Une playlist auto apporte aussi ses règles, affichées en clair sous le titre.

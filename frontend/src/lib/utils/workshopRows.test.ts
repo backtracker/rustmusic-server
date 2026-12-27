@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { WorkshopTrack } from "$lib/types/response/tags";
+import type { WorkshopTrack } from "#lib/types/response/tags.ts";
 import { changedFields, freshRows } from "./workshopRows";
 
 const track = (path: string, tags: Record<string, unknown>) => ({ path, tags, cover: null, readable: true, writable: true }) as unknown as WorkshopTrack;

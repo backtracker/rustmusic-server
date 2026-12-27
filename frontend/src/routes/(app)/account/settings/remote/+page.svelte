@@ -1,14 +1,14 @@
 <script lang="ts">
   // Télécommande d'ampli (0.4) : activation, choix de l'ampli piloté. Réglage du serveur
   // (l'ampli est dans la maison) : la famille « amp » des appareils du réseau.
-  import { t } from "$lib/i18n/i18n";
-  import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-  import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
-  import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-  import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
-  import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-  import Badge from "$lib/components/ui/text/Badge.svelte";
-  import { AMP_BRANDS, ampRemoteStore, type Amp } from "$lib/stores/audio/ampRemote.store";
+  import { t } from "#lib/i18n/i18n.ts";
+  import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+  import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
+  import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+  import ToggleSwitch from "#lib/components/ui/input/ToggleSwitch.svelte";
+  import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+  import Badge from "#lib/components/ui/text/Badge.svelte";
+  import { AMP_BRANDS, ampRemoteStore, type Amp } from "#lib/stores/audio/ampRemote.store.ts";
 
   const actif = $derived($ampRemoteStore.enabled);
   const pilote = $derived($ampRemoteStore.view);

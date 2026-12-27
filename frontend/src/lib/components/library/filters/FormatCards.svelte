@@ -1,7 +1,7 @@
 <script lang="ts">
   // Les formats présents (FLAC, MP3…) en cartes, les plus répandus d'abord ; aussi les types
   // d'album (`label` les nomme, `cols` par ligne).
-  import { formatNumber } from "$lib/utils/format";
+  import { formatNumber } from "#lib/utils/format.ts";
   import { cardClass } from "./cards";
 
   let { items, selected, ontoggle, unit, label = (k) => k, cols = 5 }: {

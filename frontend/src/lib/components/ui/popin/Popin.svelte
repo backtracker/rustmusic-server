@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
   import Icon from "@iconify/svelte";
   import { fade, scale } from "svelte/transition";
-  import { popinStore, type PopinSize } from "$lib/stores/ui/popin/popin.store";
-  import { dialogFocus } from "$lib/utils/dialogFocus";
+  import { popinStore, type PopinSize } from "#lib/stores/ui/popin/popin.store.ts";
+  import { dialogFocus } from "#lib/utils/dialogFocus.ts";
 
   // Un clic sur le fond ferme la popin — mais un clic « commencé » dans le
   // panneau ne doit PAS fermer. C'est le cas quand on sélectionne du texte et

@@ -3,10 +3,10 @@
     // une ligne chacune), puis « Radios » avec le logo de la dernière station écoutée.
     import { page } from "$app/state";
 
-    import { lang, t, tc } from "$lib/i18n/i18n";
-    import RadioLogo from "$lib/components/radio/RadioLogo.svelte";
-    import { podcastStore } from "$lib/stores/podcast/podcast.store";
-    import { radioStore } from "$lib/stores/radio/radio.store";
+    import { lang, t, tc } from "#lib/i18n/i18n.ts";
+    import RadioLogo from "#lib/components/radio/RadioLogo.svelte";
+    import { podcastStore } from "#lib/stores/podcast/podcast.store.ts";
+    import { radioStore } from "#lib/stores/radio/radio.store.ts";
     import SidebarRow from "./SidebarRow.svelte";
     import SidebarThumbnail from "./SidebarThumbnail.svelte";
     import SidebarTitle from "./SidebarTitle.svelte";

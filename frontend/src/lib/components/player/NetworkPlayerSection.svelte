@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import Icon from "@iconify/svelte";
     import { onDestroy, onMount } from "svelte";
 
-    import { sendJson } from "$lib/api/json";
-    import RemoteTransport from "$lib/components/player/RemoteTransport.svelte";
-    import { fileLabel } from "$lib/utils/trackPath";
+    import { sendJson } from "#lib/api/json.ts";
+    import RemoteTransport from "#lib/components/player/RemoteTransport.svelte";
+    import { fileLabel } from "#lib/utils/trackPath.ts";
 
     // Lecture sur l'appareil réseau choisi (UPnP/DLNA ou AirPlay) : état toutes les secondes.
     type Player = { device: { name: string; kind: string } | null; volume: number | null; radio: string | null; radio_title?: string | null; queue: string[]; index: number; playing: boolean; paused: boolean; position: number; duration: number };

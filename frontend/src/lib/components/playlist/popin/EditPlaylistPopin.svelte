@@ -3,14 +3,14 @@
   import Icon from "@iconify/svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { refreshPlaylists, removePlaylist } from "$lib/actions/playlist/PlaylistAction";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import type { Playlist } from "$lib/types/response/playlist";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { refreshPlaylists, removePlaylist } from "#lib/actions/playlist/PlaylistAction.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import type { Playlist } from "#lib/types/response/playlist.ts";
   import { PLAYLIST_COLORS, PLAYLIST_ICONS } from "../playlistConfig";
   import PlaylistFields from "./PlaylistFields.svelte";
-  import PopinFooter from "$lib/components/ui/popin/PopinFooter.svelte";
+  import PopinFooter from "#lib/components/ui/popin/PopinFooter.svelte";
 
   let { playlist }: { playlist: Playlist } = $props();
 

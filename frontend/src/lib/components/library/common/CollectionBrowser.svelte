@@ -4,28 +4,28 @@
   // Les morceaux arrivent déjà triés (la page en a besoin pour « Tout lire ») ; le tri
   // choisi ici remonte par `bind:tri` et `bind:sens`. Les filtres vivent dans la page (son
   // adresse) qui donne les listes déjà filtrées ; ici, le bouton Filtres, son panneau et les pastilles.
-  import { t } from "$lib/i18n/i18n";
-  import { formatNumber } from "$lib/utils/format";
-  import { selectionStore } from "$lib/stores/library/selection.store";
-  import { viewMode } from "$lib/stores/library/viewMode.store";
-  import { trackPrefs } from "$lib/stores/library/trackColumns.store";
-  import { shownKeys, resolveColumns, readWidths, sortArrow, type SortDir } from "$lib/config/trackColumns";
-  import ToolbarButton from "$lib/components/ui/button/ToolbarButton.svelte";
-  import FilterBar from "$lib/components/library/filters/FilterBar.svelte";
-  import CollectionFilterPanel from "$lib/components/library/common/CollectionFilterPanel.svelte";
-  import { countFilters, listPills, NO_FILTERS, type Axis, type ListFilters } from "$lib/utils/listFilters";
-  import SegmentedControl from "$lib/components/ui/input/SegmentedControl.svelte";
-  import ModeSwitch from "$lib/components/ui/input/ModeSwitch.svelte";
-  import TrackColumnsButton from "$lib/components/library/track/TrackColumnsButton.svelte";
-  import LibraryTrackTable from "$lib/components/library/track/LibraryTrackTable.svelte";
-  import AlbumTrackRow from "$lib/components/library/album/AlbumTrackRow.svelte";
-  import TrackColumns from "$lib/components/library/common/TrackColumns.svelte";
-  import AlbumListItem from "$lib/components/library/album/AlbumListItem.svelte";
-  import AlbumListRow from "$lib/components/library/album/AlbumListRow.svelte";
-  import ArtistListItem from "$lib/components/library/artist/ArtistListItem.svelte";
-  import ArtistListRow from "$lib/components/library/artist/ArtistListRow.svelte";
-  import type { AlbumListRow as Album, ArtistListRow as Artist, TrackListRow } from "$lib/types/response/library";
-  import type { AlbumSort } from "$lib/utils/collection";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import { selectionStore } from "#lib/stores/library/selection.store.ts";
+  import { viewMode } from "#lib/stores/library/viewMode.store.ts";
+  import { trackPrefs } from "#lib/stores/library/trackColumns.store.ts";
+  import { shownKeys, resolveColumns, readWidths, sortArrow, type SortDir } from "#lib/config/trackColumns.ts";
+  import ToolbarButton from "#lib/components/ui/button/ToolbarButton.svelte";
+  import FilterBar from "#lib/components/library/filters/FilterBar.svelte";
+  import CollectionFilterPanel from "#lib/components/library/common/CollectionFilterPanel.svelte";
+  import { countFilters, listPills, NO_FILTERS, type Axis, type ListFilters } from "#lib/utils/listFilters.ts";
+  import SegmentedControl from "#lib/components/ui/input/SegmentedControl.svelte";
+  import ModeSwitch from "#lib/components/ui/input/ModeSwitch.svelte";
+  import TrackColumnsButton from "#lib/components/library/track/TrackColumnsButton.svelte";
+  import LibraryTrackTable from "#lib/components/library/track/LibraryTrackTable.svelte";
+  import AlbumTrackRow from "#lib/components/library/album/AlbumTrackRow.svelte";
+  import TrackColumns from "#lib/components/library/common/TrackColumns.svelte";
+  import AlbumListItem from "#lib/components/library/album/AlbumListItem.svelte";
+  import AlbumListRow from "#lib/components/library/album/AlbumListRow.svelte";
+  import ArtistListItem from "#lib/components/library/artist/ArtistListItem.svelte";
+  import ArtistListRow from "#lib/components/library/artist/ArtistListRow.svelte";
+  import type { AlbumListRow as Album, ArtistListRow as Artist, TrackListRow } from "#lib/types/response/library.ts";
+  import type { AlbumSort } from "#lib/utils/collection.ts";
 
   type Vue = { value: string; label: string; icon: string; count: number };
 

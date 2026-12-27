@@ -3,13 +3,13 @@
     // écoutés qui suivent dans l'émission ; la musique attend dessous.
     import Icon from "@iconify/svelte";
 
-    import { lang, t } from "$lib/i18n/i18n";
-    import { sendJson } from "$lib/api/json";
-    import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-    import { playEpisode } from "$lib/components/online/play";
-    import { player } from "$lib/stores/player/player.store";
-    import { podcastStore } from "$lib/stores/podcast/podcast.store";
-    import type { Episode } from "$lib/types/response/online";
+    import { lang, t } from "#lib/i18n/i18n.ts";
+    import { sendJson } from "#lib/api/json.ts";
+    import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+    import { playEpisode } from "#lib/components/online/play.ts";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { podcastStore } from "#lib/stores/podcast/podcast.store.ts";
+    import type { Episode } from "#lib/types/response/online.ts";
 
     const episodeId = $derived($player.media?.kind === "episode" ? ($player.media.episodeId ?? null) : null);
 

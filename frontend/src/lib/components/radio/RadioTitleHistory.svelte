@@ -2,16 +2,16 @@
   // Titres passés à l'antenne pendant l'écoute (0.4) : retrouver « ce morceau entendu tout à l'heure ».
   // Le serveur les note au passage du flux (métadonnées ICY) ; la liste se relit pendant qu'une radio joue.
   import Icon from "@iconify/svelte";
-  import { lang, t } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { call } from "$lib/stores/podcast/podcast.store";
-  import { player } from "$lib/stores/player/player.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import { ilYA } from "$lib/utils/date";
-  import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
+  import { lang, t } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { call } from "#lib/stores/podcast/podcast.store.ts";
+  import { player } from "#lib/stores/player/player.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import { ilYA } from "#lib/utils/date.ts";
+  import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
   import RadioLogo from "./RadioLogo.svelte";
-  import type { RadioTitle } from "$lib/types/response/online";
-  import { copyText } from "$lib/utils/clipboard";
+  import type { RadioTitle } from "#lib/types/response/online.ts";
+  import { copyText } from "#lib/utils/clipboard.ts";
 
   const SHOWN = 12;
   /** Une radio joue : la liste se relit à ce rythme (millisecondes). */

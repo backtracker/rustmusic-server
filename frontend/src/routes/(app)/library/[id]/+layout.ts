@@ -1,6 +1,6 @@
 import { error } from "@sveltejs/kit";
 import { get } from "svelte/store";
-import { t } from "$lib/i18n/i18n";
+import { t } from "#lib/i18n/i18n.ts";
 import type { LayoutLoad } from "./$types";
 
 // La bibliothèque de l'URL doit être une de celles du profil actif.

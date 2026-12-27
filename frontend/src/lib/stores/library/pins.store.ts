@@ -1,8 +1,8 @@
 import { get, writable } from "svelte/store";
-import { invalidateAll } from "$app/navigation";
+import { refreshAll } from "$app/navigation";
 
-import { sendJson } from "$lib/api/json";
-import type { LibraryPin } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import type { LibraryPin } from "#lib/types/response/library.ts";
 
 // Albums et artistes épinglés de la bibliothèque ouverte (repris de la 0.4, pins.store),
 // lus et changés par /api/libraries/{id}/pins. La barre latérale relit les siens à
@@ -36,7 +36,7 @@ export const pinsStore = {
         const segment = kind === "album" ? "albums" : "artists";
         const { result } = await sendJson(`/api/libraries/${libraryId}/pins/${segment}/${id}`, pinned ? "POST" : "DELETE");
         if (get(pinsWriter).libraryId === libraryId) await load(libraryId);
-        await invalidateAll();
+        await refreshAll();
         return !!result?.valid;
     },
 };

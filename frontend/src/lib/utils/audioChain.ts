@@ -2,8 +2,8 @@
 // l'onglet. Pastilles et détail repris de la 0.4 (helper/audio/audioChain),
 // ramenés à ce que le navigateur sait faire : il décode, le système mixe.
 
-import { isCueTrack } from "$lib/utils/trackPath";
-import type { TrackListRow } from "$lib/types/response/library";
+import { isCueTrack } from "#lib/utils/trackPath.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 /** Teintes des pastilles du lecteur, indépendantes de la pochette. */
 export const TEINTE = {

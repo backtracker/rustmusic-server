@@ -1,7 +1,7 @@
 <script lang="ts">
   // Feedback (0.4) : où écrire pour un bug, une idée ou un retour.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
+  import { t } from "#lib/i18n/i18n.ts";
 </script>
 
 <svelte:head><title>{$t("feedback.title")}</title></svelte:head>

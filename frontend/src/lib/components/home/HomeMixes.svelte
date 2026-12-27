@@ -2,17 +2,17 @@
   // Un bloc de mix de l'accueil : « Pour vous », vos mix, ou un par décennie. La page Mix les montre tous.
   import Icon from "@iconify/svelte";
   import { page } from "$app/state";
-  import { t } from "$lib/i18n/i18n";
-  import { renew } from "$lib/stores/mix/mix.store";
-  import { mixesForYou, decadeMixes, createdMixes } from "$lib/config/mixes";
-  import { actionsMix } from "$lib/actions/mix/MixAction";
-  import { gridColumns } from "$lib/utils/grid";
-  import { fit, tier } from "$lib/config/homeLayout";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import { isButtonShown } from "$lib/config/shownButtons";
-  import MixCard from "$lib/components/mix/MixCard.svelte";
-  import type { AlbumListRow, GenreMix } from "$lib/types/response/library";
-  import type { Playlist } from "$lib/types/response/playlist";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { renew } from "#lib/stores/mix/mix.store.ts";
+  import { mixesForYou, decadeMixes, createdMixes } from "#lib/config/mixes.ts";
+  import { actionsMix } from "#lib/actions/mix/MixAction.ts";
+  import { gridColumns } from "#lib/utils/grid.ts";
+  import { fit, tier } from "#lib/config/homeLayout.ts";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import { isButtonShown } from "#lib/config/shownButtons.ts";
+  import MixCard from "#lib/components/mix/MixCard.svelte";
+  import type { AlbumListRow, GenreMix } from "#lib/types/response/library.ts";
+  import type { Playlist } from "#lib/types/response/playlist.ts";
 
   let { bloc, libraryId, genres = [], albums = [], hires = 0 }: {
     bloc: "for_you" | "custom_mixes" | "decades";

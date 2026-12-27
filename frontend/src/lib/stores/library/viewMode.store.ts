@@ -1,5 +1,5 @@
 import { writable } from "svelte/store";
-import { readLocal, writeLocal } from "$lib/utils/storage";
+import { readLocal, writeLocal } from "#lib/utils/storage.ts";
 
 // Grille ou liste, partagé par toutes les vues de la bibliothèque (0.4, viewMode.store).
 export type ViewMode = "grid" | "list";

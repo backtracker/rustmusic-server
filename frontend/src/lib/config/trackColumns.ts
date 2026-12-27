@@ -1,10 +1,10 @@
 import { get } from "svelte/store";
 // `t` désigne une piste partout ici : la traduction prend un autre nom.
-import { t as tr, lang } from "$lib/i18n/i18n";
-import { parseServerDate } from "$lib/utils/date";
-import { formatSize } from "$lib/utils/format";
-import { formatBitrate, formatChannels, formatCourt, formatRate, minutesSeconds, trackTier } from "$lib/utils/audioFormat";
-import type { TrackListRow } from "$lib/types/response/library";
+import { t as tr, lang } from "#lib/i18n/i18n.ts";
+import { parseServerDate } from "#lib/utils/date.ts";
+import { formatSize } from "#lib/utils/format.ts";
+import { formatBitrate, formatChannels, formatCourt, formatRate, minutesSeconds, trackTier } from "#lib/utils/audioFormat.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 /**
  * Les colonnes du tableau des morceaux, définies une seule fois (repris de la 0.4,

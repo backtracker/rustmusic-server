@@ -2,7 +2,7 @@
   // Curseur à crans « Masquer les petits … » : un seuil minimum, le libellé du seuil à droite,
   // les bornes dessous ; le résumé (gardés, masqués) vient de la page, en `children`.
   import type { Snippet } from "svelte";
-  import { t } from "$lib/i18n/i18n";
+  import { t } from "#lib/i18n/i18n.ts";
 
   let { steps, min, onchange, title, keepText, endText, aria, children }: {
     steps: number[];

@@ -4,9 +4,9 @@
     // un écran assez large pour les deux panneaux.
     import Icon from "@iconify/svelte";
 
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import StageDisplayMenu from "./StageDisplayMenu.svelte";
-    import { setStage, stageAvailable, stageEnabled } from "$lib/stores/ui/nowPlayingStage.store";
+    import { setStage, stageAvailable, stageEnabled } from "#lib/stores/ui/nowPlayingStage.store.ts";
 
     const label = $derived($t($stageEnabled ? "player.stage_hide" : "player.stage_show"));
 </script>

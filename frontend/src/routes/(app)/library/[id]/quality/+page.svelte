@@ -6,14 +6,14 @@
 // puce ouvre la fiche du niveau (ou du groupe) : ses chiffres, ses albums, ses titres.
 import { onDestroy } from "svelte";
 import Icon from "@iconify/svelte";
-import { t, tc } from "$lib/i18n/i18n";
-import { formatNumber } from "$lib/utils/format";
-import { libraryHeader } from "$lib/stores/library/libraryHeader";
-import { viewMode } from "$lib/stores/library/viewMode.store";
-import { handleAlbumsMix, handleRandomMix } from "$lib/actions/library/PlayAction";
-import ViewModeSwitch from "$lib/components/ui/input/ViewModeSwitch.svelte";
-import QualityCard from "$lib/components/library/quality/QualityCard.svelte";
-import { qualityLevels, soundsOf, tierAccent, tierDot, tracksOf, type QualityTierKey } from "$lib/utils/quality";
+import { t, tc } from "#lib/i18n/i18n.ts";
+import { formatNumber } from "#lib/utils/format.ts";
+import { libraryHeader } from "#lib/stores/library/libraryHeader.ts";
+import { viewMode } from "#lib/stores/library/viewMode.store.ts";
+import { handleAlbumsMix, handleRandomMix } from "#lib/actions/library/PlayAction.ts";
+import ViewModeSwitch from "#lib/components/ui/input/ViewModeSwitch.svelte";
+import QualityCard from "#lib/components/library/quality/QualityCard.svelte";
+import { qualityLevels, soundsOf, tierAccent, tierDot, tracksOf, type QualityTierKey } from "#lib/utils/quality.ts";
 
 let { data } = $props();
 

@@ -1,9 +1,9 @@
 <script lang="ts">
   // Le bandeau de la page album, seulement quand la proposition du serveur est sûre.
   import Icon from "@iconify/svelte";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { commonArtist, yearSpan } from "$lib/utils/albumSplit";
-  import type { TrackListRow } from "$lib/types/response/library";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { commonArtist, yearSpan } from "#lib/utils/albumSplit.ts";
+  import type { TrackListRow } from "#lib/types/response/library.ts";
 
   let { tracks, groups, onopen, onignore }: { tracks: TrackListRow[]; groups: string[][]; onopen: () => void; onignore: () => void } = $props();
 

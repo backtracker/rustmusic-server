@@ -5,12 +5,12 @@
     import { page } from "$app/state";
     import { afterNavigate, goto } from "$app/navigation";
 
-    import { t, tc } from "$lib/i18n/i18n";
-    import { visibleSections } from "$lib/config/settingsSections";
-    import { settingsDefaults, settingsStore, type SettingKey } from "$lib/stores/settings/settings.store";
-    import { rechercheReglages } from "$lib/stores/ui/settingsSearch.store";
-    import { plis, plierTout } from "$lib/stores/ui/settingsFold.store";
-    import VersionCard from "$lib/components/settings/VersionCard.svelte";
+    import { t, tc } from "#lib/i18n/i18n.ts";
+    import { visibleSections } from "#lib/config/settingsSections.ts";
+    import { settingsDefaults, settingsStore, type SettingKey } from "#lib/stores/settings/settings.store.ts";
+    import { rechercheReglages } from "#lib/stores/ui/settingsSearch.store.ts";
+    import { plis, plierTout } from "#lib/stores/ui/settingsFold.store.ts";
+    import VersionCard from "#lib/components/settings/VersionCard.svelte";
 
     let { data, children } = $props();
 

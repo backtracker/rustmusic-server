@@ -1,17 +1,17 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import Icon from "@iconify/svelte";
-    import { goto, invalidateAll } from "$app/navigation";
+    import { goto, refreshAll } from "$app/navigation";
 
-    import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-    import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
-    import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-    import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-    import Badge from "$lib/components/ui/text/Badge.svelte";
-    import SettingsNotice from "$lib/components/settings/SettingsNotice.svelte";
-    import { sendJson } from "$lib/api/json";
-    import { formatDateTime } from "$lib/utils/date";
-    import type { LoginHistoryData, SessionData } from "$lib/types/response/account";
+    import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+    import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
+    import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+    import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+    import Badge from "#lib/components/ui/text/Badge.svelte";
+    import SettingsNotice from "#lib/components/settings/SettingsNotice.svelte";
+    import { sendJson } from "#lib/api/json.ts";
+    import { formatDateTime } from "#lib/utils/date.ts";
+    import type { LoginHistoryData, SessionData } from "#lib/types/response/account.ts";
 
     let { data } = $props();
 
@@ -53,11 +53,11 @@
 
         // Révoquer son propre appareil, c'est se déconnecter
         if (session.current) {
-            await goto("/auth/login", { invalidateAll: true });
+            await goto("/auth/login", { refreshAll: true });
             return;
         }
 
-        await invalidateAll();
+        await refreshAll();
     }
 </script>
 

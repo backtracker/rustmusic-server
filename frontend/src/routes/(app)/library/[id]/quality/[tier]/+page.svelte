@@ -4,27 +4,27 @@
 // genres, époques), puis ses albums, ses morceaux ou ses artistes (`?vue=`).
 import { page } from "$app/state";
 import { untrack } from "svelte";
-import { t, tc } from "$lib/i18n/i18n";
-import { formatNumber, formatSize } from "$lib/utils/format";
-import { listenDuration } from "$lib/utils/date";
-import { tierAccent } from "$lib/utils/quality";
-import { genreBars, eraBars, formatBars, yearSpan } from "$lib/utils/trackBreakdown";
-import { sortTracks, type SortDir } from "$lib/config/trackColumns";
-import { selectionStore } from "$lib/stores/library/selection.store";
-import { handleTracksPlay, handleAlbumsMix } from "$lib/actions/library/PlayAction";
-import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-import DetailPage from "$lib/components/ui/layout/DetailPage.svelte";
-import PageState from "$lib/components/ui/layout/PageState.svelte";
-import PlayButton from "$lib/components/ui/button/PlayButton.svelte";
-import RoundButton from "$lib/components/ui/button/RoundButton.svelte";
-import ChipLink from "$lib/components/ui/link/ChipLink.svelte";
-import ViewModeSwitch from "$lib/components/ui/input/ViewModeSwitch.svelte";
-import SelectionToggle from "$lib/components/ui/selection/SelectionToggle.svelte";
-import CollectionBrowser from "$lib/components/library/common/CollectionBrowser.svelte";
-import { filterAlbums, filterTracks, readPageFilters, writePageFilters } from "$lib/utils/pageFilters";
-import BarsCard, { type Barre } from "$lib/components/library/common/BarsCard.svelte";
-import { setAddressParam } from "$lib/utils/address";
-import { byPresence, sortAlbums, type AlbumSort } from "$lib/utils/collection";
+import { t, tc } from "#lib/i18n/i18n.ts";
+import { formatNumber, formatSize } from "#lib/utils/format.ts";
+import { listenDuration } from "#lib/utils/date.ts";
+import { tierAccent } from "#lib/utils/quality.ts";
+import { genreBars, eraBars, formatBars, yearSpan } from "#lib/utils/trackBreakdown.ts";
+import { sortTracks, type SortDir } from "#lib/config/trackColumns.ts";
+import { selectionStore } from "#lib/stores/library/selection.store.ts";
+import { handleTracksPlay, handleAlbumsMix } from "#lib/actions/library/PlayAction.ts";
+import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+import DetailPage from "#lib/components/ui/layout/DetailPage.svelte";
+import PageState from "#lib/components/ui/layout/PageState.svelte";
+import PlayButton from "#lib/components/ui/button/PlayButton.svelte";
+import RoundButton from "#lib/components/ui/button/RoundButton.svelte";
+import ChipLink from "#lib/components/ui/link/ChipLink.svelte";
+import ViewModeSwitch from "#lib/components/ui/input/ViewModeSwitch.svelte";
+import SelectionToggle from "#lib/components/ui/selection/SelectionToggle.svelte";
+import CollectionBrowser from "#lib/components/library/common/CollectionBrowser.svelte";
+import { filterAlbums, filterTracks, readPageFilters, writePageFilters } from "#lib/utils/pageFilters.ts";
+import BarsCard, { type Barre } from "#lib/components/library/common/BarsCard.svelte";
+import { setAddressParam } from "#lib/utils/address.ts";
+import { byPresence, sortAlbums, type AlbumSort } from "#lib/utils/collection.ts";
 
 let { data } = $props();
 

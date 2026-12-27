@@ -2,19 +2,19 @@
     // Choix de la bibliothèque ouverte (repris de la 0.4) : la liste du profil, chacune avec
     // son menu « … » (voir, gérer, statistiques, par défaut, rescanner), et une nouvelle.
     import Icon from "@iconify/svelte";
-    import { goto, invalidateAll } from "$app/navigation";
+    import { goto, refreshAll } from "$app/navigation";
     import { page } from "$app/state";
     import { scale } from "svelte/transition";
 
-    import { lang, t, tc } from "$lib/i18n/i18n";
-    import { sendOrToast } from "$lib/api/notify";
-    import AddLibraryForm from "$lib/components/library/AddLibraryForm.svelte";
-    import { libraryStore } from "$lib/stores/library/library.store";
-    import { popinStore } from "$lib/stores/ui/popin/popin.store";
-    import { sidebarOpen } from "$lib/stores/ui/sidebar.store";
-    import type { Library } from "$lib/types/response/library";
-    import { motion } from "$lib/utils/motion";
-    import { closeOnOutside, portal } from "$lib/utils/portal";
+    import { lang, t, tc } from "#lib/i18n/i18n.ts";
+    import { sendOrToast } from "#lib/api/notify.ts";
+    import AddLibraryForm from "#lib/components/library/AddLibraryForm.svelte";
+    import { libraryStore } from "#lib/stores/library/library.store.ts";
+    import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+    import { sidebarOpen } from "#lib/stores/ui/sidebar.store.ts";
+    import type { Library } from "#lib/types/response/library.ts";
+    import { motion } from "#lib/utils/motion.ts";
+    import { closeOnOutside, portal } from "#lib/utils/portal.ts";
     import SidebarMenu, { type MenuItem } from "./SidebarMenu.svelte";
 
     let { libraries, active, isAdmin, replie = false }: { libraries: Library[]; active: Library | null; isAdmin: boolean; replie?: boolean } = $props();
@@ -81,7 +81,7 @@
                 checked: library.is_default,
                 action: async () => {
                     await sendOrToast(`/api/libraries/${library.id}/default`, "PUT");
-                    await invalidateAll();
+                    await refreshAll();
                 },
             },
             {

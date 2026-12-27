@@ -4,10 +4,10 @@
     // au choix du profil (Apparence › Barre de volume, `mini_volume_layout`).
     import Icon from "@iconify/svelte";
 
-    import { t } from "$lib/i18n/i18n";
-    import { player } from "$lib/stores/player/player.store";
-    import { settingsStore } from "$lib/stores/settings/settings.store";
-    import { closeOnOutside } from "$lib/utils/portal";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+    import { closeOnOutside } from "#lib/utils/portal.ts";
 
     let {
         buttonClass,

@@ -3,7 +3,7 @@
   // désormais les popins de la 0.4, création ou modification.
   import AddPlaylistPopin from "./popin/AddPlaylistPopin.svelte";
   import EditPlaylistPopin from "./popin/EditPlaylistPopin.svelte";
-  import type { Playlist } from "$lib/types/response/playlist";
+  import type { Playlist } from "#lib/types/response/playlist.ts";
 
   let { playlist = null, oncreated = null }: { playlist?: Playlist | null; oncreated?: ((created: Playlist) => void) | null } = $props();
 </script>

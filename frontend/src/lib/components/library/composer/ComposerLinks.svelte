@@ -1,6 +1,6 @@
 <script lang="ts">
   // Le tag compositeur en liens (0.4) : un par compositeur, vers sa page.
-  import { composerSplit, composerHref, ensureComposerSplit, splitComposer } from "$lib/stores/library/composerSplit.store";
+  import { composerSplit, composerHref, ensureComposerSplit, splitComposer } from "#lib/stores/library/composerSplit.store.ts";
 
   let { libraryId, raw, class: cls = "" }: { libraryId: number; raw: string | null | undefined; class?: string } = $props();
 

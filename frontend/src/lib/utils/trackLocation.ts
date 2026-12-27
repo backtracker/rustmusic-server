@@ -1,5 +1,5 @@
-import { sendJson } from "$lib/api/json";
-import type { TrackListRow, TrackLocation } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import type { TrackListRow, TrackLocation } from "#lib/types/response/library.ts";
 
 // Où mène un morceau connu par son chemin (historique, file) : sa bibliothèque,
 // sa fiche, son artiste, son album. Repris de la 0.4 (helper/library/trackLocation),

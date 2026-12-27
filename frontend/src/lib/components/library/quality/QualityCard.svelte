@@ -4,12 +4,12 @@
 // (« Hi-Res », « 24/96 »). Dessous : albums · titres, puis les albums mixtes (tuile de
 // niveau) ou les artistes phares. Au survol : un mix de cent titres de ces albums.
 import Icon from "@iconify/svelte";
-import { t, tc } from "$lib/i18n/i18n";
-import { formatNumber } from "$lib/utils/format";
-import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-import { handleAlbumsMix } from "$lib/actions/library/PlayAction";
-import { mosaicCovers, tierAccent, topArtists, soundsOf, tracksOf, type QualityTier } from "$lib/utils/quality";
-import type { AlbumListRow } from "$lib/types/response/library";
+import { t, tc } from "#lib/i18n/i18n.ts";
+import { formatNumber } from "#lib/utils/format.ts";
+import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+import { handleAlbumsMix } from "#lib/actions/library/PlayAction.ts";
+import { mosaicCovers, tierAccent, topArtists, soundsOf, tracksOf, type QualityTier } from "#lib/utils/quality.ts";
+import type { AlbumListRow } from "#lib/types/response/library.ts";
 
 let {
     libraryId,

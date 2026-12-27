@@ -2,7 +2,7 @@
   // Le corps commun des popins « Nouvelle playlist » et « Modifier » (0.4) : l'aperçu tel qu'il
   // apparaîtra, le nom, la description, puis la couleur et l'icône.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
+  import { t } from "#lib/i18n/i18n.ts";
   import { PLAYLIST_COLORS, PLAYLIST_ICONS } from "../playlistConfig";
   import PlaylistLook from "./PlaylistLook.svelte";
 

@@ -1,10 +1,10 @@
 <script lang="ts">
   // Carte d'un podcast de l'annuaire : pochette, titre, auteur ; « + » pour s'abonner.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
+  import { t } from "#lib/i18n/i18n.ts";
   import PodcastCover from "./PodcastCover.svelte";
-  import PodcastContextMenu from "$lib/components/ui/contextmenu/PodcastContextMenu.svelte";
-  import type { DirectoryPodcast } from "$lib/types/response/online";
+  import PodcastContextMenu from "#lib/components/ui/contextmenu/PodcastContextMenu.svelte";
+  import type { DirectoryPodcast } from "#lib/types/response/online.ts";
 
   let { podcast, rang = null, suivi = false, busy = false, onopen, onfollow }: {
     podcast: DirectoryPodcast;

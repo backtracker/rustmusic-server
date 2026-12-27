@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { importChoice, importTotals, offered } from "$lib/utils/foundPlaylists";
-import type { FoundList } from "$lib/types/response/playlist";
+import { importChoice, importTotals, offered } from "#lib/utils/foundPlaylists.ts";
+import type { FoundList } from "#lib/types/response/playlist.ts";
 
 const list = (id: number, found: number, refused = false): FoundList => ({ id, name: `Liste ${id}`, file: `${id}.m3u`, total: 10, found, covers: [], refused });
 const lists = [list(1, 10), list(2, 4), list(3, 0), list(4, 7, true)];

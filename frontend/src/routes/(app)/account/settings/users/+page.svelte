@@ -1,21 +1,21 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import Icon from "@iconify/svelte";
-    import { invalidateAll } from "$app/navigation";
+    import { refreshAll } from "$app/navigation";
 
-    import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-    import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
-    import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-    import SegmentedControl from "$lib/components/ui/input/SegmentedControl.svelte";
-    import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
-    import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-    import Badge from "$lib/components/ui/text/Badge.svelte";
-    import SettingsField from "$lib/components/settings/SettingsField.svelte";
-    import SettingsButton from "$lib/components/settings/SettingsButton.svelte";
-    import SettingsNotice from "$lib/components/settings/SettingsNotice.svelte";
-    import { sendJson } from "$lib/api/json";
-    import { formatDateTime } from "$lib/utils/date";
-    import type { UserAdminData } from "$lib/types/response/admin";
+    import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+    import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
+    import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+    import SegmentedControl from "#lib/components/ui/input/SegmentedControl.svelte";
+    import ToggleSwitch from "#lib/components/ui/input/ToggleSwitch.svelte";
+    import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+    import Badge from "#lib/components/ui/text/Badge.svelte";
+    import SettingsField from "#lib/components/settings/SettingsField.svelte";
+    import SettingsButton from "#lib/components/settings/SettingsButton.svelte";
+    import SettingsNotice from "#lib/components/settings/SettingsNotice.svelte";
+    import { sendJson } from "#lib/api/json.ts";
+    import { formatDateTime } from "#lib/utils/date.ts";
+    import type { UserAdminData } from "#lib/types/response/admin.ts";
 
     let { data } = $props();
 
@@ -53,7 +53,7 @@
                 : $t("msg.compte_cree_une_invitation_est_partie_a", { p0: create.email }),
         };
         create = { username: "", email: "", password: "", role: "user" };
-        await invalidateAll();
+        await refreshAll();
     }
 
     // ─── Édition ───
@@ -101,7 +101,7 @@
 
         editing = null;
         notice = { error: null, success: $t("msg.compte_enregistre") };
-        await invalidateAll();
+        await refreshAll();
     }
 
     async function remove(user: UserAdminData) {
@@ -118,7 +118,7 @@
             return;
         }
 
-        await invalidateAll();
+        await refreshAll();
     }
 
     async function invite(user: UserAdminData) {

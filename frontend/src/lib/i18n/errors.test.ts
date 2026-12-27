@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ERROR_STRINGS } from "$lib/i18n/errors";
+import { ERROR_STRINGS } from "#lib/i18n/errors.ts";
 
 // Chaque code d'erreur émis par le serveur doit avoir sa traduction dans toutes les
 // langues : sinon l'interface affiche le message français de repli, sans que rien

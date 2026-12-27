@@ -4,17 +4,17 @@
   // Le serveur garde le compte par profil : /api/scrobble/lastfm/begin, finish, cancel.
   import Icon from "@iconify/svelte";
   import { onDestroy } from "svelte";
-  import { t } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { failureOf } from "$lib/api/notify";
-  import { activeProfil } from "$lib/stores/profil/profil.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import type { ScrobbleState, ScrobbleStatus } from "$lib/types/response/online";
-  import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-  import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-  import FormInput from "$lib/components/ui/input/FormInput.svelte";
-  import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-  import ScrobbleAccount from "$lib/components/settings/ScrobbleAccount.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { failureOf } from "#lib/api/notify.ts";
+  import { activeProfil } from "#lib/stores/profil/profil.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import type { ScrobbleState, ScrobbleStatus } from "#lib/types/response/online.ts";
+  import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+  import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+  import FormInput from "#lib/components/ui/input/FormInput.svelte";
+  import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+  import ScrobbleAccount from "#lib/components/settings/ScrobbleAccount.svelte";
 
   let status = $state<ScrobbleStatus | null>(null);
   let integree = $state(true);

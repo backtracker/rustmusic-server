@@ -5,8 +5,8 @@
 
 import { get, writable } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
-import type { DirectoryPodcast, LatestEpisode, Podcast, PodcastPreview } from "$lib/types/response/online";
+import { sendJson } from "#lib/api/json.ts";
+import type { DirectoryPodcast, LatestEpisode, Podcast, PodcastPreview } from "#lib/types/response/online.ts";
 
 type PodcastState = { podcasts: Podcast[]; loaded: boolean };
 

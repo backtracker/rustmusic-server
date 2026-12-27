@@ -8,14 +8,14 @@
   import { fade, fly } from "svelte/transition";
   import { Tween } from "svelte/motion";
   import { cubicOut } from "svelte/easing";
-  import { invalidateAll } from "$app/navigation";
-  import { t, lang } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { failureOf } from "$lib/api/notify";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import { artistCheck, type CheckReport, type RuleView } from "$lib/stores/library/artistCheck.store";
-  import PopinFooter from "$lib/components/ui/popin/PopinFooter.svelte";
-  import ArtistAvatar from "$lib/components/ui/image/ArtistAvatar.svelte";
+  import { refreshAll } from "$app/navigation";
+  import { t, lang } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { failureOf } from "#lib/api/notify.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import { artistCheck, type CheckReport, type RuleView } from "#lib/stores/library/artistCheck.store.ts";
+  import PopinFooter from "#lib/components/ui/popin/PopinFooter.svelte";
+  import ArtistAvatar from "#lib/components/ui/image/ArtistAvatar.svelte";
 
   let { one = null }: { one?: string | null } = $props();
 
@@ -81,7 +81,7 @@
   // Fermée d'une façon ou d'une autre (bouton, Échap, clic à côté), décisions prises : les
   // artistes des listes ouvertes changent.
   onDestroy(() => {
-    if (touche) void invalidateAll();
+    if (touche) void refreshAll();
   });
   const scrollToSection = (id: string) => corps?.querySelector(`#${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 

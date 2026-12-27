@@ -1,9 +1,9 @@
 // Paroles trouvées sur LRCLIB, enregistrées à côté du fichier audio (.lrc, .lyricsfile.yaml).
-import { sendJson } from "$lib/api/json";
-import { failureOf } from "$lib/api/notify";
-import { settingsStore } from "$lib/stores/settings/settings.store";
-import { isCueTrack } from "$lib/utils/trackPath";
-import type { Lyrics } from "$lib/types/response/tags";
+import { sendJson } from "#lib/api/json.ts";
+import { failureOf } from "#lib/api/notify.ts";
+import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+import { isCueTrack } from "#lib/utils/trackPath.ts";
+import type { Lyrics } from "#lib/types/response/tags.ts";
 
 export type LyricsSaved = { written: string[]; error: string | null };
 

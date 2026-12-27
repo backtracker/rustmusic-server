@@ -2,17 +2,17 @@
   // Les actions d'une station (annuaire ou favorite), au « … » ou au clic droit (0.4).
   // Pour une favorite, le serveur ajoute le nom et la place dans « Mes radios ».
   import Icon from "@iconify/svelte";
-  import ContextMenuShell from "$lib/components/ui/contextmenu/ContextMenuShell.svelte";
-  import { t } from "$lib/i18n/i18n";
-  import { isWebUrl } from "$lib/utils/safeHtml";
-  import { playRadio } from "$lib/components/online/play";
-  import { player } from "$lib/stores/player/player.store";
-  import { radioStore, findFavorite } from "$lib/stores/radio/radio.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import { outputStore } from "$lib/stores/audio/output.store";
-  import { sendJson } from "$lib/api/json";
-  import type { RadioStation, StreamVariant } from "$lib/types/response/online";
-  import { copyText } from "$lib/utils/clipboard";
+  import ContextMenuShell from "#lib/components/ui/contextmenu/ContextMenuShell.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { isWebUrl } from "#lib/utils/safeHtml.ts";
+  import { playRadio } from "#lib/components/online/play.ts";
+  import { player } from "#lib/stores/player/player.store.ts";
+  import { radioStore, findFavorite } from "#lib/stores/radio/radio.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import { outputStore } from "#lib/stores/audio/output.store.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import type { RadioStation, StreamVariant } from "#lib/types/response/online.ts";
+  import { copyText } from "#lib/utils/clipboard.ts";
 
   let { x, y, top = y, station: cible, logoPath: logo = null, onplay, onclose }: {
     x: number;

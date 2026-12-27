@@ -3,14 +3,14 @@
   import Icon from "@iconify/svelte";
   import { tick } from "svelte";
   import { page } from "$app/state";
-  import { t } from "$lib/i18n/i18n";
-  import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-  import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-  import SegmentedControl from "$lib/components/ui/input/SegmentedControl.svelte";
-  import HelpText from "$lib/components/ui/help/HelpText.svelte";
-  import { TERMES } from "$lib/config/glossary";
-  import { TEINTE } from "$lib/utils/audioChain";
-  import { plainText } from "$lib/utils/helpText";
+  import { t } from "#lib/i18n/i18n.ts";
+  import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+  import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+  import SegmentedControl from "#lib/components/ui/input/SegmentedControl.svelte";
+  import HelpText from "#lib/components/ui/help/HelpText.svelte";
+  import { TERMES } from "#lib/config/glossary.ts";
+  import { TEINTE } from "#lib/utils/audioChain.ts";
+  import { plainText } from "#lib/utils/helpText.ts";
 
   // Les pastilles de la sortie du serveur (carte son, en partagé ou en exclusif), comme le lecteur de la 0.4.
   type PipelineMode = "bit-perfect" | "exclusive" | "dop" | "resampled" | "dsd" | "shared";

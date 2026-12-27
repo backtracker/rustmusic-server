@@ -1,8 +1,8 @@
 <script lang="ts">
   // Pastilles de couleur d'accent, plus une pastille arc-en-ciel pour une couleur libre.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import { ACCENT_PRESETS, DEFAULT_ACCENT, isValidAccent } from "$lib/utils/accent";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { ACCENT_PRESETS, DEFAULT_ACCENT, isValidAccent } from "#lib/utils/accent.ts";
 
   let { value, onchange }: { value: string; onchange: (hex: string) => void } = $props();
 

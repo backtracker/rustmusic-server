@@ -2,7 +2,7 @@
 // affichés. Le réglage `hidden_buttons` liste, en JSON, ceux que le profil a masqués ;
 // quelques-uns gardent leur propre réglage, plus ancien (`setting`), pour ne pas perdre
 // les choix déjà faits.
-import type { ProfilSettings, SettingKey } from "$lib/stores/settings/settings.store";
+import type { ProfilSettings, SettingKey } from "#lib/stores/settings/settings.store.ts";
 
 export type ButtonKey =
   | "home_customize" | "home_add_music" | "home_subtitles"

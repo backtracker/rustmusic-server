@@ -1,7 +1,7 @@
 <script lang="ts">
   // Grille ou liste, partagé par toutes les vues de bibliothèque (store `viewMode`, 0.4).
-  import { t } from "$lib/i18n/i18n";
-  import { viewMode, type ViewMode } from "$lib/stores/library/viewMode.store";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { viewMode, type ViewMode } from "#lib/stores/library/viewMode.store.ts";
   import SegmentedControl from "./SegmentedControl.svelte";
 
   let { class: classes = "" }: { class?: string } = $props();

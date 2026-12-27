@@ -1,7 +1,7 @@
 // Albums présents en plusieurs qualités : le serveur rapproche les fichiers titre par titre,
 // l'interface choisit lequel montrer et lire. Mêmes règles que le client de bureau.
-import { khz, dsdLabel } from "$lib/utils/quality";
-import type { AlbumGroup, AlbumListRow, AlbumOffer, AlbumVersionsData, Sound, SongVersions, Tone, TrackListRow, VersionBadge, VersionFile } from "$lib/types/response/library";
+import { khz, dsdLabel } from "#lib/utils/quality.ts";
+import type { AlbumGroup, AlbumListRow, AlbumOffer, AlbumVersionsData, Sound, SongVersions, Tone, TrackListRow, VersionBadge, VersionFile } from "#lib/types/response/library.ts";
 
 export type VersionPolicy = "best" | "cd" | "light";
 type Translate = (key: string, vars?: Record<string, string | number>) => string;

@@ -6,18 +6,18 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
 
-  import { lang, t } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { toastFailure } from "$lib/api/notify";
-  import TrackContextMenu from "$lib/components/ui/contextmenu/TrackContextMenu.svelte";
-  import ArtistAvatar from "$lib/components/ui/image/ArtistAvatar.svelte";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-  import SegmentedControl from "$lib/components/ui/input/SegmentedControl.svelte";
-  import PageState from "$lib/components/ui/layout/PageState.svelte";
-  import QualityBadge from "$lib/components/ui/text/QualityBadge.svelte";
-  import { player } from "$lib/stores/player/player.store";
-  import type { SearchResult, TrackListRow } from "$lib/types/response/library";
-  import { formatCourt, minutesSeconds, trackTier } from "$lib/utils/audioFormat";
+  import { lang, t } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { toastFailure } from "#lib/api/notify.ts";
+  import TrackContextMenu from "#lib/components/ui/contextmenu/TrackContextMenu.svelte";
+  import ArtistAvatar from "#lib/components/ui/image/ArtistAvatar.svelte";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+  import SegmentedControl from "#lib/components/ui/input/SegmentedControl.svelte";
+  import PageState from "#lib/components/ui/layout/PageState.svelte";
+  import QualityBadge from "#lib/components/ui/text/QualityBadge.svelte";
+  import { player } from "#lib/stores/player/player.store.ts";
+  import type { SearchResult, TrackListRow } from "#lib/types/response/library.ts";
+  import { formatCourt, minutesSeconds, trackTier } from "#lib/utils/audioFormat.ts";
 
   const query = $derived(page.url.searchParams.get("q")?.trim() ?? "");
   let results = $state<SearchResult[]>([]);

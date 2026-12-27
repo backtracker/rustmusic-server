@@ -4,21 +4,21 @@
   // niveau où il a des titres) et formats. Chaque choix compte tous les albums ; le nombre
   // retenu suit le brouillon en direct.
   import { untrack } from "svelte";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { formatNumber } from "$lib/utils/format";
-  import { albumFormats, albumTiers } from "$lib/utils/quality";
-  import FilterPanel from "$lib/components/library/filters/FilterPanel.svelte";
-  import FilterSection from "$lib/components/library/filters/FilterSection.svelte";
-  import GenreSection from "$lib/components/library/filters/GenreSection.svelte";
-  import PeriodSections from "$lib/components/library/filters/PeriodSections.svelte";
-  import TierCards from "$lib/components/library/filters/TierCards.svelte";
-  import FormatCards from "$lib/components/library/filters/FormatCards.svelte";
-  import ToggleCard from "$lib/components/library/filters/ToggleCard.svelte";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import { albumFormats, albumTiers } from "#lib/utils/quality.ts";
+  import FilterPanel from "#lib/components/library/filters/FilterPanel.svelte";
+  import FilterSection from "#lib/components/library/filters/FilterSection.svelte";
+  import GenreSection from "#lib/components/library/filters/GenreSection.svelte";
+  import PeriodSections from "#lib/components/library/filters/PeriodSections.svelte";
+  import TierCards from "#lib/components/library/filters/TierCards.svelte";
+  import FormatCards from "#lib/components/library/filters/FormatCards.svelte";
+  import ToggleCard from "#lib/components/library/filters/ToggleCard.svelte";
   import {
     ALBUM_TYPES, albumMatches, countKeys, decadeOfYear, genreCounts, hasFlag, NO_FILTERS, sortedByCount, sortedDecades, tierRecord, toggleIn,
     type AlbumType, type Flag, type ListFilters,
-  } from "$lib/utils/listFilters";
-  import type { AlbumListRow } from "$lib/types/response/library";
+  } from "#lib/utils/listFilters.ts";
+  import type { AlbumListRow } from "#lib/types/response/library.ts";
 
   let {
     albums,

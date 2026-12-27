@@ -2,17 +2,17 @@
 // Ligne de genre (0.4) : mosaïque, nom (pastille de couleur), artistes phares, part de la
 // bibliothèque, actions au survol.
 import Icon from "@iconify/svelte";
-import { t, tc } from "$lib/i18n/i18n";
-import { formatNumber } from "$lib/utils/format";
-import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-import CollectionContextMenu from "$lib/components/ui/contextmenu/CollectionContextMenu.svelte";
-import SelectionCheck from "$lib/components/ui/selection/SelectionCheck.svelte";
-import { handleGenrePlay } from "$lib/actions/library/PlayAction";
-import { selectionStore } from "$lib/stores/library/selection.store";
-import { groupKey, groupTracks, toggleGroupSelection } from "$lib/utils/selectionGroups";
-import { hue } from "$lib/utils/text";
-import type { GenreView } from "$lib/types/response/library";
-import { menuPoint, withoutNavigating } from "$lib/utils/cardEvents";
+import { t, tc } from "#lib/i18n/i18n.ts";
+import { formatNumber } from "#lib/utils/format.ts";
+import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+import CollectionContextMenu from "#lib/components/ui/contextmenu/CollectionContextMenu.svelte";
+import SelectionCheck from "#lib/components/ui/selection/SelectionCheck.svelte";
+import { handleGenrePlay } from "#lib/actions/library/PlayAction.ts";
+import { selectionStore } from "#lib/stores/library/selection.store.ts";
+import { groupKey, groupTracks, toggleGroupSelection } from "#lib/utils/selectionGroups.ts";
+import { hue } from "#lib/utils/text.ts";
+import type { GenreView } from "#lib/types/response/library.ts";
+import { menuPoint, withoutNavigating } from "#lib/utils/cardEvents.ts";
 
 let {
     libraryId,

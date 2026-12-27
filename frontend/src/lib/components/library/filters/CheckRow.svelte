@@ -1,7 +1,7 @@
 <script lang="ts">
   // Une case à cocher sur toute la largeur, avec son nombre (« Sans genre » sous les genres).
   import Icon from "@iconify/svelte";
-  import { formatNumber } from "$lib/utils/format";
+  import { formatNumber } from "#lib/utils/format.ts";
 
   let { label, count, checked, ontoggle, title }: { label: string; count: number; checked: boolean; ontoggle: () => void; title?: string } = $props();
 </script>

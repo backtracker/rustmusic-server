@@ -6,17 +6,17 @@
     import Icon from "@iconify/svelte";
     import { goto } from "$app/navigation";
 
-    import { lang, t } from "$lib/i18n/i18n";
-    import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-    import LoadingRing from "$lib/components/ui/loader/LoadingRing.svelte";
+    import { lang, t } from "#lib/i18n/i18n.ts";
+    import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+    import LoadingRing from "#lib/components/ui/loader/LoadingRing.svelte";
     import PlayerProgressBar from "./PlayerProgressBar.svelte";
-    import { player, playerTime } from "$lib/stores/player/player.store";
-    import { couleurMorceau } from "$lib/stores/player/trackColor.store";
-    import { closePanels, lyricsPanelOpened, queuePanelOpened } from "$lib/stores/ui/panels.store";
-    import { stageFade, stageShown } from "$lib/stores/ui/nowPlayingStage.store";
+    import { player, playerTime } from "#lib/stores/player/player.store.ts";
+    import { couleurMorceau } from "#lib/stores/player/trackColor.store.ts";
+    import { closePanels, lyricsPanelOpened, queuePanelOpened } from "#lib/stores/ui/panels.store.ts";
+    import { stageFade, stageShown } from "#lib/stores/ui/nowPlayingStage.store.ts";
     import PanelBackdrop from "./PanelBackdrop.svelte";
-    import { minutesSeconds, soundLabel } from "$lib/utils/audioChain";
-    import { dateToYear } from "$lib/utils/date";
+    import { minutesSeconds, soundLabel } from "#lib/utils/audioChain.ts";
+    import { dateToYear } from "#lib/utils/date.ts";
 
     const media = $derived($player.media);
     const track = $derived(media ? null : ($player.queue[$player.index] ?? null));

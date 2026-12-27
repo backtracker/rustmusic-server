@@ -3,12 +3,12 @@
   // en-tête collant ; partagé par l'onglet Morceaux et les pages de détail.
   import Icon from "@iconify/svelte";
   import type { Snippet } from "svelte";
-  import { t } from "$lib/i18n/i18n";
+  import { t } from "#lib/i18n/i18n.ts";
   import LibraryTrackRow from "./LibraryTrackRow.svelte";
-  import { trackPrefs } from "$lib/stores/library/trackColumns.store";
-  import { selectionStore } from "$lib/stores/library/selection.store";
-  import { COLONNES_FIXES, widthOf, fittedWidth, columnLabel, LARGEUR_MIN, LARGEUR_MAX, LARGEUR_MAX_SOUPLE, type SortDir, type TrackColumn } from "$lib/config/trackColumns";
-  import type { TrackListRow } from "$lib/types/response/library";
+  import { trackPrefs } from "#lib/stores/library/trackColumns.store.ts";
+  import { selectionStore } from "#lib/stores/library/selection.store.ts";
+  import { COLONNES_FIXES, widthOf, fittedWidth, columnLabel, LARGEUR_MIN, LARGEUR_MAX, LARGEUR_MAX_SOUPLE, type SortDir, type TrackColumn } from "#lib/config/trackColumns.ts";
+  import type { TrackListRow } from "#lib/types/response/library.ts";
 
   let {
     libraryId,

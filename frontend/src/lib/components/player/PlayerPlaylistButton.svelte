@@ -3,14 +3,14 @@
   // du morceau : les playlists classiques du profil, et « Nouvelle playlist ».
   import Icon from "@iconify/svelte";
   import { page } from "$app/state";
-  import { t } from "$lib/i18n/i18n";
-  import { addToPlaylist } from "$lib/actions/playlist/PlaylistAction";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import Menu from "$lib/components/ui/menu/Menu.svelte";
-  import MenuItem from "$lib/components/ui/menu/MenuItem.svelte";
-  import PlaylistForm from "$lib/components/playlist/PlaylistForm.svelte";
-  import type { TrackListRow } from "$lib/types/response/library";
-  import type { Playlist } from "$lib/types/response/playlist";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { addToPlaylist } from "#lib/actions/playlist/PlaylistAction.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import Menu from "#lib/components/ui/menu/Menu.svelte";
+  import MenuItem from "#lib/components/ui/menu/MenuItem.svelte";
+  import PlaylistForm from "#lib/components/playlist/PlaylistForm.svelte";
+  import type { TrackListRow } from "#lib/types/response/library.ts";
+  import type { Playlist } from "#lib/types/response/playlist.ts";
 
   let { track, class: classes = "" }: { track: TrackListRow; class?: string } = $props();
 

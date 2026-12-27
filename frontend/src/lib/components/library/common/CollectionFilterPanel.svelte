@@ -2,21 +2,21 @@
   // Panneau Filtres d'une fiche (genre, période, compositeur, mix, qualité, playlist) : comme les
   // listes, sans l'axe de la page. Compte en albums sur l'onglet Albums, en titres ailleurs.
   import { untrack } from "svelte";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { formatNumber } from "$lib/utils/format";
-  import { albumFormats, albumTiers, trackQuality } from "$lib/utils/quality";
-  import FilterPanel from "$lib/components/library/filters/FilterPanel.svelte";
-  import FilterSection from "$lib/components/library/filters/FilterSection.svelte";
-  import GenreSection from "$lib/components/library/filters/GenreSection.svelte";
-  import PeriodSections from "$lib/components/library/filters/PeriodSections.svelte";
-  import TierCards from "$lib/components/library/filters/TierCards.svelte";
-  import FormatCards from "$lib/components/library/filters/FormatCards.svelte";
-  import ToggleCard from "$lib/components/library/filters/ToggleCard.svelte";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import { albumFormats, albumTiers, trackQuality } from "#lib/utils/quality.ts";
+  import FilterPanel from "#lib/components/library/filters/FilterPanel.svelte";
+  import FilterSection from "#lib/components/library/filters/FilterSection.svelte";
+  import GenreSection from "#lib/components/library/filters/GenreSection.svelte";
+  import PeriodSections from "#lib/components/library/filters/PeriodSections.svelte";
+  import TierCards from "#lib/components/library/filters/TierCards.svelte";
+  import FormatCards from "#lib/components/library/filters/FormatCards.svelte";
+  import ToggleCard from "#lib/components/library/filters/ToggleCard.svelte";
   import {
     albumMatches, countKeys, decadeOfYear, genreCounts, hasFlag, NO_FILTERS, sortedByCount, sortedDecades, tierRecord, toggleIn, trackMatches,
     trackHasCover, trackYearOf, type Axis, type Flag, type ListFilters,
-  } from "$lib/utils/listFilters";
-  import type { AlbumListRow as Album, TrackListRow } from "$lib/types/response/library";
+  } from "#lib/utils/listFilters.ts";
+  import type { AlbumListRow as Album, TrackListRow } from "#lib/types/response/library.ts";
 
   let {
     albums,

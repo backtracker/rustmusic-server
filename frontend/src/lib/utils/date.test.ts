@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { dateToYear, formatDateTime, formatDayMonth, formatLongDate, formatMonthYear, formatTime, ilYA, listenDuration, parseServerDate } from "$lib/utils/date";
+import { dateToYear, formatDateTime, formatDayMonth, formatLongDate, formatMonthYear, formatTime, ilYA, listenDuration, parseServerDate } from "#lib/utils/date.ts";
 
 describe("parseServerDate", () => {
     it("lit une date SQLite sans fuseau comme de l'UTC", () => {

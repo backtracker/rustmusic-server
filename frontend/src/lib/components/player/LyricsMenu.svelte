@@ -2,9 +2,9 @@
     // Onglet Paroles (#91) : menu « ⋯ », le suivi mot à mot ou ligne par ligne et les actions.
     import Icon from "@iconify/svelte";
 
-    import { t } from "$lib/i18n/i18n";
-    import { settingsStore } from "$lib/stores/settings/settings.store";
-    import { closeOnOutside } from "$lib/utils/portal";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+    import { closeOnOutside } from "#lib/utils/portal.ts";
 
     let { words, wordMode, savable, saveTitle, busy, onsave, ondownload, onprint, onrefresh }: {
         words: boolean;

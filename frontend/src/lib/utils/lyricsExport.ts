@@ -1,6 +1,6 @@
 // Paroles hors de l'application : texte brut à télécharger, page à imprimer (karaoké…).
-import { downloadBlob, safeFileName } from "$lib/utils/download";
-import { parseLrc } from "$lib/utils/lrc";
+import { downloadBlob, safeFileName } from "#lib/utils/download.ts";
+import { parseLrc } from "#lib/utils/lrc.ts";
 
 type LyricsSource = { plain: string | null; synced: string | null };
 

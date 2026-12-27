@@ -1,5 +1,5 @@
 // Playlists trouvées pendant l'analyse (#116) : ce que l'import envoie et ce qu'il annonce.
-import type { FoundList, M3uImport } from "$lib/types/response/playlist";
+import type { FoundList, M3uImport } from "#lib/types/response/playlist.ts";
 
 /** Cochées à l'ouverture : celles qui ont des titres et n'ont pas déjà été laissées de côté. */
 export function offered(lists: FoundList[]): number[] {

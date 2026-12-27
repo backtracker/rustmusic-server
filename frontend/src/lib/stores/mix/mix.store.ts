@@ -1,8 +1,8 @@
 import { writable } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
-import { listenDuration } from "$lib/utils/date";
-import type { TrackListRow } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { listenDuration } from "#lib/utils/date.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 /** D'où vient un mix : un tirage de la bibliothèque, ou un mix créé (playlist auto « mix »). */
 export type SourceMix =

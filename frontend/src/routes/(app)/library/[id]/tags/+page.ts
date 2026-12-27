@@ -1,12 +1,12 @@
 import { get } from "svelte/store";
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import { fetchList } from "$lib/api/notify";
-import { versions } from "$lib/stores/library/versions.store";
-import { tagWorkshop } from "$lib/stores/library/tagWorkshop.store";
-import type { AlbumDetailRow, TrackListRow } from "$lib/types/response/library";
-import type { WorkshopTrack } from "$lib/types/response/tags";
+import { sendJson } from "#lib/api/json.ts";
+import { fetchList } from "#lib/api/notify.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import { tagWorkshop } from "#lib/stores/library/tagWorkshop.store.ts";
+import type { AlbumDetailRow, TrackListRow } from "#lib/types/response/library.ts";
+import type { WorkshopTrack } from "#lib/types/response/tags.ts";
 
 // L'atelier travaille sur les morceaux d'un album (`?album=`), ou sur un jeu de
 // chemins venu d'une sélection, d'un dossier ou de l'inventaire (store `tagWorkshop`,

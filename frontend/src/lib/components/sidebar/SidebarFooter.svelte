@@ -1,25 +1,25 @@
 <script lang="ts">
-    import ProfilAvatar from "$lib/components/profil/ProfilAvatar.svelte";
+    import ProfilAvatar from "#lib/components/profil/ProfilAvatar.svelte";
     // Pied de la barre latérale (repris de la 0.4) : le profil qui écoute, avatar en relief
     // sur un halo de sa couleur, et l'état de la bibliothèque (dernier scan, dossiers,
     // rescan). Une languette le réduit à une ligne.
     import Icon from "@iconify/svelte";
-    import { settingsStore } from "$lib/stores/settings/settings.store";
-    import { isButtonShown, type ButtonKey } from "$lib/config/shownButtons";
+    import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+    import { isButtonShown, type ButtonKey } from "#lib/config/shownButtons.ts";
     import { goto } from "$app/navigation";
     import { slide } from "svelte/transition";
 
-    import { lang, t } from "$lib/i18n/i18n";
-    import { parseServerDate } from "$lib/utils/date";
-    import { sendJson } from "$lib/api/json";
-    import { sendOrToast } from "$lib/api/notify";
-    import { profilPopinStore } from "$lib/stores/profil/profilPopin.store";
-    import { libraryStore } from "$lib/stores/library/library.store";
-    import { shellSettings } from "$lib/stores/ui/shellSettings.store";
-    import { sidebarOpen } from "$lib/stores/ui/sidebar.store";
-    import type { ProfilData } from "$lib/types/response/account";
-    import type { Library } from "$lib/types/response/library";
-    import { motion } from "$lib/utils/motion";
+    import { lang, t } from "#lib/i18n/i18n.ts";
+    import { parseServerDate } from "#lib/utils/date.ts";
+    import { sendJson } from "#lib/api/json.ts";
+    import { sendOrToast } from "#lib/api/notify.ts";
+    import { profilPopinStore } from "#lib/stores/profil/profilPopin.store.ts";
+    import { libraryStore } from "#lib/stores/library/library.store.ts";
+    import { shellSettings } from "#lib/stores/ui/shellSettings.store.ts";
+    import { sidebarOpen } from "#lib/stores/ui/sidebar.store.ts";
+    import type { ProfilData } from "#lib/types/response/account.ts";
+    import type { Library } from "#lib/types/response/library.ts";
+    import { motion } from "#lib/utils/motion.ts";
 
     let { library, profil, replie = false }: { library: Library | null; profil: ProfilData | null; replie?: boolean } = $props();
 

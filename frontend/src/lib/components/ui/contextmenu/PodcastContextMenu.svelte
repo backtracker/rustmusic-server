@@ -1,13 +1,13 @@
 <script lang="ts">
   // Les actions d'une émission (carte de l'annuaire ou abonnement), au « … » ou au clic droit (0.4).
   import Icon from "@iconify/svelte";
-  import ContextMenuShell from "$lib/components/ui/contextmenu/ContextMenuShell.svelte";
+  import ContextMenuShell from "#lib/components/ui/contextmenu/ContextMenuShell.svelte";
   import { goto } from "$app/navigation";
-  import { t } from "$lib/i18n/i18n";
-  import { podcastStore } from "$lib/stores/podcast/podcast.store";
-  import { podcastPreview } from "$lib/stores/podcast/podcastPreview.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import type { DirectoryPodcast } from "$lib/types/response/online";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { podcastStore } from "#lib/stores/podcast/podcast.store.ts";
+  import { podcastPreview } from "#lib/stores/podcast/podcastPreview.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import type { DirectoryPodcast } from "#lib/types/response/online.ts";
 
   let { x, y, top = y, podcast: cible, onclose }: {
     x: number;

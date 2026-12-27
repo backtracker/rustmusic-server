@@ -1,7 +1,7 @@
 import { redirect } from "@sveltejs/kit";
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
+import { sendJson } from "#lib/api/json.ts";
 
 export type Backups = { backups: { name: string; size: number; created_at: string }[]; pending_restore: boolean };
 

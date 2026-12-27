@@ -3,7 +3,7 @@
 // écartées, « , ; / ». La configuration vient de GET /api/libraries/composer-split ;
 // tant qu'elle manque, les mentions par défaut du serveur s'appliquent.
 import { writable } from "svelte/store";
-import { sendJson } from "$lib/api/json";
+import { sendJson } from "#lib/api/json.ts";
 
 export type ComposerSplitConfig = { junk: string[]; rules: Record<string, string[]> };
 

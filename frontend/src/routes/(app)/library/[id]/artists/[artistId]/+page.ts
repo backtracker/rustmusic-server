@@ -1,9 +1,9 @@
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import { fetchList } from "$lib/api/notify";
-import { versions } from "$lib/stores/library/versions.store";
-import type { AlbumListRow, ArtistListRow, PaginatedTracks, TrackListRow } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { fetchList } from "#lib/api/notify.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import type { AlbumListRow, ArtistListRow, PaginatedTracks, TrackListRow } from "#lib/types/response/library.ts";
 
 /** Titres chargés d'un coup : la page les regroupe par album ; au-delà, « Afficher plus ». */
 const ARTIST_TRACKS_PAGE = 500;

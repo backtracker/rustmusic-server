@@ -4,9 +4,9 @@
 
 import { derived } from "svelte/store";
 
-import { player } from "$lib/stores/player/player.store";
-import { coverColor, type CouleurPochette } from "$lib/utils/coverColor";
-import { coverUrl } from "$lib/utils/cover";
+import { player } from "#lib/stores/player/player.store.ts";
+import { coverColor, type CouleurPochette } from "#lib/utils/coverColor.ts";
+import { coverUrl } from "#lib/utils/cover.ts";
 
 /** L'image du morceau ou du média en cours, `null` sans rien à lire. */
 export const coverOfPlayer = derived(player, ($p) => {

@@ -1,10 +1,10 @@
 import { error, redirect } from "@sveltejs/kit";
 import { get } from "svelte/store";
-import { t } from "$lib/i18n/i18n";
+import { t } from "#lib/i18n/i18n.ts";
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import type { UserAdminData } from "$lib/types/response/admin";
+import { sendJson } from "#lib/api/json.ts";
+import type { UserAdminData } from "#lib/types/response/admin.ts";
 
 // Réservé aux administrateurs (le serveur refuse de toute façon : 403).
 export const load: PageLoad = async ({ fetch, parent }) => {

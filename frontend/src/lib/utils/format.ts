@@ -2,7 +2,7 @@
 
 import { get } from "svelte/store";
 
-import { lang, t } from "$lib/i18n/i18n";
+import { lang, t } from "#lib/i18n/i18n.ts";
 
 /** 12345 → « 12 345 » : un nombre dans la langue de l'interface (`maximumFractionDigits` en option). */
 export function formatNumber(n: number, maximumFractionDigits?: number): string {

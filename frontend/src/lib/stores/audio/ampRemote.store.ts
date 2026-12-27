@@ -7,9 +7,9 @@
 
 import { get, writable } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
-import { toastFailure } from "$lib/api/notify";
-import { outputStore, type NetworkFamilies } from "$lib/stores/audio/output.store";
+import { sendJson } from "#lib/api/json.ts";
+import { toastFailure } from "#lib/api/notify.ts";
+import { outputStore, type NetworkFamilies } from "#lib/stores/audio/output.store.ts";
 
 export type AmpBrand = "onkyo" | "denon" | "yamaha";
 export type AmpZone = "main" | "zone2";

@@ -1,19 +1,19 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import { untrack } from "svelte";
 
-    import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-    import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-    import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-    import SettingsField from "$lib/components/settings/SettingsField.svelte";
-    import SettingsButton from "$lib/components/settings/SettingsButton.svelte";
-    import SettingsNotice from "$lib/components/settings/SettingsNotice.svelte";
+    import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+    import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+    import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+    import SettingsField from "#lib/components/settings/SettingsField.svelte";
+    import SettingsButton from "#lib/components/settings/SettingsButton.svelte";
+    import SettingsNotice from "#lib/components/settings/SettingsNotice.svelte";
 
-    import { apiFetch } from "$lib/api/http";
-    import { localizeErrors } from "$lib/api/json";
-    import type { HttpResponse } from "$lib/types/common/http-response";
-    import type { MailSettingsData } from "$lib/types/response/admin";
-    import type { MailSettingsForm } from "$lib/types/request/admin";
+    import { apiFetch } from "#lib/api/http.ts";
+    import { localizeErrors } from "#lib/api/json.ts";
+    import type { HttpResponse } from "#lib/types/common/http-response.ts";
+    import type { MailSettingsData } from "#lib/types/response/admin.ts";
+    import type { MailSettingsForm } from "#lib/types/request/admin.ts";
 
     let { data } = $props();
 

@@ -1,15 +1,15 @@
 import { get } from "svelte/store";
-import { invalidateAll } from "$app/navigation";
+import { refreshAll } from "$app/navigation";
 
-import { t, tc, lang } from "$lib/i18n/i18n";
-import { apiFetch } from "$lib/api/http";
-import { sendJson } from "$lib/api/json";
-import { fetchList, failureOf, sendOrToast, toastFailure } from "$lib/api/notify";
-import { couverturesPlaylists } from "$lib/stores/playlist/covers.store";
-import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-import type { TrackListRow } from "$lib/types/response/library";
-import type { BulkAdded, M3uImport, Playlist } from "$lib/types/response/playlist";
-import { downloadBlob, safeFileName } from "$lib/utils/download";
+import { t, tc, lang } from "#lib/i18n/i18n.ts";
+import { apiFetch } from "#lib/api/http.ts";
+import { sendJson } from "#lib/api/json.ts";
+import { fetchList, failureOf, sendOrToast, toastFailure } from "#lib/api/notify.ts";
+import { couverturesPlaylists } from "#lib/stores/playlist/covers.store.ts";
+import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
+import type { BulkAdded, M3uImport, Playlist } from "#lib/types/response/playlist.ts";
+import { downloadBlob, safeFileName } from "#lib/utils/download.ts";
 
 // Les actions sur une playlist (repris du playlistStore de la 0.4). Le serveur
 // garde la liste : après chaque changement, le layout la relit (barre latérale,
@@ -17,7 +17,7 @@ import { downloadBlob, safeFileName } from "$lib/utils/download";
 
 /** Les playlists ont changé : tout ce qui les affiche se relit. */
 export async function refreshPlaylists() {
-    await Promise.all([invalidateAll(), couverturesPlaylists.refresh()]);
+    await Promise.all([refreshAll(), couverturesPlaylists.refresh()]);
 }
 
 /** Ce que renvoie le serveur après une passe d'export automatique (miroir de ExportReport). */

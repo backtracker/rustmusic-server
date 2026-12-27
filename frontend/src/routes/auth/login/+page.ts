@@ -1,6 +1,6 @@
 import { redirect } from "@sveltejs/kit";
 import type { PageLoad } from "./$types";
-import { apiFetch } from "$lib/api/http";
+import { apiFetch } from "#lib/api/http.ts";
 
 // Déjà connecté (session valide) : inutile de revoir le formulaire.
 // `parent()` d'abord : serveur pas installé → le layout racine envoie vers /install.

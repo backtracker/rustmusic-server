@@ -4,24 +4,24 @@
     // décode dans le navigateur et n'a pas ces réglages : ils valent pour « Carte son du serveur ».
     import Icon from "@iconify/svelte";
     import { untrack } from "svelte";
-    import { t, lang } from "$lib/i18n/i18n";
-    import { sendJson } from "$lib/api/json";
-    import { toastFailure } from "$lib/api/notify";
-    import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-    import type { DeviceCapabilities, EqualizerSettings, LocalOutputSettings, ReplayGainMode } from "$lib/types/response/output";
-    import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-    import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
-    import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-    import ChoiceTile from "$lib/components/ui/input/ChoiceTile.svelte";
-    import RadioCheck from "$lib/components/ui/input/RadioCheck.svelte";
-    import SegmentedPanel from "$lib/components/ui/input/SegmentedPanel.svelte";
-    import TextField from "$lib/components/ui/input/TextField.svelte";
-    import TogglePill from "$lib/components/ui/input/TogglePill.svelte";
-    import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
-    import SelectField from "$lib/components/ui/input/SelectField.svelte";
-    import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-    import Badge from "$lib/components/ui/text/Badge.svelte";
-    import { inTurn } from "$lib/utils/inTurn";
+    import { t, lang } from "#lib/i18n/i18n.ts";
+    import { sendJson } from "#lib/api/json.ts";
+    import { toastFailure } from "#lib/api/notify.ts";
+    import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+    import type { DeviceCapabilities, EqualizerSettings, LocalOutputSettings, ReplayGainMode } from "#lib/types/response/output.ts";
+    import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+    import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
+    import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+    import ChoiceTile from "#lib/components/ui/input/ChoiceTile.svelte";
+    import RadioCheck from "#lib/components/ui/input/RadioCheck.svelte";
+    import SegmentedPanel from "#lib/components/ui/input/SegmentedPanel.svelte";
+    import TextField from "#lib/components/ui/input/TextField.svelte";
+    import TogglePill from "#lib/components/ui/input/TogglePill.svelte";
+    import ToggleSwitch from "#lib/components/ui/input/ToggleSwitch.svelte";
+    import SelectField from "#lib/components/ui/input/SelectField.svelte";
+    import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+    import Badge from "#lib/components/ui/text/Badge.svelte";
+    import { inTurn } from "#lib/utils/inTurn.ts";
 
     let { data } = $props();
 

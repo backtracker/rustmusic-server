@@ -1,19 +1,19 @@
 <script lang="ts">
-    import { eventToBinding, isMac, resolveShortcuts } from "$lib/config/shortcuts";
-    import { settingsStore } from "$lib/stores/settings/settings.store";
+    import { eventToBinding, isMac, resolveShortcuts } from "#lib/config/shortcuts.ts";
+    import { settingsStore } from "#lib/stores/settings/settings.store.ts";
     // Recherche de la barre du haut (repris de la 0.4) : suggestions au fil de la frappe
     // dans les bibliothèques du profil, au clavier comme à la souris. Ctrl K y mène.
     import Icon from "@iconify/svelte";
-    import ClearButton from "$lib/components/ui/input/ClearButton.svelte";
+    import ClearButton from "#lib/components/ui/input/ClearButton.svelte";
     import { goto } from "$app/navigation";
 
-    import { t } from "$lib/i18n/i18n";
-    import { sendJson } from "$lib/api/json";
-    import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-    import { player } from "$lib/stores/player/player.store";
-    import { sidebarOpen } from "$lib/stores/ui/sidebar.store";
-    import type { SearchResult, TrackListRow } from "$lib/types/response/library";
-    import { forget, fromResult, historySize, parseHistory, remember, serializeHistory, type HistoryEntry } from "$lib/utils/searchHistory";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { sendJson } from "#lib/api/json.ts";
+    import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { sidebarOpen } from "#lib/stores/ui/sidebar.store.ts";
+    import type { SearchResult, TrackListRow } from "#lib/types/response/library.ts";
+    import { forget, fromResult, historySize, parseHistory, remember, serializeHistory, type HistoryEntry } from "#lib/utils/searchHistory.ts";
 
     let query = $state("");
     let results = $state<SearchResult[]>([]);

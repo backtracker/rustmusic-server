@@ -3,34 +3,34 @@
   import Icon from "@iconify/svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { lang, t, tc } from "$lib/i18n/i18n";
-  import { formatNumber } from "$lib/utils/format";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import { podcastStore, call } from "$lib/stores/podcast/podcast.store";
-  import { player } from "$lib/stores/player/player.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import { playEpisode } from "$lib/actions/podcast/PodcastAction";
-  import { podcastCountry, countryName, countryOptions } from "$lib/utils/podcastCountry";
+  import { lang, t, tc } from "#lib/i18n/i18n.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import { podcastStore, call } from "#lib/stores/podcast/podcast.store.ts";
+  import { player } from "#lib/stores/player/player.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import { playEpisode } from "#lib/actions/podcast/PodcastAction.ts";
+  import { podcastCountry, countryName, countryOptions } from "#lib/utils/podcastCountry.ts";
   import {
     readPodcastSort, writePodcastSort, sortPodcasts, podcastSortOptions, type PodcastSort,
     readPopularSort, writePopularSort, sortDirectory, popularSortOptions, type PopularSort,
-  } from "$lib/utils/podcastSort";
-  import OnlineGate from "$lib/components/online/OnlineGate.svelte";
-  import MenuSelect from "$lib/components/ui/menu/MenuSelect.svelte";
-  import CarouselSection from "$lib/components/ui/carousel/CarouselSection.svelte";
-  import Carousel from "$lib/components/ui/carousel/Carousel.svelte";
-  import HeroSearchBar from "$lib/components/ui/input/HeroSearchBar.svelte";
-  import Menu from "$lib/components/ui/menu/Menu.svelte";
-  import MenuAction from "$lib/components/ui/menu/MenuAction.svelte";
-  import Dialog from "$lib/components/ui/dialog/Dialog.svelte";
-  import HeaderGlow from "$lib/components/ui/deco/HeaderGlow.svelte";
-  import PodcastCard from "$lib/components/podcast/PodcastCard.svelte";
-  import PodcastDirectoryCard from "$lib/components/podcast/PodcastDirectoryCard.svelte";
-  import PodcastEpisodeCard from "$lib/components/podcast/PodcastEpisodeCard.svelte";
-  import PodcastPreviewPopin from "$lib/components/podcast/PodcastPreviewPopin.svelte";
-  import type { DirectoryPodcast, Episode, LatestEpisode, Podcast } from "$lib/types/response/online";
-  import { sendOrToast } from "$lib/api/notify";
+  } from "#lib/utils/podcastSort.ts";
+  import OnlineGate from "#lib/components/online/OnlineGate.svelte";
+  import MenuSelect from "#lib/components/ui/menu/MenuSelect.svelte";
+  import CarouselSection from "#lib/components/ui/carousel/CarouselSection.svelte";
+  import Carousel from "#lib/components/ui/carousel/Carousel.svelte";
+  import HeroSearchBar from "#lib/components/ui/input/HeroSearchBar.svelte";
+  import Menu from "#lib/components/ui/menu/Menu.svelte";
+  import MenuAction from "#lib/components/ui/menu/MenuAction.svelte";
+  import Dialog from "#lib/components/ui/dialog/Dialog.svelte";
+  import HeaderGlow from "#lib/components/ui/deco/HeaderGlow.svelte";
+  import PodcastCard from "#lib/components/podcast/PodcastCard.svelte";
+  import PodcastDirectoryCard from "#lib/components/podcast/PodcastDirectoryCard.svelte";
+  import PodcastEpisodeCard from "#lib/components/podcast/PodcastEpisodeCard.svelte";
+  import PodcastPreviewPopin from "#lib/components/podcast/PodcastPreviewPopin.svelte";
+  import type { DirectoryPodcast, Episode, LatestEpisode, Podcast } from "#lib/types/response/online.ts";
+  import { sendOrToast } from "#lib/api/notify.ts";
 
   const actif = $derived($settingsStore.podcasts === "true");
 

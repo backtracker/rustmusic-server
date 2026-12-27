@@ -2,13 +2,13 @@
 // séparation de chaque album quelques minutes, pour « Annuler ».
 
 import { get, writable } from "svelte/store";
-import { goto, invalidateAll } from "$app/navigation";
+import { goto, refreshAll } from "$app/navigation";
 
-import { sendJson } from "$lib/api/json";
-import { toastFailure } from "$lib/api/notify";
-import { t } from "$lib/i18n/i18n";
-import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-import type { AlbumSplitDone } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { toastFailure } from "#lib/api/notify.ts";
+import { t } from "#lib/i18n/i18n.ts";
+import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+import type { AlbumSplitDone } from "#lib/types/response/library.ts";
 
 /** Change à chaque séparation ou réunion : la page d'album relit la liste des albums. */
 export const albumsVersion = writable(0);
@@ -20,9 +20,9 @@ async function reload(libraryId: number, gone: string[] = [], kept = "") {
     albumsVersion.update((n) => n + 1);
     const here = window.location.pathname;
     if (gone.some((id) => id !== kept && here === `/library/${libraryId}/albums/${id}`)) {
-        await goto(`/library/${libraryId}/albums/${kept}`, { replaceState: true, invalidateAll: true });
+        await goto(`/library/${libraryId}/albums/${kept}`, { replace: true, refreshAll: true });
     } else {
-        await invalidateAll();
+        await refreshAll();
     }
 }
 

@@ -3,10 +3,10 @@
 
 import { invalidate } from "$app/navigation";
 
-import { sendJson } from "$lib/api/json";
-import { settingsStore } from "$lib/stores/settings/settings.store";
-import { playCountAt, scrobbleAt } from "$lib/utils/listen";
-import type { TrackListRow } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+import { playCountAt, scrobbleAt } from "#lib/utils/listen.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 type Listened = Pick<TrackListRow, "path" | "duration">;
 

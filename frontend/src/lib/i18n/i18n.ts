@@ -1,17 +1,17 @@
 // Langues de l'interface : français, anglais, espagnol, allemand, italien, russe.
 //
 // Les dictionnaires sont ceux de RustMusic 0.5 (locales/*.json, mêmes clés),
-// complétés par les libellés propres au serveur (server.ts). Une langue n'est
+// complétés par les libellés propres au serveur (serverStrings.ts). Une langue n'est
 // chargée qu'à son premier usage ; le choix est retenu par navigateur, sinon
 // la langue du navigateur, sinon le français.
 
 import { derived, get, writable } from "svelte/store";
 
-import { SERVER_STRINGS } from "$lib/i18n/server";
-import { UI_STRINGS } from "$lib/i18n/ui";
-import { MESSAGE_STRINGS } from "$lib/i18n/messages";
-import { ERROR_STRINGS } from "$lib/i18n/errors";
-import { pluralKey } from "$lib/i18n/plural";
+import { SERVER_STRINGS } from "#lib/i18n/serverStrings.ts";
+import { UI_STRINGS } from "#lib/i18n/ui.ts";
+import { MESSAGE_STRINGS } from "#lib/i18n/messages.ts";
+import { ERROR_STRINGS } from "#lib/i18n/errors.ts";
+import { pluralKey } from "#lib/i18n/plural.ts";
 
 export const LANGUAGES = [
     { code: "fr", name: "Français" },
@@ -27,12 +27,12 @@ type Dictionary = Record<string, unknown>;
 
 const KEY = "rustmusic.lang";
 const loaders: Record<Lang, () => Promise<{ default: Dictionary }>> = {
-    fr: () => import("$lib/i18n/locales/fr.json"),
-    en: () => import("$lib/i18n/locales/en.json"),
-    es: () => import("$lib/i18n/locales/es.json"),
-    de: () => import("$lib/i18n/locales/de.json"),
-    it: () => import("$lib/i18n/locales/it.json"),
-    ru: () => import("$lib/i18n/locales/ru.json"),
+    fr: () => import("#lib/i18n/locales/fr.json"),
+    en: () => import("#lib/i18n/locales/en.json"),
+    es: () => import("#lib/i18n/locales/es.json"),
+    de: () => import("#lib/i18n/locales/de.json"),
+    it: () => import("#lib/i18n/locales/it.json"),
+    ru: () => import("#lib/i18n/locales/ru.json"),
 };
 
 function initial(): Lang {

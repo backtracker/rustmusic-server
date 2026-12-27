@@ -1,10 +1,10 @@
 <script lang="ts">
   // Ligne d'état : la qualité du titre en cours, quand il en a plusieurs ; son menu s'ouvre au-dessus.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import VersionMenu from "$lib/components/library/quality/VersionMenu.svelte";
-  import { versions } from "$lib/stores/library/versions.store";
-  import { soundName, toneOf } from "$lib/utils/versions";
+  import { t } from "#lib/i18n/i18n.ts";
+  import VersionMenu from "#lib/components/library/quality/VersionMenu.svelte";
+  import { versions } from "#lib/stores/library/versions.store.ts";
+  import { soundName, toneOf } from "#lib/utils/versions.ts";
 
   let { path }: { path: string } = $props();
 

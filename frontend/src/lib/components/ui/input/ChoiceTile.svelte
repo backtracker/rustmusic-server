@@ -2,7 +2,7 @@
   // Option d'un choix exclusif décrit en toutes lettres : titre, coche, puis explication.
   // À placer dans un conteneur `role="radiogroup"`.
   import RadioCheck from "./RadioCheck.svelte";
-  import HelpText from "$lib/components/ui/help/HelpText.svelte";
+  import HelpText from "#lib/components/ui/help/HelpText.svelte";
 
   let {
     title,

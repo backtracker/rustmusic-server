@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { coverUrl } from "$lib/utils/cover";
+import { coverUrl } from "#lib/utils/cover.ts";
 
 describe("coverUrl", () => {
     it("null sans chemin", () => {

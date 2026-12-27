@@ -4,24 +4,24 @@
 // resserre albums et chiffres, et la page d'une période s'ouvre avec les mêmes filtres.
 import { onDestroy } from "svelte";
 import { page } from "$app/state";
-import FilterBar from "$lib/components/library/filters/FilterBar.svelte";
-import EmptyResult from "$lib/components/ui/feedback/EmptyResult.svelte";
-import AlbumFilterPanel from "$lib/components/library/album/AlbumFilterPanel.svelte";
-import { albumMatches, countFilters, listPills, readListFilters, writeListFilters, type ListFilters } from "$lib/utils/listFilters";
+import FilterBar from "#lib/components/library/filters/FilterBar.svelte";
+import EmptyResult from "#lib/components/ui/feedback/EmptyResult.svelte";
+import AlbumFilterPanel from "#lib/components/library/album/AlbumFilterPanel.svelte";
+import { albumMatches, countFilters, listPills, readListFilters, writeListFilters, type ListFilters } from "#lib/utils/listFilters.ts";
 import Icon from "@iconify/svelte";
-import { t, tc } from "$lib/i18n/i18n";
-import { formatNumber } from "$lib/utils/format";
-import { libraryHeader } from "$lib/stores/library/libraryHeader";
-import { handlePeriodMix, handleRandomMix } from "$lib/actions/library/PlayAction";
-import { readLocal, writeLocal } from "$lib/utils/storage";
-import { isDated, decadeOf, shortDecade, decadeHue } from "$lib/utils/period";
-import AlbumListItem from "$lib/components/library/album/AlbumListItem.svelte";
-import Carousel from "$lib/components/ui/carousel/Carousel.svelte";
-import MenuSelect from "$lib/components/ui/menu/MenuSelect.svelte";
-import YearChips from "$lib/components/ui/input/YearChips.svelte";
-import SelectionToggle from "$lib/components/ui/selection/SelectionToggle.svelte";
-import type { AlbumListRow } from "$lib/types/response/library";
-import { replaceAddress } from "$lib/utils/address";
+import { t, tc } from "#lib/i18n/i18n.ts";
+import { formatNumber } from "#lib/utils/format.ts";
+import { libraryHeader } from "#lib/stores/library/libraryHeader.ts";
+import { handlePeriodMix, handleRandomMix } from "#lib/actions/library/PlayAction.ts";
+import { readLocal, writeLocal } from "#lib/utils/storage.ts";
+import { isDated, decadeOf, shortDecade, decadeHue } from "#lib/utils/period.ts";
+import AlbumListItem from "#lib/components/library/album/AlbumListItem.svelte";
+import Carousel from "#lib/components/ui/carousel/Carousel.svelte";
+import MenuSelect from "#lib/components/ui/menu/MenuSelect.svelte";
+import YearChips from "#lib/components/ui/input/YearChips.svelte";
+import SelectionToggle from "#lib/components/ui/selection/SelectionToggle.svelte";
+import type { AlbumListRow } from "#lib/types/response/library.ts";
+import { replaceAddress } from "#lib/utils/address.ts";
 
 let { data } = $props();
 

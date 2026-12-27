@@ -6,11 +6,11 @@
     import { page } from "$app/state";
     import { scale } from "svelte/transition";
 
-    import { t } from "$lib/i18n/i18n";
-    import { player } from "$lib/stores/player/player.store";
-    import { outputStore, type NetworkRenderer } from "$lib/stores/audio/output.store";
-    import { motion } from "$lib/utils/motion";
-    import { closeOnOutside } from "$lib/utils/portal";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { outputStore, type NetworkRenderer } from "#lib/stores/audio/output.store.ts";
+    import { motion } from "#lib/utils/motion.ts";
+    import { closeOnOutside } from "#lib/utils/portal.ts";
 
     const isAdmin = $derived(page.data.me?.user.role === "admin");
 

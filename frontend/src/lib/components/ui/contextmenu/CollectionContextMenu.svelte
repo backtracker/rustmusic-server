@@ -4,22 +4,22 @@
   // pochette (Deezer, recherche, fichier envoyé). Le serveur ajoute, pour un
   // administrateur, la lecture sur sa carte son ou sur un appareil du réseau.
   import Icon from "@iconify/svelte";
-  import ContextMenuShell from "$lib/components/ui/contextmenu/ContextMenuShell.svelte";
+  import ContextMenuShell from "#lib/components/ui/contextmenu/ContextMenuShell.svelte";
   import { page } from "$app/state";
-  import { invalidateAll } from "$app/navigation";
-  import { t, tc, lang } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { addToPlaylist } from "$lib/actions/playlist/PlaylistAction";
-  import { sendOrToast } from "$lib/api/notify";
-  import { player } from "$lib/stores/player/player.store";
-  import { pinsStore, isPinned } from "$lib/stores/library/pins.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import { shuffled } from "$lib/actions/library/PlayAction";
-  import DeezerCoverSearchPopin from "$lib/components/library/common/popin/DeezerCoverSearchPopin.svelte";
-  import AlbumSplitPopin from "$lib/components/library/album/split/AlbumSplitPopin.svelte";
-  import { reuniteAlbum } from "$lib/actions/library/AlbumSplitAction";
-  import type { AlbumSplitInfo, TrackListRow } from "$lib/types/response/library";
-  import type { Playlist } from "$lib/types/response/playlist";
+  import { refreshAll } from "$app/navigation";
+  import { t, tc, lang } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { addToPlaylist } from "#lib/actions/playlist/PlaylistAction.ts";
+  import { sendOrToast } from "#lib/api/notify.ts";
+  import { player } from "#lib/stores/player/player.store.ts";
+  import { pinsStore, isPinned } from "#lib/stores/library/pins.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import { shuffled } from "#lib/actions/library/PlayAction.ts";
+  import DeezerCoverSearchPopin from "#lib/components/library/common/popin/DeezerCoverSearchPopin.svelte";
+  import AlbumSplitPopin from "#lib/components/library/album/split/AlbumSplitPopin.svelte";
+  import { reuniteAlbum } from "#lib/actions/library/AlbumSplitAction.ts";
+  import type { AlbumSplitInfo, TrackListRow } from "#lib/types/response/library.ts";
+  import type { Playlist } from "#lib/types/response/playlist.ts";
 
   type Props = {
     title: string;
@@ -131,7 +131,7 @@
     const { result } = await sendJson<string | null>(`/api/covers/albums/${albumId}/fetch`, "POST", { album_title: title, artist_name: artistName });
     loading = false;
     if (result?.data) {
-      await invalidateAll();
+      await refreshAll();
       oncover?.();
       toasts.push({ type: "success", title: $t("tags.cover"), message: $t("notify.cover_fetched") });
     } else {
@@ -152,7 +152,7 @@
     const { result, error } = await sendJson<unknown>(`/api/covers/albums/${albumId}/upload`, "POST", body);
     loading = false;
     if (result?.valid) {
-      await invalidateAll();
+      await refreshAll();
       oncover?.();
       toasts.push({ type: "success", title: $t("tags.cover"), message: $t("notify.cover_updated") });
     } else {

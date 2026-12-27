@@ -1,10 +1,10 @@
 <script lang="ts">
   // Les cinq niveaux de qualité en cartes compactes : badge et nombre, puis le nom ; le détail
   // (« 12 albums », règle du niveau) en info-bulle.
-  import { t } from "$lib/i18n/i18n";
-  import { tierByKey } from "$lib/utils/quality";
-  import { GENRE_TIERS, type GenreTier } from "$lib/utils/genreFilter";
-  import { formatNumber } from "$lib/utils/format";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { tierByKey } from "#lib/utils/quality.ts";
+  import { GENRE_TIERS, type GenreTier } from "#lib/utils/genreFilter.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
   import { cardClass } from "./cards";
 
   let { counts, selected, ontoggle, unit }: {

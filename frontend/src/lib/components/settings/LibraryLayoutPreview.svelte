@@ -1,6 +1,6 @@
 <script lang="ts">
   // Schéma de la fenêtre : où apparaissent les sections de la bibliothèque (en vert).
-  import type { PlacementOnglets } from "$lib/config/libraryLayout";
+  import type { PlacementOnglets } from "#lib/config/libraryLayout.ts";
 
   let { placement }: { placement: PlacementOnglets } = $props();
 

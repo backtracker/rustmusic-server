@@ -4,15 +4,15 @@
     // referme quand l'appareil est connecté.
     import Icon from "@iconify/svelte";
     import { onDestroy } from "svelte";
-    import { t } from "$lib/i18n/i18n";
-    import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-    import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
-    import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-    import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-    import SettingsButton from "$lib/components/settings/SettingsButton.svelte";
-    import SettingsNotice from "$lib/components/settings/SettingsNotice.svelte";
-    import { sendJson } from "$lib/api/json";
-    import { failureOf } from "$lib/api/notify";
+    import { t } from "#lib/i18n/i18n.ts";
+    import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+    import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
+    import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+    import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+    import SettingsButton from "#lib/components/settings/SettingsButton.svelte";
+    import SettingsNotice from "#lib/components/settings/SettingsNotice.svelte";
+    import { sendJson } from "#lib/api/json.ts";
+    import { failureOf } from "#lib/api/notify.ts";
 
     type Pairing = { id: string; code: string; expires_in: number; uri: string; qr_svg: string };
     type Etat = "pending" | "paired" | "expired";

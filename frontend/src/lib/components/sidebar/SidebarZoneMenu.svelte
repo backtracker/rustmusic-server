@@ -4,9 +4,9 @@
     // « Modifier les tuiles » ou les onglets à interrupteur, et les raccourcis de la zone.
     import Icon from "@iconify/svelte";
 
-    import { t } from "$lib/i18n/i18n";
-    import { ONGLETS_CHOISISSABLES, type PlacementOnglets } from "$lib/config/libraryLayout";
-    import type { LibraryTabKey } from "$lib/config/libraryTabs";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { ONGLETS_CHOISISSABLES, type PlacementOnglets } from "#lib/config/libraryLayout.ts";
+    import type { LibraryTabKey } from "#lib/config/libraryTabs.ts";
     import SidebarMenuShell from "./SidebarMenuShell.svelte";
 
     type Raccourci = { icon: string; label: string; path: string };

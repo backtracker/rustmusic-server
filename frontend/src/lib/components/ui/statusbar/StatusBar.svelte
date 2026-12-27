@@ -1,14 +1,14 @@
 <script lang="ts">
     // Tâches du serveur en cours (import, scan, pochettes, portraits, lot de tags), posées
     // au bout de la ligne d'état du lecteur comme dans la 0.4. Annulables au survol.
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import Icon from "@iconify/svelte";
     import { slide, fade } from "svelte/transition";
 
-    import { sendOrToast } from "$lib/api/notify";
-    import { libraryStore } from "$lib/stores/library/library.store";
-    import { artistCheck } from "$lib/stores/library/artistCheck.store";
-    import { motion } from "$lib/utils/motion";
+    import { sendOrToast } from "#lib/api/notify.ts";
+    import { libraryStore } from "#lib/stores/library/library.store.ts";
+    import { artistCheck } from "#lib/stores/library/artistCheck.store.ts";
+    import { motion } from "#lib/utils/motion.ts";
 
     type Task = { id: string; label: string; icon: string; total: number; percent: number; detail: string | null; cancel: string | null };
 

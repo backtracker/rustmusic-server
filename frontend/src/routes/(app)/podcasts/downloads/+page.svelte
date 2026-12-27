@@ -2,18 +2,18 @@
   // Épisodes téléchargés sur le serveur pour ce profil (0.4), par émission : place occupée, écoute, suppression.
   import Icon from "@iconify/svelte";
   import { page } from "$app/state";
-  import { lang, t, tc } from "$lib/i18n/i18n";
-  import { call } from "$lib/stores/podcast/podcast.store";
-  import { player } from "$lib/stores/player/player.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import { formatSize, formatNumber } from "$lib/utils/format";
-  import { episodeDate, episodeDuration } from "$lib/utils/podcastFormat";
-  import { playEpisode, deleteEpisodeDownload } from "$lib/actions/podcast/PodcastAction";
-  import OnlineGate from "$lib/components/online/OnlineGate.svelte";
-  import PageState from "$lib/components/ui/layout/PageState.svelte";
-  import PodcastCover from "$lib/components/podcast/PodcastCover.svelte";
-  import HeaderGlow from "$lib/components/ui/deco/HeaderGlow.svelte";
-  import type { DownloadView, Episode } from "$lib/types/response/online";
+  import { lang, t, tc } from "#lib/i18n/i18n.ts";
+  import { call } from "#lib/stores/podcast/podcast.store.ts";
+  import { player } from "#lib/stores/player/player.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import { formatSize, formatNumber } from "#lib/utils/format.ts";
+  import { episodeDate, episodeDuration } from "#lib/utils/podcastFormat.ts";
+  import { playEpisode, deleteEpisodeDownload } from "#lib/actions/podcast/PodcastAction.ts";
+  import OnlineGate from "#lib/components/online/OnlineGate.svelte";
+  import PageState from "#lib/components/ui/layout/PageState.svelte";
+  import PodcastCover from "#lib/components/podcast/PodcastCover.svelte";
+  import HeaderGlow from "#lib/components/ui/deco/HeaderGlow.svelte";
+  import type { DownloadView, Episode } from "#lib/types/response/online.ts";
 
   let liste = $state<DownloadView[] | null>(null);
   async function load() {

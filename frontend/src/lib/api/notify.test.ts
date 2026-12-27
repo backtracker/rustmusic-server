@@ -2,7 +2,7 @@ import { get } from "svelte/store";
 import { describe, expect, it } from "vitest";
 
 import { failureOf, toastFailure } from "./notify";
-import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
+import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
 
 const down = { result: null, error: "Serveur injoignable" } as const;
 

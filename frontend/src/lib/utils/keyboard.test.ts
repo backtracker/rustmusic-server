@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { keyTaken } from "$lib/utils/keyboard";
+import { keyTaken } from "#lib/utils/keyboard.ts";
 
 const press = (key: string, target: { tagName: string; type?: string; role?: string }, defaultPrevented = false) =>
     keyTaken({ key, defaultPrevented, target: { ...target, isContentEditable: false, getAttribute: () => target.role ?? null } } as unknown as KeyboardEvent);

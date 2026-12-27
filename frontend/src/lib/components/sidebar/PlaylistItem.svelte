@@ -4,17 +4,17 @@
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
 
-    import { lang, t, tc } from "$lib/i18n/i18n";
-    import EditPlaylistPopin from "$lib/components/playlist/popin/EditPlaylistPopin.svelte";
-    import SmartPlaylistPopin from "$lib/components/playlist/smart/SmartPlaylistPopin.svelte";
-    import { player } from "$lib/stores/player/player.store";
-    import { popinStore } from "$lib/stores/ui/popin/popin.store";
-    import { sidebarOpen } from "$lib/stores/ui/sidebar.store";
-    import type { Playlist } from "$lib/types/response/playlist";
+    import { lang, t, tc } from "#lib/i18n/i18n.ts";
+    import EditPlaylistPopin from "#lib/components/playlist/popin/EditPlaylistPopin.svelte";
+    import SmartPlaylistPopin from "#lib/components/playlist/smart/SmartPlaylistPopin.svelte";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+    import { sidebarOpen } from "#lib/stores/ui/sidebar.store.ts";
+    import type { Playlist } from "#lib/types/response/playlist.ts";
     import SidebarMenu, { type MenuItem } from "./SidebarMenu.svelte";
     import SidebarRow from "./SidebarRow.svelte";
     import SidebarThumbnail from "./SidebarThumbnail.svelte";
-    import { exportM3u, playlistTracks, removePlaylist, setPinned } from "$lib/actions/playlist/PlaylistAction";
+    import { exportM3u, playlistTracks, removePlaylist, setPinned } from "#lib/actions/playlist/PlaylistAction.ts";
 
     let { playlist, couvertures = [], replie = false }: { playlist: Playlist; couvertures?: string[]; replie?: boolean } = $props();
 

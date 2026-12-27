@@ -6,21 +6,21 @@
     import Icon from "@iconify/svelte";
     import { untrack } from "svelte";
 
-    import { t, tc } from "$lib/i18n/i18n";
-    import { sendJson } from "$lib/api/json";
-    import { failureOf, sendOrToast, toastFailure } from "$lib/api/notify";
-    import { formatSize } from "$lib/utils/format";
-    import { formatDateTime } from "$lib/utils/date";
-    import { popinStore } from "$lib/stores/ui/popin/popin.store";
-    import Dialog from "$lib/components/ui/dialog/Dialog.svelte";
-    import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-    import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-    import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
-    import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-    import SettingsField from "$lib/components/settings/SettingsField.svelte";
-    import SettingsButton from "$lib/components/settings/SettingsButton.svelte";
-    import SettingsNotice from "$lib/components/settings/SettingsNotice.svelte";
-    import { fileLabel } from "$lib/utils/trackPath";
+    import { t, tc } from "#lib/i18n/i18n.ts";
+    import { sendJson } from "#lib/api/json.ts";
+    import { failureOf, sendOrToast, toastFailure } from "#lib/api/notify.ts";
+    import { formatSize } from "#lib/utils/format.ts";
+    import { formatDateTime } from "#lib/utils/date.ts";
+    import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+    import Dialog from "#lib/components/ui/dialog/Dialog.svelte";
+    import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+    import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+    import ToggleSwitch from "#lib/components/ui/input/ToggleSwitch.svelte";
+    import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+    import SettingsField from "#lib/components/settings/SettingsField.svelte";
+    import SettingsButton from "#lib/components/settings/SettingsButton.svelte";
+    import SettingsNotice from "#lib/components/settings/SettingsNotice.svelte";
+    import { fileLabel } from "#lib/utils/trackPath.ts";
     import type { TranscodeCache, TranscodeCacheEntry } from "./+page";
 
     let { data } = $props();

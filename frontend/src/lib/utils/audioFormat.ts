@@ -1,8 +1,8 @@
 // Formats et paliers de qualité des pistes (repris de la 0.4, helper/tools/audioFormatTools) :
 // mêmes critères que les filtres du serveur, pour qu'un badge dise ce que filtre la liste.
 import { get } from "svelte/store";
-import { t, lang } from "$lib/i18n/i18n";
-import type { Tone } from "$lib/types/response/library";
+import { t, lang } from "#lib/i18n/i18n.ts";
+import type { Tone } from "#lib/types/response/library.ts";
 
 /** Le DSD se range dans un conteneur DSF ou DFF. */
 export function isDsdFormat(format: string | null | undefined): boolean {

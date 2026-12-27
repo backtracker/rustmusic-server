@@ -2,7 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import type { LayoutLoad } from './$types';
 import { get } from 'svelte/store';
 
-import { ready, t } from '$lib/i18n/i18n';
+import { ready, t } from '#lib/i18n/i18n.ts';
 
 export const ssr = false;
 

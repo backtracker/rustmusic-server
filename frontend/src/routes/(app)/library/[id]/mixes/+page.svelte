@@ -6,19 +6,19 @@
   import { onDestroy } from "svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { t } from "$lib/i18n/i18n";
-  import { libraryHeader } from "$lib/stores/library/libraryHeader";
-  import { renew } from "$lib/stores/mix/mix.store";
-  import { mixesForYou, mixGenres, decadeMixes, createdMixes, type SpecMix } from "$lib/config/mixes";
-  import { actionsMix } from "$lib/actions/mix/MixAction";
-  import { handleRandomMix } from "$lib/actions/library/PlayAction";
-  import ToolbarButton from "$lib/components/ui/button/ToolbarButton.svelte";
-  import ViewModeSwitch from "$lib/components/ui/input/ViewModeSwitch.svelte";
-  import SelectionToggle from "$lib/components/ui/selection/SelectionToggle.svelte";
-  import MixCard from "$lib/components/mix/MixCard.svelte";
-  import MixListRow from "$lib/components/mix/MixListRow.svelte";
-  import { viewMode } from "$lib/stores/library/viewMode.store";
-  import type { Playlist } from "$lib/types/response/playlist";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { libraryHeader } from "#lib/stores/library/libraryHeader.ts";
+  import { renew } from "#lib/stores/mix/mix.store.ts";
+  import { mixesForYou, mixGenres, decadeMixes, createdMixes, type SpecMix } from "#lib/config/mixes.ts";
+  import { actionsMix } from "#lib/actions/mix/MixAction.ts";
+  import { handleRandomMix } from "#lib/actions/library/PlayAction.ts";
+  import ToolbarButton from "#lib/components/ui/button/ToolbarButton.svelte";
+  import ViewModeSwitch from "#lib/components/ui/input/ViewModeSwitch.svelte";
+  import SelectionToggle from "#lib/components/ui/selection/SelectionToggle.svelte";
+  import MixCard from "#lib/components/mix/MixCard.svelte";
+  import MixListRow from "#lib/components/mix/MixListRow.svelte";
+  import { viewMode } from "#lib/stores/library/viewMode.store.ts";
+  import type { Playlist } from "#lib/types/response/playlist.ts";
 
   let { data } = $props();
 

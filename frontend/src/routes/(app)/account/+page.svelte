@@ -5,29 +5,29 @@
   // hauteur à la poignée, dispositions toutes faites, annuler / rétablir.
   import Icon from "@iconify/svelte";
   import { goto } from "$app/navigation";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { player } from "$lib/stores/player/player.store";
-  import { activeProfil } from "$lib/stores/profil/profil.store";
-  import { recent } from "$lib/stores/recent/recent.store";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import { hiddenButtons } from "$lib/config/shownButtons";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import AddLibraryForm from "$lib/components/library/AddLibraryForm.svelte";
-  import HomeHeader from "$lib/components/home/HomeHeader.svelte";
-  import HomeResume from "$lib/components/home/HomeResume.svelte";
-  import HomeWelcome from "$lib/components/home/HomeWelcome.svelte";
-  import HomeMixes from "$lib/components/home/HomeMixes.svelte";
-  import HomePlaylists from "$lib/components/home/HomePlaylists.svelte";
-  import HomeGenres from "$lib/components/home/HomeGenres.svelte";
-  import HomeRecentlyAdded from "$lib/components/home/HomeRecentlyAdded.svelte";
-  import HomeRecents from "$lib/components/home/HomeRecents.svelte";
-  import HomeBlock from "$lib/components/home/HomeBlock.svelte";
-  import HomeEditBar from "$lib/components/home/HomeEditBar.svelte";
-  import { HOME_WIDGETS, hiddenWidgets, widgetOrder, type HomeWidget } from "$lib/config/homeWidgets";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { player } from "#lib/stores/player/player.store.ts";
+  import { activeProfil } from "#lib/stores/profil/profil.store.ts";
+  import { recent } from "#lib/stores/recent/recent.store.ts";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import { hiddenButtons } from "#lib/config/shownButtons.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import AddLibraryForm from "#lib/components/library/AddLibraryForm.svelte";
+  import HomeHeader from "#lib/components/home/HomeHeader.svelte";
+  import HomeResume from "#lib/components/home/HomeResume.svelte";
+  import HomeWelcome from "#lib/components/home/HomeWelcome.svelte";
+  import HomeMixes from "#lib/components/home/HomeMixes.svelte";
+  import HomePlaylists from "#lib/components/home/HomePlaylists.svelte";
+  import HomeGenres from "#lib/components/home/HomeGenres.svelte";
+  import HomeRecentlyAdded from "#lib/components/home/HomeRecentlyAdded.svelte";
+  import HomeRecents from "#lib/components/home/HomeRecents.svelte";
+  import HomeBlock from "#lib/components/home/HomeBlock.svelte";
+  import HomeEditBar from "#lib/components/home/HomeEditBar.svelte";
+  import { HOME_WIDGETS, hiddenWidgets, widgetOrder, type HomeWidget } from "#lib/config/homeWidgets.ts";
   import {
     PRESETS, columns, defaultSize, drop, fromSpan, gap, parseHeights, parseSizes, place, presetMatches,
     presetPreview, presetSizes, resizedHeight, rows, span as spanOf, type DropAt, type Heights, type Sizes,
-  } from "$lib/config/homeLayout";
+  } from "#lib/config/homeLayout.ts";
 
   let { data } = $props();
 

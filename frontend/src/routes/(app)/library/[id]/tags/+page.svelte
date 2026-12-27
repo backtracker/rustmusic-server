@@ -6,25 +6,25 @@
   import Icon from "@iconify/svelte";
   import { onDestroy, tick, untrack } from "svelte";
   import { slide } from "svelte/transition";
-  import { goto, invalidate, invalidateAll, beforeNavigate } from "$app/navigation";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import Menu from "$lib/components/ui/menu/Menu.svelte";
-  import MenuAction from "$lib/components/ui/menu/MenuAction.svelte";
-  import TagEditor from "$lib/components/tags/TagEditor.svelte";
-  import MetadataMatch from "$lib/components/tags/MetadataMatch.svelte";
-  import RenamePanel from "$lib/components/tags/RenamePanel.svelte";
-  import BatchJournal from "$lib/components/tags/BatchJournal.svelte";
-  import TagAuditView, { type AuditGroup } from "$lib/components/library/tags/TagAuditView.svelte";
-  import { runBatch } from "$lib/components/tags/batch";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import { tagWorkshop } from "$lib/stores/library/tagWorkshop.store";
-  import { readStored } from "$lib/utils/storage";
-  import type { TagField } from "$lib/types/response/tags";
-  import type { LibraryDir } from "$lib/types/response/library";
-  import { GUESS_FIELDS, guessTagsFromPath } from "$lib/utils/pathTags";
-  import { fileLabel, filePath, isCueTrack } from "$lib/utils/trackPath";
-  import { changedFields, freshRows, type TagValues, type WorkshopRow } from "$lib/utils/workshopRows";
+  import { goto, invalidate, refreshAll, beforeNavigate } from "$app/navigation";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import Menu from "#lib/components/ui/menu/Menu.svelte";
+  import MenuAction from "#lib/components/ui/menu/MenuAction.svelte";
+  import TagEditor from "#lib/components/tags/TagEditor.svelte";
+  import MetadataMatch from "#lib/components/tags/MetadataMatch.svelte";
+  import RenamePanel from "#lib/components/tags/RenamePanel.svelte";
+  import BatchJournal from "#lib/components/tags/BatchJournal.svelte";
+  import TagAuditView, { type AuditGroup } from "#lib/components/library/tags/TagAuditView.svelte";
+  import { runBatch } from "#lib/components/tags/batch.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import { tagWorkshop } from "#lib/stores/library/tagWorkshop.store.ts";
+  import { readStored } from "#lib/utils/storage.ts";
+  import type { TagField } from "#lib/types/response/tags.ts";
+  import type { LibraryDir } from "#lib/types/response/library.ts";
+  import { GUESS_FIELDS, guessTagsFromPath } from "#lib/utils/pathTags.ts";
+  import { fileLabel, filePath, isCueTrack } from "#lib/utils/trackPath.ts";
+  import { changedFields, freshRows, type TagValues, type WorkshopRow } from "#lib/utils/workshopRows.ts";
 
   let { data } = $props();
 
@@ -247,7 +247,7 @@
   }
 
   function editAll() {
-    popinStore.open($t("tags.edit"), TagEditor, { paths: scope.map((r) => r.path), onsaved: () => invalidateAll() }, { size: "xl", icon: "lucide:tags" });
+    popinStore.open($t("tags.edit"), TagEditor, { paths: scope.map((r) => r.path), onsaved: () => refreshAll() }, { size: "xl", icon: "lucide:tags" });
   }
 
   /** Chaque fichier porte ses modifications ; le lot est suivi jusqu'à son bilan. */
@@ -267,7 +267,7 @@
     const failed = new Set(report.failures.map((f) => f.path));
     for (const r of rows) if (sent.has(r.path) && !failed.has(r.path)) r.original = sent.get(r.path)!;
     if (failed.size) say($t("msg.p0_fichier_s_non_modifie_s_p1", { p0: failed.size, p1: report.failures[0].error }), false, true);
-    await invalidateAll();
+    await refreshAll();
   }
 
   function revertAll() {
@@ -552,9 +552,9 @@
                          tracks={rows.map((r, i) => ({ index: i, title: r.values.title, track_number: Number(r.values.track_number) || null, duration: Math.round(data.rows.find((tr) => tr.path === r.path)?.duration ?? 0) || null }))}
                          onapply={applyMatch} />
         {:else if panel === "rename"}
-          <RenamePanel {libraryId} files={rows.map((r) => ({ path: r.path, tags: r.original }))} dirty={pending.length > 0} ondone={() => invalidateAll()} />
+          <RenamePanel {libraryId} files={rows.map((r) => ({ path: r.path, tags: r.original }))} dirty={pending.length > 0} ondone={() => refreshAll()} />
         {:else if panel === "journal"}
-          <BatchJournal ondone={() => invalidateAll()} />
+          <BatchJournal ondone={() => refreshAll()} />
         {/if}
       </div>
     {/if}

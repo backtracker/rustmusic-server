@@ -1,11 +1,11 @@
 <script lang="ts">
   // Navigation de l'ampli : écran des services réseau (liste, lecture) et pavé directionnel.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import { ampRemoteStore, type AmpNavKey, type AmpNetLine, type AmpView } from "$lib/stores/audio/ampRemote.store";
-  import ClickWheel from "$lib/components/ui/input/ClickWheel.svelte";
-  import SegmentedControl from "$lib/components/ui/input/SegmentedControl.svelte";
-  import { readLocal, writeLocal } from "$lib/utils/storage";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { ampRemoteStore, type AmpNavKey, type AmpNetLine, type AmpView } from "#lib/stores/audio/ampRemote.store.ts";
+  import ClickWheel from "#lib/components/ui/input/ClickWheel.svelte";
+  import SegmentedControl from "#lib/components/ui/input/SegmentedControl.svelte";
+  import { readLocal, writeLocal } from "#lib/utils/storage.ts";
 
   let { vue, cover }: { vue: AmpView; cover: string | null } = $props();
 

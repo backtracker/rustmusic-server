@@ -3,11 +3,11 @@
   import { onMount } from "svelte";
   import { fly } from "svelte/transition";
 
-  import { lang, t } from "$lib/i18n/i18n";
-  import { APP_VERSION } from "$lib/config/whatsNew";
-  import { disableSupportMessage, isSupportMessageDue, markSupportMessageSeen, supportPageUrl } from "$lib/config/support";
-  import { whatsNew } from "$lib/stores/ui/whatsNew.store";
-  import { motion } from "$lib/utils/motion";
+  import { lang, t } from "#lib/i18n/i18n.ts";
+  import { APP_VERSION } from "#lib/config/whatsNew.ts";
+  import { disableSupportMessage, isSupportMessageDue, markSupportMessageSeen, supportPageUrl } from "#lib/config/support.ts";
+  import { whatsNew } from "#lib/stores/ui/whatsNew.store.ts";
+  import { motion } from "#lib/utils/motion.ts";
 
   // ─── Merci après une mise à jour (0.4) ───────────────────────────────────
   // Carte discrète en bas à droite, pas tout de suite à l'arrivée, et jamais

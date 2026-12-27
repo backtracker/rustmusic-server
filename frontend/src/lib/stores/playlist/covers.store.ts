@@ -3,7 +3,7 @@
 
 import { writable } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
+import { sendJson } from "#lib/api/json.ts";
 
 type CollectionCovers = { key: string; covers: string[] };
 

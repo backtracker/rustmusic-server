@@ -3,7 +3,7 @@
     // celui gardé par le serveur, sinon son favicon (récupéré et gardé par le serveur, jamais
     // demandé par le navigateur à l'hébergeur de la station) ; à défaut, un dégradé et l'antenne.
     import Icon from "@iconify/svelte";
-    import { coverUrl } from "$lib/utils/cover";
+    import { coverUrl } from "#lib/utils/cover.ts";
 
     let {
         path = null,

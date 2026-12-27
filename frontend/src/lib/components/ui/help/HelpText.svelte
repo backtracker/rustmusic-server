@@ -1,7 +1,7 @@
 <script lang="ts">
   // Texte traduit dont les termes balisés « [[id|mot]] » ouvrent une bulle.
   import Term from "./Term.svelte";
-  import { splitHelp } from "$lib/utils/helpText";
+  import { splitHelp } from "#lib/utils/helpText.ts";
 
   let { texte }: { texte: string } = $props();
 

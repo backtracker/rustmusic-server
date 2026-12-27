@@ -5,21 +5,21 @@
   // vers la fiche, l'album et l'artiste (vues de bibliothèque, comme la 0.4) ; un
   // administrateur peut aussi jouer le morceau sur les sorties du serveur.
   import Icon from "@iconify/svelte";
-  import ContextMenuShell from "$lib/components/ui/contextmenu/ContextMenuShell.svelte";
+  import ContextMenuShell from "#lib/components/ui/contextmenu/ContextMenuShell.svelte";
   import { page } from "$app/state";
-  import { goto, invalidateAll } from "$app/navigation";
-  import { t } from "$lib/i18n/i18n";
-  import { addToPlaylist } from "$lib/actions/playlist/PlaylistAction";
-  import { sendOrToast } from "$lib/api/notify";
-  import { player } from "$lib/stores/player/player.store";
-  import { liked } from "$lib/stores/playlist/like.store";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import PlaylistForm from "$lib/components/playlist/PlaylistForm.svelte";
-  import TagEditor from "$lib/components/tags/TagEditor.svelte";
-  import { isCueTrack } from "$lib/utils/trackPath";
-  import type { TrackListRow } from "$lib/types/response/library";
-  import type { Playlist } from "$lib/types/response/playlist";
+  import { goto, refreshAll } from "$app/navigation";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { addToPlaylist } from "#lib/actions/playlist/PlaylistAction.ts";
+  import { sendOrToast } from "#lib/api/notify.ts";
+  import { player } from "#lib/stores/player/player.store.ts";
+  import { liked } from "#lib/stores/playlist/like.store.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import PlaylistForm from "#lib/components/playlist/PlaylistForm.svelte";
+  import TagEditor from "#lib/components/tags/TagEditor.svelte";
+  import { isCueTrack } from "#lib/utils/trackPath.ts";
+  import type { TrackListRow } from "#lib/types/response/library.ts";
+  import type { Playlist } from "#lib/types/response/playlist.ts";
 
   let {
     track: cible,
@@ -96,7 +96,7 @@
       paths: [track.path],
       onsaved: () => {
         toasts.push({ type: "success", title: $t("tags.saved"), message: "" });
-        void invalidateAll();
+        void refreshAll();
       },
     }, { size: "xl", icon: "lucide:tags" });
   }

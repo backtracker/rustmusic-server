@@ -2,13 +2,13 @@
   // Un compte d'écoutes relié (ListenBrainz ou Last.fm) : nom, écoutes en attente, « En cours
   // d'écoute » et déconnexion. La connexion, propre à chaque service, reste dans sa page.
   import Icon from "@iconify/svelte";
-  import { t, lang } from "$lib/i18n/i18n";
-  import { sendOrToast } from "$lib/api/notify";
-  import type { ScrobbleStatus } from "$lib/types/response/online";
-  import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
-  import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-  import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
-  import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
+  import { t, lang } from "#lib/i18n/i18n.ts";
+  import { sendOrToast } from "#lib/api/notify.ts";
+  import type { ScrobbleStatus } from "#lib/types/response/online.ts";
+  import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
+  import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+  import ToggleSwitch from "#lib/components/ui/input/ToggleSwitch.svelte";
+  import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
 
   let {
     status = $bindable(),

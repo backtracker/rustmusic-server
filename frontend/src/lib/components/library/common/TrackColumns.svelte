@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
   // Liste de titres en colonnes lues de haut en bas : trois en très grand écran, une quand la place manque (#25).
   import type { Snippet } from "svelte";
-  import { splitColumns, trackColumns } from "$lib/utils/grid";
+  import { splitColumns, trackColumns } from "#lib/utils/grid.ts";
 
   let {
     items,

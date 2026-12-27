@@ -1,8 +1,8 @@
 import { get, writable } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
-import { sendOrToast } from "$lib/api/notify";
-import type { RecentFile } from "$lib/types/response/playlist";
+import { sendJson } from "#lib/api/json.ts";
+import { sendOrToast } from "#lib/api/notify.ts";
+import type { RecentFile } from "#lib/types/response/playlist.ts";
 
 // L'historique d'écoute du profil (GET /api/playback/recent), du plus récent
 // au plus ancien. Partagé par l'accueil (hero, « Récemment joués ») : effacer

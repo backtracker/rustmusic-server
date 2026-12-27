@@ -7,8 +7,8 @@
 
 import { readable, writable } from "svelte/store";
 
-import type { TrackListRow } from "$lib/types/response/library";
-import type { RadioStation } from "$lib/types/response/online";
+import type { TrackListRow } from "#lib/types/response/library.ts";
+import type { RadioStation } from "#lib/types/response/online.ts";
 
 export type RepeatMode = "off" | "all" | "one";
 

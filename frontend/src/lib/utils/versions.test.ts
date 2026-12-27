@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { AlbumListRow, AlbumVersionsData, Sound, TrackListRow, VersionFile } from "$lib/types/response/library";
-import { AlbumVersions, offerBadges, readPolicy, soundDetail, soundKey, soundOf, soundPlate, soundShort } from "$lib/utils/versions";
+import type { AlbumListRow, AlbumVersionsData, Sound, TrackListRow, VersionFile } from "#lib/types/response/library.ts";
+import { AlbumVersions, offerBadges, readPolicy, soundDetail, soundKey, soundOf, soundPlate, soundShort } from "#lib/utils/versions.ts";
 
 const HIRES: Sound = { rank: 5, format: "FLAC", bits: 24, rate: 96_000, kbps: 3000 };
 const CD: Sound = { rank: 4, format: "FLAC", bits: 16, rate: 44_100, kbps: 900 };

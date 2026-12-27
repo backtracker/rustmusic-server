@@ -2,7 +2,7 @@
   // Une ligne compacte d'un bloc étroit de l'accueil (RustMusic 0.5.3, HomeRow) :
   // pochette 48 px, titre, détail.
   import Icon from "@iconify/svelte";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
 
   let { cover = null, title, detail = "", icon = "lucide:disc-album", onclick }: {
     cover?: string | null;

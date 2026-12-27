@@ -1,9 +1,9 @@
 import { get } from "svelte/store";
 
-import { apiFetch } from "$lib/api/http";
-import { t } from "$lib/i18n/i18n";
-import type { HttpResponse } from "$lib/types/common/http-response";
-import type { BrowseData, BrowseEntryKind } from "$lib/types/request/install";
+import { apiFetch } from "#lib/api/http.ts";
+import { t } from "#lib/i18n/i18n.ts";
+import type { HttpResponse } from "#lib/types/common/http-response.ts";
+import type { BrowseData, BrowseEntryKind } from "#lib/types/request/install.ts";
 
 /** L'icône de chaque entrée (dossier, disque, USB, réseau, CD). */
 export const folderIcons: Record<BrowseEntryKind, string> = {

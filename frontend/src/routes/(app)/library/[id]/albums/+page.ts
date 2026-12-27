@@ -1,6 +1,6 @@
 import type { PageLoad } from "./$types";
 
-import { versions } from "$lib/stores/library/versions.store";
+import { versions } from "#lib/stores/library/versions.store.ts";
 
 // Tous les albums de la bibliothèque : recherche, filtres et tri se font à
 // l'écran (comme la 0.4), y compris « sans pochette » (`?missing_cover=1`).

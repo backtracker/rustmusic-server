@@ -2,9 +2,9 @@
     // Fond des panneaux du lecteur : pochette floutée par le serveur (sinon un dégradé), ou la
     // page en transparence. Large comme la fenêtre et calé sur un bord : le lecteur à gauche et
     // la file à droite en montrent chacun leur part, d'un seul tenant (#93, #94).
-    import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-    import { player } from "$lib/stores/player/player.store";
-    import { stageOnCover } from "$lib/stores/ui/nowPlayingStage.store";
+    import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { stageOnCover } from "#lib/stores/ui/nowPlayingStage.store.ts";
 
     let { side }: { side: "left" | "right" } = $props();
 

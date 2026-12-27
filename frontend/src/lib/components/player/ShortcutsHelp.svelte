@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
-    import { FIXED_SHORTCUTS, SHORTCUT_ACTIONS, isMac, resolveShortcuts } from "$lib/config/shortcuts";
-    import { settingsStore } from "$lib/stores/settings/settings.store";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { FIXED_SHORTCUTS, SHORTCUT_ACTIONS, isMac, resolveShortcuts } from "#lib/config/shortcuts.ts";
+    import { settingsStore } from "#lib/stores/settings/settings.store.ts";
 
     // Les raccourcis clavier (touche « ? ») : ceux choisis dans les réglages, puis les touches fixes.
     const FLECHES: Record<string, string> = { ArrowRight: "→", ArrowLeft: "←", ArrowUp: "↑", ArrowDown: "↓" };

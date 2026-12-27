@@ -4,10 +4,10 @@
     import type { Snippet } from "svelte";
     import { page } from "$app/state";
 
-    import { t } from "$lib/i18n/i18n";
-    import PageState from "$lib/components/ui/layout/PageState.svelte";
-    import { onlineFeatures } from "$lib/stores/online/online.store";
-    import { settingsStore } from "$lib/stores/settings/settings.store";
+    import { t } from "#lib/i18n/i18n.ts";
+    import PageState from "#lib/components/ui/layout/PageState.svelte";
+    import { onlineFeatures } from "#lib/stores/online/online.store.ts";
+    import { settingsStore } from "#lib/stores/settings/settings.store.ts";
 
     let { kind, children }: { kind: "podcasts" | "radios"; children: Snippet } = $props();
 

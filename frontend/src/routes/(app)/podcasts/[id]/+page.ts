@@ -1,8 +1,8 @@
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import { fetchList } from "$lib/api/notify";
-import type { Episode, Podcast } from "$lib/types/response/online";
+import { sendJson } from "#lib/api/json.ts";
+import { fetchList } from "#lib/api/notify.ts";
+import type { Episode, Podcast } from "#lib/types/response/online.ts";
 
 // La fiche et ses épisodes ; introuvable (autre profil, désabonné) : la page le dit elle-même.
 export const load: PageLoad = async ({ params, fetch }) => {

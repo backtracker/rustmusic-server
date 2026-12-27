@@ -7,19 +7,19 @@
     import { slide } from "svelte/transition";
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
-    import { t } from "$lib/i18n/i18n";
-    import { sendJson } from "$lib/api/json";
-    import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-    import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
-    import { runBatch } from "$lib/components/tags/batch";
-    import { popinStore } from "$lib/stores/ui/popin/popin.store";
-    import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-    import { tagWorkshop } from "$lib/stores/library/tagWorkshop.store";
-    import { player } from "$lib/stores/player/player.store";
-    import { guessTagsFromPath, type PathGuess } from "$lib/utils/pathTags";
-    import { fileLabel, isCueTrack, splitPath } from "$lib/utils/trackPath";
-    import type { LibraryDir, TrackListRow } from "$lib/types/response/library";
-    import type { TagField, WorkshopTrack } from "$lib/types/response/tags";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { sendJson } from "#lib/api/json.ts";
+    import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+    import ToggleSwitch from "#lib/components/ui/input/ToggleSwitch.svelte";
+    import { runBatch } from "#lib/components/tags/batch.ts";
+    import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+    import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+    import { tagWorkshop } from "#lib/stores/library/tagWorkshop.store.ts";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { guessTagsFromPath, type PathGuess } from "#lib/utils/pathTags.ts";
+    import { fileLabel, isCueTrack, splitPath } from "#lib/utils/trackPath.ts";
+    import type { LibraryDir, TrackListRow } from "#lib/types/response/library.ts";
+    import type { TagField, WorkshopTrack } from "#lib/types/response/tags.ts";
 
     let { path, libraryId, thumbnail = null }: { path: string; libraryId: number; thumbnail?: string | null } = $props();
 

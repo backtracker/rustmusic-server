@@ -1,10 +1,10 @@
 import { redirect } from "@sveltejs/kit";
 import type { PageLoad } from "./$types";
 
-import { fetchList } from "$lib/api/notify";
-import { versions } from "$lib/stores/library/versions.store";
-import type { GenreView } from "$lib/types/response/library";
-import { genresQuery, readFilters } from "$lib/utils/genreFilter";
+import { fetchList } from "#lib/api/notify.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import type { GenreView } from "#lib/types/response/library.ts";
+import { genresQuery, readFilters } from "#lib/utils/genreFilter.ts";
 
 // Les genres de la bibliothèque, et ses albums (le pseudo-genre « Sans genre »). Avec des
 // filtres de titres dans l'adresse (décennies, qualité, formats), les mêmes genres comptés

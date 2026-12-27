@@ -2,9 +2,9 @@
 // profil. La page est ensuite rechargée, comme pour un changement de langue : file, favoris, mixes
 // et réglages gardés en mémoire sont tous ceux du profil quitté.
 
-import { apiFetch } from "$lib/api/http";
-import { player } from "$lib/stores/player/player.store";
-import { activeProfil } from "$lib/stores/profil/profil.store";
+import { apiFetch } from "#lib/api/http.ts";
+import { player } from "#lib/stores/player/player.store.ts";
+import { activeProfil } from "#lib/stores/profil/profil.store.ts";
 
 /** Page propre à un profil (sa bibliothèque, sa playlist, son podcast) : l'autre ne la trouverait pas. */
 export const isProfilPage = (pathname: string) => /^\/(library|playlist|podcasts)\/(smart\/)?\d/.test(pathname);

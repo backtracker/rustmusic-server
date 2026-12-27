@@ -1,5 +1,5 @@
-import { player } from "$lib/stores/player/player.store";
-import { albumOf, rowsForPaths } from "$lib/utils/trackLocation";
+import { player } from "#lib/stores/player/player.store.ts";
+import { albumOf, rowsForPaths } from "#lib/utils/trackLocation.ts";
 
 // Lancer la lecture d'un morceau connu par son chemin (historique, accueil).
 // Le lecteur du navigateur lit des fiches de bibliothèque : les chemins

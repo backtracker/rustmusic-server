@@ -3,6 +3,6 @@
 
 import { writable } from "svelte/store";
 
-import type { DirectoryPodcast } from "$lib/types/response/online";
+import type { DirectoryPodcast } from "#lib/types/response/online.ts";
 
 export const podcastPreview = writable<DirectoryPodcast | null>(null);

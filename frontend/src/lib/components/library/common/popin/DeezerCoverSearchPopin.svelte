@@ -3,15 +3,15 @@
   // POST /api/covers/albums/{id}/url avec l'image choisie (le serveur la télécharge).
   import { onMount } from "svelte";
   import Icon from "@iconify/svelte";
-  import ClearButton from "$lib/components/ui/input/ClearButton.svelte";
+  import ClearButton from "#lib/components/ui/input/ClearButton.svelte";
   import { fade, scale } from "svelte/transition";
-  import { invalidateAll } from "$app/navigation";
-  import { t } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { portal } from "$lib/utils/portal";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import { dialogFocus } from "$lib/utils/dialogFocus";
-  import { toastFailure } from "$lib/api/notify";
+  import { refreshAll } from "$app/navigation";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { portal } from "#lib/utils/portal.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import { dialogFocus } from "#lib/utils/dialogFocus.ts";
+  import { toastFailure } from "#lib/api/notify.ts";
 
   type DeezerCoverResult = { title: string; artist: string; cover_small: string; cover_xl: string };
 
@@ -51,7 +51,7 @@
     const outcome = await sendJson(`/api/covers/albums/${albumId}/url`, "POST", { url: choix.cover_xl });
     applying = null;
     if (!toastFailure(outcome, $t("popins.error_title"))) return;
-    await invalidateAll();
+    await refreshAll();
     oncover?.();
     toasts.push({ type: "success", title: $t("tags.cover"), message: $t("popins.cover_applied", { title: choix.title }) });
     onclose();

@@ -5,10 +5,10 @@
 
 import { get } from "svelte/store";
 
-import { player } from "$lib/stores/player/player.store";
-import { settingsLoaded, settingsStore } from "$lib/stores/settings/settings.store";
-import { coverUrl } from "$lib/utils/cover";
-import { inTurn } from "$lib/utils/inTurn";
+import { player } from "#lib/stores/player/player.store.ts";
+import { settingsLoaded, settingsStore } from "#lib/stores/settings/settings.store.ts";
+import { coverUrl } from "#lib/utils/cover.ts";
+import { inTurn } from "#lib/utils/inTurn.ts";
 
 type WakeLockSentinelLike = { release(): Promise<void>; released: boolean };
 

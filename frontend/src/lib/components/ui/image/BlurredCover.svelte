@@ -2,8 +2,8 @@
   // Fond flouté d'une pochette. Pré-floutée par le serveur (GET /api/covers?size=blur) :
   // un `blur()` CSS se recalculait à chaque pas de la barre de progression.
   // `flou` : flou de l'image pré-calculée (64 px) ; `rayon` : flou CSS du mode « en direct ».
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import { coverUrl } from "$lib/utils/cover";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import { coverUrl } from "#lib/utils/cover.ts";
 
   let { path, saturation = 1, flou = 4, rayon = 40, class: classe = "" }: {
     path: string | null | undefined;

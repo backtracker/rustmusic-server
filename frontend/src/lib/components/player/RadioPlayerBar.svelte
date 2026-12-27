@@ -3,13 +3,13 @@
     // Précédent / Suivant parcourent les favorites, l'étoile ajoute ou retire la station.
     import Icon from "@iconify/svelte";
 
-    import { t } from "$lib/i18n/i18n";
-    import { sendJson } from "$lib/api/json";
-    import { asStation, playRadio } from "$lib/components/online/play";
-    import { player } from "$lib/stores/player/player.store";
-    import { radioStore, findFavorite } from "$lib/stores/radio/radio.store";
-    import LoadingRing from "$lib/components/ui/loader/LoadingRing.svelte";
-    import RadioLogo from "$lib/components/radio/RadioLogo.svelte";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { sendJson } from "#lib/api/json.ts";
+    import { asStation, playRadio } from "#lib/components/online/play.ts";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { radioStore, findFavorite } from "#lib/stores/radio/radio.store.ts";
+    import LoadingRing from "#lib/components/ui/loader/LoadingRing.svelte";
+    import RadioLogo from "#lib/components/radio/RadioLogo.svelte";
     import PlayerSoundBar from "./PlayerSoundBar.svelte";
 
     let { ib, gros }: { ib: string; gros: string } = $props();

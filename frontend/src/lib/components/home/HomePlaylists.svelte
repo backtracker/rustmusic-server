@@ -1,17 +1,17 @@
 <script lang="ts">
   // Vos playlists sur l'accueil : les épinglées d'abord, puis les plus récentes.
   import { page } from "$app/state";
-  import { t, tc, lang } from "$lib/i18n/i18n";
+  import { t, tc, lang } from "#lib/i18n/i18n.ts";
   import { goto } from "$app/navigation";
-  import { gridColumns } from "$lib/utils/grid";
-  import { fit, tier } from "$lib/config/homeLayout";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import { isButtonShown } from "$lib/config/shownButtons";
+  import { gridColumns } from "#lib/utils/grid.ts";
+  import { fit, tier } from "#lib/config/homeLayout.ts";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import { isButtonShown } from "#lib/config/shownButtons.ts";
   import HomeRow from "./HomeRow.svelte";
-  import PlaylistCard from "$lib/components/playlist/PlaylistCard.svelte";
-  import type { Playlist } from "$lib/types/response/playlist";
-  import { playlistTracks } from "$lib/actions/playlist/PlaylistAction";
-  import { handleTracksPlay } from "$lib/actions/library/PlayAction";
+  import PlaylistCard from "#lib/components/playlist/PlaylistCard.svelte";
+  import type { Playlist } from "#lib/types/response/playlist.ts";
+  import { playlistTracks } from "#lib/actions/playlist/PlaylistAction.ts";
+  import { handleTracksPlay } from "#lib/actions/library/PlayAction.ts";
 
   async function lire(p: Playlist) {
     handleTracksPlay(await playlistTracks(p.id));

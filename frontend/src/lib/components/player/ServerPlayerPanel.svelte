@@ -1,21 +1,21 @@
 <script lang="ts">
-    import { lang, t } from "$lib/i18n/i18n";
+    import { lang, t } from "#lib/i18n/i18n.ts";
     import Icon from "@iconify/svelte";
     import { onDestroy, onMount } from "svelte";
     import { scale } from "svelte/transition";
 
-    import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-    import NetworkPlayerSection from "$lib/components/player/NetworkPlayerSection.svelte";
-    import RemoteTransport from "$lib/components/player/RemoteTransport.svelte";
-    import { renewSession } from "$lib/api/http";
-    import { sendJson } from "$lib/api/json";
-    import { serverPanel } from "$lib/stores/ui/panels.store";
-    import { popinStore } from "$lib/stores/ui/popin/popin.store";
-    import { readableRate } from "$lib/utils/audioChain";
-    import { motion } from "$lib/utils/motion";
-    import { fileLabel } from "$lib/utils/trackPath";
-    import type { TrackListRow } from "$lib/types/response/library";
-    import type { AudioSpec, HardwareFormat, HardwareSample, LocalSnapshot, PlaybackChain } from "$lib/types/response/output";
+    import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+    import NetworkPlayerSection from "#lib/components/player/NetworkPlayerSection.svelte";
+    import RemoteTransport from "#lib/components/player/RemoteTransport.svelte";
+    import { renewSession } from "#lib/api/http.ts";
+    import { sendJson } from "#lib/api/json.ts";
+    import { serverPanel } from "#lib/stores/ui/panels.store.ts";
+    import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+    import { readableRate } from "#lib/utils/audioChain.ts";
+    import { motion } from "#lib/utils/motion.ts";
+    import { fileLabel } from "#lib/utils/trackPath.ts";
+    import type { TrackListRow } from "#lib/types/response/library.ts";
+    import type { AudioSpec, HardwareFormat, HardwareSample, LocalSnapshot, PlaybackChain } from "#lib/types/response/output.ts";
 
     // Télécommande de la lecture sur le serveur : sa carte son (état en direct, SSE) ou l'appareil
     // du réseau. Posée sur le bord haut du dock, dans le style de ses menus (0.4).

@@ -2,13 +2,13 @@
   // Récemment joués (0.4) : la page commune des playlists, avec « Vider l'historique ».
   import { page } from "$app/state";
   import { onMount } from "svelte";
-  import { t } from "$lib/i18n/i18n";
-  import { recent } from "$lib/stores/recent/recent.store";
-  import { couverturesPlaylists } from "$lib/stores/playlist/covers.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import RoundButton from "$lib/components/ui/button/RoundButton.svelte";
-  import PlaylistTracksView from "$lib/components/playlist/PlaylistTracksView.svelte";
-  import type { Library } from "$lib/types/response/library";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { recent } from "#lib/stores/recent/recent.store.ts";
+  import { couverturesPlaylists } from "#lib/stores/playlist/covers.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import RoundButton from "#lib/components/ui/button/RoundButton.svelte";
+  import PlaylistTracksView from "#lib/components/playlist/PlaylistTracksView.svelte";
+  import type { Library } from "#lib/types/response/library.ts";
 
   let { data } = $props();
 

@@ -1,8 +1,8 @@
 // Séparer un album qui en contient plusieurs (#108) : les groupes de la fenêtre.
 // Le serveur propose le découpage ; tout le reste se calcule sur les titres.
 
-import { sortKey, discOrder } from "$lib/utils/sortKey";
-import type { TrackListRow } from "$lib/types/response/library";
+import { sortKey, discOrder } from "#lib/utils/sortKey.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 /** Les titres de la fenêtre : groupés par album proposé si chacun en a plusieurs, sinon l'ordre du disque. */
 export function windowOrder(tracks: TrackListRow[], groups: string[][]): TrackListRow[] {

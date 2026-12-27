@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import Icon from "@iconify/svelte";
 
     // Étapes de l'assistant, en bas de la carte. On ne revient que sur une

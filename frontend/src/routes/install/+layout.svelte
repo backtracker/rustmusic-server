@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
-    import LogoRustMusic from "$lib/components/ui/logo/LogoRustMusic.svelte";
-    import { APP_VERSION } from "$lib/config/whatsNew";
+    import { t } from "#lib/i18n/i18n.ts";
+    import LogoRustMusic from "#lib/components/ui/logo/LogoRustMusic.svelte";
+    import { APP_VERSION } from "#lib/config/whatsNew.ts";
 
     let { children } = $props();
 </script>

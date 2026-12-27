@@ -1,8 +1,8 @@
 import { redirect } from "@sveltejs/kit";
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import type { EqualizerSettings, LocalOutputSettings, OutputDevice } from "$lib/types/response/output";
+import { sendJson } from "#lib/api/json.ts";
+import type { EqualizerSettings, LocalOutputSettings, OutputDevice } from "#lib/types/response/output.ts";
 
 export const load: PageLoad = async ({ fetch, parent }) => {
     const { me } = await parent();

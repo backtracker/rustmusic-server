@@ -4,10 +4,10 @@
 
 import { get, writable } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
-import { toastFailure } from "$lib/api/notify";
-import { player } from "$lib/stores/player/player.store";
-import { serverPanel } from "$lib/stores/ui/panels.store";
+import { sendJson } from "#lib/api/json.ts";
+import { toastFailure } from "#lib/api/notify.ts";
+import { player } from "#lib/stores/player/player.store.ts";
+import { serverPanel } from "#lib/stores/ui/panels.store.ts";
 
 export type NetworkRenderer = { id: string; name: string; manufacturer: string; model: string; ip: string; kind: "upnp" | "airplay" };
 export type NetworkFamilies = { upnp: boolean; airplay: boolean; amp: boolean };

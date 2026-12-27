@@ -1,7 +1,7 @@
-import { invalidateAll } from "$app/navigation";
+import { refreshAll } from "$app/navigation";
 
-import { libraryStore } from "$lib/stores/library/library.store";
-import type { LibraryTasks } from "$lib/types/response/library";
+import { libraryStore } from "#lib/stores/library/library.store.ts";
+import type { LibraryTasks } from "#lib/types/response/library.ts";
 
 // Mises à jour en direct des pages ouvertes (la 0.4 écoutait les événements du
 // moteur) : pochettes et portraits trouvés au fil d'une recherche, fin d'un scan ou
@@ -23,7 +23,7 @@ export function watchLibraryEvents(): () => void {
     const relire = () => {
         differe = null;
         dernier = Date.now();
-        void invalidateAll();
+        void refreshAll();
     };
 
     const stop = libraryStore.subscribe(({ tasks }) => {

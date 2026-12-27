@@ -4,34 +4,34 @@
     import { onMount } from "svelte";
     import { fade } from "svelte/transition";
 
-    import { t } from "$lib/i18n/i18n";
-    import Titlebar from "$lib/components/header/Titlebar.svelte";
-    import MiniPlayer from "$lib/components/player/MiniPlayer.svelte";
-    import Player from "$lib/components/player/Player.svelte";
-    import SidePanel from "$lib/components/player/SidePanel.svelte";
-    import NowPlayingStage from "$lib/components/player/NowPlayingStage.svelte";
-    import Sidebar from "$lib/components/sidebar/Sidebar.svelte";
-    import Popin from "$lib/components/ui/popin/Popin.svelte";
-    import Toast from "$lib/components/ui/toast/Toast.svelte";
-    import ProfilSelectorScreen from "$lib/components/profil/ProfilSelectorScreen.svelte";
-    import SupportPrompt from "$lib/components/support/SupportPrompt.svelte";
-    import AmpRemote from "$lib/components/remote/AmpRemote.svelte";
-    import LibraryTabs from "$lib/components/library/common/LibraryTabs.svelte";
-    import FoundPlaylistsWatch from "$lib/components/library/playlists/FoundPlaylistsWatch.svelte";
-    import SelectionBar from "$lib/components/ui/selection/SelectionBar.svelte";
-    import { migrateShellSettings } from "$lib/stores/ui/shellSettings.store";
-    import { playOnStartIfWanted, startPlaybackEffects } from "$lib/utils/playbackEffects";
-    import { showWhatsNewIfDue } from "$lib/actions/whatsNew/WhatsNewAction";
-    import { outputStore } from "$lib/stores/audio/output.store";
-    import { libraryStore } from "$lib/stores/library/library.store";
-    import { player } from "$lib/stores/player/player.store";
-    import { restoreMedia } from "$lib/components/online/play";
-    import { miniInWindow, miniPlayerActive } from "$lib/stores/ui/miniPlayer.store";
-    import { sidebarOpen } from "$lib/stores/ui/sidebar.store";
-    import { motion } from "$lib/utils/motion";
-    import { readPlacement } from "$lib/config/libraryLayout";
-    import { settingsStore } from "$lib/stores/settings/settings.store";
-    import type { Library } from "$lib/types/response/library";
+    import { t } from "#lib/i18n/i18n.ts";
+    import Titlebar from "#lib/components/header/Titlebar.svelte";
+    import MiniPlayer from "#lib/components/player/MiniPlayer.svelte";
+    import Player from "#lib/components/player/Player.svelte";
+    import SidePanel from "#lib/components/player/SidePanel.svelte";
+    import NowPlayingStage from "#lib/components/player/NowPlayingStage.svelte";
+    import Sidebar from "#lib/components/sidebar/Sidebar.svelte";
+    import Popin from "#lib/components/ui/popin/Popin.svelte";
+    import Toast from "#lib/components/ui/toast/Toast.svelte";
+    import ProfilSelectorScreen from "#lib/components/profil/ProfilSelectorScreen.svelte";
+    import SupportPrompt from "#lib/components/support/SupportPrompt.svelte";
+    import AmpRemote from "#lib/components/remote/AmpRemote.svelte";
+    import LibraryTabs from "#lib/components/library/common/LibraryTabs.svelte";
+    import FoundPlaylistsWatch from "#lib/components/library/playlists/FoundPlaylistsWatch.svelte";
+    import SelectionBar from "#lib/components/ui/selection/SelectionBar.svelte";
+    import { migrateShellSettings } from "#lib/stores/ui/shellSettings.store.ts";
+    import { playOnStartIfWanted, startPlaybackEffects } from "#lib/utils/playbackEffects.ts";
+    import { showWhatsNewIfDue } from "#lib/actions/whatsNew/WhatsNewAction.ts";
+    import { outputStore } from "#lib/stores/audio/output.store.ts";
+    import { libraryStore } from "#lib/stores/library/library.store.ts";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { restoreMedia } from "#lib/components/online/play.ts";
+    import { miniInWindow, miniPlayerActive } from "#lib/stores/ui/miniPlayer.store.ts";
+    import { sidebarOpen } from "#lib/stores/ui/sidebar.store.ts";
+    import { motion } from "#lib/utils/motion.ts";
+    import { readPlacement } from "#lib/config/libraryLayout.ts";
+    import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+    import type { Library } from "#lib/types/response/library.ts";
 
     let { children } = $props();
 
@@ -62,7 +62,7 @@
     // (le load du layout ne se relance plus à chaque page).
     $effect(() => {
         if (page.data.me?.user.must_change_password && page.url.pathname !== "/account/settings/account") {
-            void goto("/account/settings/account", { replaceState: true });
+            void goto("/account/settings/account", { replace: true });
         }
     });
 

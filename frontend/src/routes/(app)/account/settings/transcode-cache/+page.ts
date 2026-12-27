@@ -1,7 +1,7 @@
 import { redirect } from "@sveltejs/kit";
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
+import { sendJson } from "#lib/api/json.ts";
 
 /** Un fichier du cache de conversion (`GET /api/admin/transcode-cache`). */
 export type TranscodeCacheEntry = {

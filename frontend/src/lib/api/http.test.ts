@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiFetch } from "$lib/api/http";
+import { apiFetch } from "#lib/api/http.ts";
 
 const reply = (status: number) => new Response("{}", { status });
 const assign = vi.fn();

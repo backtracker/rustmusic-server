@@ -5,16 +5,16 @@
   import { onMount } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import { fade, scale } from "svelte/transition";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { toastFailure } from "$lib/api/notify";
-  import { motion } from "$lib/utils/motion";
-  import { portal } from "$lib/utils/portal";
-  import { formatNumber } from "$lib/utils/format";
-  import { importChoice, offered } from "$lib/utils/foundPlaylists";
-  import { importFoundPlaylists } from "$lib/actions/playlist/FoundPlaylistsAction";
-  import FoundPlaylistRow from "$lib/components/library/playlists/FoundPlaylistRow.svelte";
-  import type { FoundLists } from "$lib/types/response/playlist";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { toastFailure } from "#lib/api/notify.ts";
+  import { motion } from "#lib/utils/motion.ts";
+  import { portal } from "#lib/utils/portal.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import { importChoice, offered } from "#lib/utils/foundPlaylists.ts";
+  import { importFoundPlaylists } from "#lib/actions/playlist/FoundPlaylistsAction.ts";
+  import FoundPlaylistRow from "#lib/components/library/playlists/FoundPlaylistRow.svelte";
+  import type { FoundLists } from "#lib/types/response/playlist.ts";
 
   let { library, onclose }: { library: number; onclose: () => void } = $props();
 

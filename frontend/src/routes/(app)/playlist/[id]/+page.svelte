@@ -4,16 +4,16 @@
   import Icon from "@iconify/svelte";
   import { page } from "$app/state";
   import { goto } from "$app/navigation";
-  import { t, tc, lang } from "$lib/i18n/i18n";
-  import { sendOrToast } from "$lib/api/notify";
-  import { exportM3u, refreshPlaylists, removePlaylist, setPinned } from "$lib/actions/playlist/PlaylistAction";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import RoundButton from "$lib/components/ui/button/RoundButton.svelte";
-  import PlaylistTracksView from "$lib/components/playlist/PlaylistTracksView.svelte";
-  import EditPlaylistPopin from "$lib/components/playlist/popin/EditPlaylistPopin.svelte";
-  import SmartPlaylistPopin from "$lib/components/playlist/smart/SmartPlaylistPopin.svelte";
-  import { summarizeRules, type FieldOption } from "$lib/components/playlist/smart/types";
-  import type { Library, TrackListRow } from "$lib/types/response/library";
+  import { t, tc, lang } from "#lib/i18n/i18n.ts";
+  import { sendOrToast } from "#lib/api/notify.ts";
+  import { exportM3u, refreshPlaylists, removePlaylist, setPinned } from "#lib/actions/playlist/PlaylistAction.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import RoundButton from "#lib/components/ui/button/RoundButton.svelte";
+  import PlaylistTracksView from "#lib/components/playlist/PlaylistTracksView.svelte";
+  import EditPlaylistPopin from "#lib/components/playlist/popin/EditPlaylistPopin.svelte";
+  import SmartPlaylistPopin from "#lib/components/playlist/smart/SmartPlaylistPopin.svelte";
+  import { summarizeRules, type FieldOption } from "#lib/components/playlist/smart/types.ts";
+  import type { Library, TrackListRow } from "#lib/types/response/library.ts";
 
   let { data } = $props();
 

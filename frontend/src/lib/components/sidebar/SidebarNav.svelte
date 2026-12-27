@@ -12,12 +12,12 @@
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
 
-    import { t } from "$lib/i18n/i18n";
-    import { ongletCourant, rememberTab, tabLink } from "$lib/config/libraryTabs";
-    import { ONGLETS_CHOISISSABLES, readPlacement, readTabs, resolveTabs } from "$lib/config/libraryLayout";
-    import { settingsStore } from "$lib/stores/settings/settings.store";
-    import { sidebarOpen } from "$lib/stores/ui/sidebar.store";
-    import { TabDrag, switchTab } from "$lib/utils/tabOrder.svelte";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { ongletCourant, rememberTab, tabLink } from "#lib/config/libraryTabs.ts";
+    import { ONGLETS_CHOISISSABLES, readPlacement, readTabs, resolveTabs } from "#lib/config/libraryLayout.ts";
+    import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+    import { sidebarOpen } from "#lib/stores/ui/sidebar.store.ts";
+    import { TabDrag, switchTab } from "#lib/utils/tabOrder.svelte.ts";
 
     let { libraryId, replie = false, edition = $bindable(false) }: { libraryId: number | null; replie?: boolean; edition?: boolean } = $props();
 

@@ -1,8 +1,8 @@
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import { fetchList } from "$lib/api/notify";
-import type { LibraryDir, LibraryStats } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { fetchList } from "#lib/api/notify.ts";
+import type { LibraryDir, LibraryStats } from "#lib/types/response/library.ts";
 
 export const load: PageLoad = async ({ params, fetch }) => {
     const base = `/api/libraries/${params.id}`;

@@ -1,11 +1,11 @@
 <script lang="ts">
   // Bouton « Colonnes » et sa popin (0.4) : colonnes et largeurs du tableau des titres,
   // préférences du profil partagées par toutes les vues.
-  import { t } from "$lib/i18n/i18n";
-  import { trackPrefs } from "$lib/stores/library/trackColumns.store";
-  import { shownKeys } from "$lib/config/trackColumns";
-  import ToolbarButton from "$lib/components/ui/button/ToolbarButton.svelte";
-  import TrackColumnsPopin from "$lib/components/library/common/popin/TrackColumnsPopin.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { trackPrefs } from "#lib/stores/library/trackColumns.store.ts";
+  import { shownKeys } from "#lib/config/trackColumns.ts";
+  import ToolbarButton from "#lib/components/ui/button/ToolbarButton.svelte";
+  import TrackColumnsPopin from "#lib/components/library/common/popin/TrackColumnsPopin.svelte";
 
   let { libraryId, avecLibelle = false }: { libraryId: number | null; avecLibelle?: boolean } = $props();
 

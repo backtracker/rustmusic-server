@@ -2,13 +2,13 @@
   // Un épisode : date et durée, titre, résumé ; à droite téléchargement, menu et lecture.
   // Dépliée, sa description complète.
   import Icon from "@iconify/svelte";
-  import { sendJson } from "$lib/api/json";
-  import { lang, t } from "$lib/i18n/i18n";
-  import SafeHtml from "$lib/components/ui/text/SafeHtml.svelte";
-  import Menu from "$lib/components/ui/menu/Menu.svelte";
-  import MenuItem from "$lib/components/ui/menu/MenuItem.svelte";
-  import { episodeDate, episodeDuration } from "$lib/utils/podcastFormat";
-  import type { Episode } from "$lib/types/response/online";
+  import { sendJson } from "#lib/api/json.ts";
+  import { lang, t } from "#lib/i18n/i18n.ts";
+  import SafeHtml from "#lib/components/ui/text/SafeHtml.svelte";
+  import Menu from "#lib/components/ui/menu/Menu.svelte";
+  import MenuItem from "#lib/components/ui/menu/MenuItem.svelte";
+  import { episodeDate, episodeDuration } from "#lib/utils/podcastFormat.ts";
+  import type { Episode } from "#lib/types/response/online.ts";
 
   let { episode, onplay, ontoggleplayed, onnext, onenqueue, ondownload, ondelete, lecture = null, telechargement = false }: {
     episode: Episode;

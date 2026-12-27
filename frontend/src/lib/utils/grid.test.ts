@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fitColumns, gridColumns, splitColumns, trackColumns } from "$lib/utils/grid";
+import { fitColumns, gridColumns, splitColumns, trackColumns } from "#lib/utils/grid.ts";
 
 describe("fitColumns", () => {
     it("autant de colonnes que la largeur en loge", () => {

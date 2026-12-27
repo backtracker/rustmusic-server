@@ -5,9 +5,9 @@
 
 import { derived, get, writable } from "svelte/store";
 
-import { playEpisode as playMedia } from "$lib/components/online/play";
-import { player, playerTime, type PlayerState, type PlayerTime } from "$lib/stores/player/player.store";
-import type { Episode } from "$lib/types/response/online";
+import { playEpisode as playMedia } from "#lib/components/online/play.ts";
+import { player, playerTime, type PlayerState, type PlayerTime } from "#lib/stores/player/player.store.ts";
+import type { Episode } from "#lib/types/response/online.ts";
 
 export type QueuedEpisode = { episode: Episode; podcastTitle: string; coverPath: string | null };
 

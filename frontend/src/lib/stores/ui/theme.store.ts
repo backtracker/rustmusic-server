@@ -8,8 +8,8 @@
 
 import { get, writable } from "svelte/store";
 
-import { settingsLoaded, settingsStore } from "$lib/stores/settings/settings.store";
-import { accentVariables, DEFAULT_ACCENT } from "$lib/utils/accent";
+import { settingsLoaded, settingsStore } from "#lib/stores/settings/settings.store.ts";
+import { accentVariables, DEFAULT_ACCENT } from "#lib/utils/accent.ts";
 
 export type Theme = "system" | "light" | "dark" | "contrast";
 

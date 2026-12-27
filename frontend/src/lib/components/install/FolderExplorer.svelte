@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import Icon from "@iconify/svelte";
-    import Button from "$lib/components/ui/button/Button.svelte";
+    import Button from "#lib/components/ui/button/Button.svelte";
 
-    import { FolderBrowser, folderIcons } from "$lib/utils/folderBrowser.svelte";
+    import { FolderBrowser, folderIcons } from "#lib/utils/folderBrowser.svelte.ts";
 
     // L'explorateur de la gestion d'une bibliothèque : `onadd` reçoit le dossier ouvert.
     let { onadd }: { onadd: (path: string) => void } = $props();

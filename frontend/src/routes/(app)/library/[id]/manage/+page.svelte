@@ -3,20 +3,20 @@
   // en-tête d'état, actions riches (scan, pochettes, portraits, artistes, cache), dossiers
   // surveillés avec leur état, puis nom, défaut et suppression.
   import Icon from "@iconify/svelte";
-  import { goto, invalidateAll } from "$app/navigation";
-  import { t, tc, lang } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { sendOrToast } from "$lib/api/notify";
-  import Notice from "$lib/components/ui/alert/Notice.svelte";
-  import Dialog from "$lib/components/ui/dialog/Dialog.svelte";
-  import FolderExplorer from "$lib/components/install/FolderExplorer.svelte";
-  import MenuAction from "$lib/components/ui/menu/MenuAction.svelte";
-  import { libraryStore } from "$lib/stores/library/library.store";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import { forgetLocations } from "$lib/utils/trackLocation";
-  import { formatDateTime, ilYA, listenDuration } from "$lib/utils/date";
-  import { formatSize } from "$lib/utils/format";
-  import type { LibraryDir } from "$lib/types/response/library";
+  import { goto, refreshAll } from "$app/navigation";
+  import { t, tc, lang } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { sendOrToast } from "#lib/api/notify.ts";
+  import Notice from "#lib/components/ui/alert/Notice.svelte";
+  import Dialog from "#lib/components/ui/dialog/Dialog.svelte";
+  import FolderExplorer from "#lib/components/install/FolderExplorer.svelte";
+  import MenuAction from "#lib/components/ui/menu/MenuAction.svelte";
+  import { libraryStore } from "#lib/stores/library/library.store.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import { forgetLocations } from "#lib/utils/trackLocation.ts";
+  import { formatDateTime, ilYA, listenDuration } from "#lib/utils/date.ts";
+  import { formatSize } from "#lib/utils/format.ts";
+  import type { LibraryDir } from "#lib/types/response/library.ts";
 
   let { data } = $props();
 
@@ -63,7 +63,7 @@
 
   async function rename(event: SubmitEvent) {
     event.preventDefault();
-    if (await run(`/api/libraries/${library.id}`, "PUT", { name }, $t("server.lib_name_saved"))) await invalidateAll();
+    if (await run(`/api/libraries/${library.id}`, "PUT", { name }, $t("server.lib_name_saved"))) await refreshAll();
   }
 
   const scan = () => task("scan", async () => {
@@ -85,7 +85,7 @@
     if (await run("/api/covers/artists/fetch-all", "POST", undefined, $t("server.lib_task_started"))) libraryStore.refresh();
   });
   const repairArtists = () => task("repair", async () => {
-    if (await run(`/api/libraries/${library.id}/repair-artists`, "POST", undefined, $t("server.lib_artists_repaired"))) await invalidateAll();
+    if (await run(`/api/libraries/${library.id}/repair-artists`, "POST", undefined, $t("server.lib_artists_repaired"))) await refreshAll();
   });
   const cleanCache = () => task("clean", () => run("/api/covers/clean", "POST", undefined, $t("server.lib_cache_cleaned")));
 
@@ -101,13 +101,13 @@
       cancelText: $t("common.cancel"),
       variant: "danger",
       onConfirm: async () => {
-        if (await run(`/api/libraries/${library.id}/dirs/${id}`, "DELETE")) await invalidateAll();
+        if (await run(`/api/libraries/${library.id}/dirs/${id}`, "DELETE")) await refreshAll();
       },
     });
   }
 
   async function setDefault() {
-    if (await run(`/api/libraries/${library.id}/default`, "PUT", undefined, $t("server.lib_default_set"))) await invalidateAll();
+    if (await run(`/api/libraries/${library.id}/default`, "PUT", undefined, $t("server.lib_default_set"))) await refreshAll();
   }
 
   function remove() {
@@ -120,7 +120,7 @@
       onConfirm: async () => {
         if (await run(`/api/libraries/${lib.id}`, "DELETE")) {
           // Ensemble : recharger d'abord redemanderait la bibliothèque disparue
-          await goto("/account", { invalidateAll: true });
+          await goto("/account", { refreshAll: true });
         }
       },
     });

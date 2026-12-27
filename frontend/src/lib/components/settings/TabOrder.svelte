@@ -4,12 +4,12 @@
   import Icon from "@iconify/svelte";
   import { flip } from "svelte/animate";
 
-  import { t } from "$lib/i18n/i18n";
-  import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-  import { ONGLETS_CHOISISSABLES, readTabs, resolveTabs, sortTabs } from "$lib/config/libraryLayout";
-  import type { LibraryTabKey } from "$lib/config/libraryTabs";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import { TabDrag, saveTabs, switchTab } from "$lib/utils/tabOrder.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+  import { ONGLETS_CHOISISSABLES, readTabs, resolveTabs, sortTabs } from "#lib/config/libraryLayout.ts";
+  import type { LibraryTabKey } from "#lib/config/libraryTabs.ts";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import { TabDrag, saveTabs, switchTab } from "#lib/utils/tabOrder.svelte.ts";
 
   const drag = new TabDrag("data-onglet");
   const retenus = $derived(readTabs($settingsStore.library_tabs));

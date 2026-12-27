@@ -1,7 +1,7 @@
 <script lang="ts">
   // Bloc libre d'une carte `OptionGroup` (grille de choix…), masqué comme une ligne par la recherche.
   import type { Snippet } from "svelte";
-  import { matches, rechercheReglages } from "$lib/stores/ui/settingsSearch.store";
+  import { matches, rechercheReglages } from "#lib/stores/ui/settingsSearch.store.ts";
 
   let { keywords, class: classe = "", children }: { keywords: string; class?: string; children: Snippet } = $props();
 

@@ -1,16 +1,16 @@
 // Lancer un épisode de podcast ou une radio dans le lecteur (mode « média »).
 
-import { sendJson } from "$lib/api/json";
-import { toastFailure } from "$lib/api/notify";
-import { t } from "$lib/i18n/i18n";
-import { outputStore } from "$lib/stores/audio/output.store";
-import { serverPanel } from "$lib/stores/ui/panels.store";
-import { player, type Media } from "$lib/stores/player/player.store";
-import { activeProfil } from "$lib/stores/profil/profil.store";
-import { settingsStore } from "$lib/stores/settings/settings.store";
+import { sendJson } from "#lib/api/json.ts";
+import { toastFailure } from "#lib/api/notify.ts";
+import { t } from "#lib/i18n/i18n.ts";
+import { outputStore } from "#lib/stores/audio/output.store.ts";
+import { serverPanel } from "#lib/stores/ui/panels.store.ts";
+import { player, type Media } from "#lib/stores/player/player.store.ts";
+import { activeProfil } from "#lib/stores/profil/profil.store.ts";
+import { settingsStore } from "#lib/stores/settings/settings.store.ts";
 import { get } from "svelte/store";
-import type { Episode, LatestEpisode, RadioStation, SavedRadio } from "$lib/types/response/online";
-import { coverUrl } from "$lib/utils/cover";
+import type { Episode, LatestEpisode, RadioStation, SavedRadio } from "#lib/types/response/online.ts";
+import { coverUrl } from "#lib/utils/cover.ts";
 
 // L'élément audio n'envoie pas l'en-tête X-Profil-Id : le profil va dans l'adresse
 const profil = () => (get(activeProfil) ? `profil=${get(activeProfil)}` : "");

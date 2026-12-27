@@ -1,12 +1,12 @@
 <script lang="ts">
   // Menu d'une carte « À écouter » (0.4) : retirer l'émission de la liste, marquer l'épisode écouté, ouvrir l'émission.
   import Icon from "@iconify/svelte";
-  import ContextMenuShell from "$lib/components/ui/contextmenu/ContextMenuShell.svelte";
+  import ContextMenuShell from "#lib/components/ui/contextmenu/ContextMenuShell.svelte";
   import { goto } from "$app/navigation";
-  import { t } from "$lib/i18n/i18n";
-  import { call } from "$lib/stores/podcast/podcast.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import type { LatestEpisode } from "$lib/types/response/online";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { call } from "#lib/stores/podcast/podcast.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import type { LatestEpisode } from "#lib/types/response/online.ts";
 
   let { x, y, top = y, episode: cible, onclose, onchange }: {
     x: number;

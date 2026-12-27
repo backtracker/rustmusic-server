@@ -1,9 +1,10 @@
 // Page Genres : recherche en liste (plusieurs genres choisis) et panneau Filtres (taille,
 // décennies, qualité, formats). Décennies, niveaux et formats de chaque genre viennent du serveur.
-import type { GenreView, TrackListRow } from "$lib/types/response/library";
-import type { QualityTierKey } from "$lib/utils/quality";
-import { shortDecade } from "$lib/utils/period";
-import { trackQuality } from "$lib/utils/quality";
+import type { ReadonlyURLSearchParams } from "$app/state";
+import type { GenreView, TrackListRow } from "#lib/types/response/library.ts";
+import type { QualityTierKey } from "#lib/utils/quality.ts";
+import { shortDecade } from "#lib/utils/period.ts";
+import { trackQuality } from "#lib/utils/quality.ts";
 
 export type GenreTier = Exclude<QualityTierKey, "unknown">;
 /** Du meilleur au moins bon, comme l'onglet Qualité. */
@@ -57,7 +58,7 @@ export function trackKept(x: TrackListRow, f: GenreFilters, albumYear: number | 
 // La page Genres les garde au retour, et la fiche d'un genre reçoit ceux qui resserrent ses titres.
 const liste = (v: string | null) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 
-export function readFilters(p: URLSearchParams): GenreFilters {
+export function readFilters(p: ReadonlyURLSearchParams): GenreFilters {
     const min = parseInt(p.get("min") ?? "", 10);
     return {
         min: min > 1 ? min : 1,

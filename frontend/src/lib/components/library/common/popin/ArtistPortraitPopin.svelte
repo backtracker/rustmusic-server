@@ -4,15 +4,15 @@
   import { onMount } from "svelte";
   import Icon from "@iconify/svelte";
   import { fade } from "svelte/transition";
-  import { t, lang } from "$lib/i18n/i18n";
-  import { toastFailure } from "$lib/api/notify";
-  import { sendJson } from "$lib/api/json";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-  import ArtistAvatar from "$lib/components/ui/image/ArtistAvatar.svelte";
-  import SearchField from "$lib/components/ui/input/SearchField.svelte";
-  import SegmentedControl from "$lib/components/ui/input/SegmentedControl.svelte";
+  import { t, lang } from "#lib/i18n/i18n.ts";
+  import { toastFailure } from "#lib/api/notify.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+  import ArtistAvatar from "#lib/components/ui/image/ArtistAvatar.svelte";
+  import SearchField from "#lib/components/ui/input/SearchField.svelte";
+  import SegmentedControl from "#lib/components/ui/input/SegmentedControl.svelte";
 
   type Candidate = { source: "deezer" | "wikipedia"; title: string; detail: string | null; thumb: string; full: string };
 

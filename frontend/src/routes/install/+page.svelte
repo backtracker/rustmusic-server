@@ -1,26 +1,26 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
-    import PasswordStrength from "$lib/components/ui/input/PasswordStrength.svelte";
+    import { t } from "#lib/i18n/i18n.ts";
+    import PasswordStrength from "#lib/components/ui/input/PasswordStrength.svelte";
     import Icon from "@iconify/svelte";
     import { fly } from "svelte/transition";
 
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
 
-    import { apiFetch } from "$lib/api/http";
-    import { localizeErrors } from "$lib/api/json";
-    import type { HttpResponse } from "$lib/types/common/http-response";
-    import type { AdminData, LibraryData } from "$lib/types/request/install";
-    import InstallFolderExplorer from "$lib/components/install/InstallFolderExplorer.svelte";
-    import InstallDisc from "$lib/components/install/InstallDisc.svelte";
-    import InstallFeatures from "$lib/components/install/InstallFeatures.svelte";
-    import InstallStepper from "$lib/components/install/InstallStepper.svelte";
-    import InstallTokenField from "$lib/components/install/InstallTokenField.svelte";
-    import InstallField from "$lib/components/install/InstallField.svelte";
-    import InstallHeading from "$lib/components/install/InstallHeading.svelte";
-    import InstallButton from "$lib/components/install/InstallButton.svelte";
+    import { apiFetch } from "#lib/api/http.ts";
+    import { localizeErrors } from "#lib/api/json.ts";
+    import type { HttpResponse } from "#lib/types/common/http-response.ts";
+    import type { AdminData, LibraryData } from "#lib/types/request/install.ts";
+    import InstallFolderExplorer from "#lib/components/install/InstallFolderExplorer.svelte";
+    import InstallDisc from "#lib/components/install/InstallDisc.svelte";
+    import InstallFeatures from "#lib/components/install/InstallFeatures.svelte";
+    import InstallStepper from "#lib/components/install/InstallStepper.svelte";
+    import InstallTokenField from "#lib/components/install/InstallTokenField.svelte";
+    import InstallField from "#lib/components/install/InstallField.svelte";
+    import InstallHeading from "#lib/components/install/InstallHeading.svelte";
+    import InstallButton from "#lib/components/install/InstallButton.svelte";
 
-    import { installStore } from "$lib/stores/install/install.store";
+    import { installStore } from "#lib/stores/install/install.store.ts";
 
 
     const steps = $derived([

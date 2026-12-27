@@ -5,16 +5,16 @@
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
 
-    import { t } from "$lib/i18n/i18n";
-    import { sendOrToast } from "$lib/api/notify";
-    import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-    import { player } from "$lib/stores/player/player.store";
-    import { versions } from "$lib/stores/library/versions.store";
-    import { shellSettings } from "$lib/stores/ui/shellSettings.store";
-    import { sidebarOpen } from "$lib/stores/ui/sidebar.store";
-    import type { LibraryPin } from "$lib/types/response/library";
-    import { groupTracks } from "$lib/utils/selectionGroups";
-    import { hue } from "$lib/utils/text";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { sendOrToast } from "#lib/api/notify.ts";
+    import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { versions } from "#lib/stores/library/versions.store.ts";
+    import { shellSettings } from "#lib/stores/ui/shellSettings.store.ts";
+    import { sidebarOpen } from "#lib/stores/ui/sidebar.store.ts";
+    import type { LibraryPin } from "#lib/types/response/library.ts";
+    import { groupTracks } from "#lib/utils/selectionGroups.ts";
+    import { hue } from "#lib/utils/text.ts";
     import SidebarButton from "./SidebarButton.svelte";
     import SidebarMenu, { type MenuItem } from "./SidebarMenu.svelte";
     import SidebarRow from "./SidebarRow.svelte";

@@ -1,9 +1,9 @@
 import { redirect } from "@sveltejs/kit";
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import { versions } from "$lib/stores/library/versions.store";
-import type { AlbumDetailRow } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import type { AlbumDetailRow } from "#lib/types/response/library.ts";
 
 // L'album et ses titres ; ce qui l'entoure (autres albums, artistes voisins) se
 // charge ensuite dans la page, pour ne pas retarder l'affichage.

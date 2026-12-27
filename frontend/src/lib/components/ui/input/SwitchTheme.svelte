@@ -4,8 +4,8 @@
     // choisissent dans le menu du profil.
     import Icon from "@iconify/svelte";
 
-    import { t } from "$lib/i18n/i18n";
-    import { theme } from "$lib/stores/ui/theme.store";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { theme } from "#lib/stores/ui/theme.store.ts";
 
     let isDarkTheme = $state(typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
 

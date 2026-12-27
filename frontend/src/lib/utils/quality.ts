@@ -1,7 +1,7 @@
 // Onglet Qualité : les albums rangés selon la qualité audio de leurs titres. Mêmes règles,
 // libellés et couleurs que le client de bureau. Un album figure à chaque niveau où il a des
 // titres, et n'y compte que ceux-là (6 DSD, 5 Hi-Res, 4 Qualité CD, 3 Haute qualité, 2 Standard).
-import type { AlbumListRow, TrackListRow } from "$lib/types/response/library";
+import type { AlbumListRow, TrackListRow } from "#lib/types/response/library.ts";
 
 export type QualityTierKey = "dsd" | "hires" | "cd" | "high" | "standard" | "unknown";
 

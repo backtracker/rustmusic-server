@@ -1,8 +1,8 @@
 import { writable } from "svelte/store";
-import { invalidate, invalidateAll } from "$app/navigation";
+import { invalidate, refreshAll } from "$app/navigation";
 
-import { sendJson } from "$lib/api/json";
-import type { LibraryTasks } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import type { LibraryTasks } from "#lib/types/response/library.ts";
 
 // État des tâches de bibliothèque (import, scan) du serveur. Les
 // bibliothèques elles-mêmes viennent du layout (page.data.libraries).
@@ -46,7 +46,7 @@ async function poll() {
 
     // Une tâche vient de finir : les listes et compteurs changent
     if (finished) {
-        await invalidateAll();
+        await refreshAll();
     } else if (tasks?.running && Date.now() - compteursLus >= COMPTEURS_MS && document.visibilityState === "visible") {
         compteursLus = Date.now();
         await invalidate("app:libraries");

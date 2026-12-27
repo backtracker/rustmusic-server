@@ -1,11 +1,11 @@
 <script lang="ts">
   // Titres aimés (0.4) : la page commune des playlists ; « Retirer des likes » dans le menu des morceaux.
   import { page } from "$app/state";
-  import { t } from "$lib/i18n/i18n";
-  import { liked } from "$lib/stores/playlist/like.store";
-  import { couverturesPlaylists } from "$lib/stores/playlist/covers.store";
-  import PlaylistTracksView from "$lib/components/playlist/PlaylistTracksView.svelte";
-  import type { Library, TrackListRow } from "$lib/types/response/library";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { liked } from "#lib/stores/playlist/like.store.ts";
+  import { couverturesPlaylists } from "#lib/stores/playlist/covers.store.ts";
+  import PlaylistTracksView from "#lib/components/playlist/PlaylistTracksView.svelte";
+  import type { Library, TrackListRow } from "#lib/types/response/library.ts";
 
   let { data } = $props();
 

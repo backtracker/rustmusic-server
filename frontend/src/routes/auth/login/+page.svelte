@@ -1,16 +1,16 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import Icon from "@iconify/svelte";
     import { goto } from "$app/navigation";
 
-    import Input from "$lib/components/ui/input/Input.svelte";
-    import Button from "$lib/components/ui/button/Button.svelte";
-    import CardTitle from "$lib/components/install/CardTitle.svelte";
-    import AuthCard from "$lib/components/auth/AuthCard.svelte";
+    import Input from "#lib/components/ui/input/Input.svelte";
+    import Button from "#lib/components/ui/button/Button.svelte";
+    import CardTitle from "#lib/components/install/CardTitle.svelte";
+    import AuthCard from "#lib/components/auth/AuthCard.svelte";
 
-    import { sendJson } from "$lib/api/json";
-    import type { LoginData as LoginResult } from "$lib/types/response/account";
-    import type { LoginData } from "$lib/types/request/auth";
+    import { sendJson } from "#lib/api/json.ts";
+    import type { LoginData as LoginResult } from "#lib/types/response/account.ts";
+    import type { LoginData } from "#lib/types/request/auth.ts";
 
     let form = $state<LoginData>({ login: "", password: "" });
 
@@ -48,7 +48,7 @@
             return;
         }
 
-        await goto("/account", { invalidateAll: true });
+        await goto("/account", { refreshAll: true });
     }
 
     async function handleSubmit(event: SubmitEvent) {
@@ -94,8 +94,8 @@
             }
 
             // La session est posée en cookie HttpOnly par le serveur :
-            // invalidateAll pour que /account recharge le compte connecté
-            await goto("/account", { invalidateAll: true });
+            // refreshAll pour que /account recharge le compte connecté
+            await goto("/account", { refreshAll: true });
         } finally {
             submitting = false;
         }

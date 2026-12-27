@@ -2,7 +2,7 @@
 // (`library_tabs_position`) et lesquelles (`library_tabs`). Lus par la page Apparence,
 // les tuiles de la barre latérale, la rangée d'onglets du haut et les menus « … » de la
 // barre ; les sections elles-mêmes sont décrites par libraryTabs.ts.
-import { ONGLETS_BIBLIOTHEQUE, type LibraryTab, type LibraryTabKey } from "$lib/config/libraryTabs";
+import { ONGLETS_BIBLIOTHEQUE, type LibraryTab, type LibraryTabKey } from "#lib/config/libraryTabs.ts";
 
 export type PlacementOnglets = "sidebar" | "top" | "both";
 

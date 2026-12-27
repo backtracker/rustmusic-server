@@ -4,24 +4,24 @@
     // traductions posées à côté du fichier (Titre.en.lrc…), au choix.
     import Icon from "@iconify/svelte";
 
-    import { t } from "$lib/i18n/i18n";
-    import { sendJson } from "$lib/api/json";
-    import NowPlayingCard from "$lib/components/player/NowPlayingCard.svelte";
-    import StageToggle from "$lib/components/player/StageToggle.svelte";
-    import LyricsMenu from "$lib/components/player/LyricsMenu.svelte";
-    import { stageShown } from "$lib/stores/ui/nowPlayingStage.store";
-    import { player, playerTime } from "$lib/stores/player/player.store";
-    import { lyricsPanelOpened } from "$lib/stores/ui/panels.store";
-    import type { Lyrics } from "$lib/types/response/tags";
-    import { activeLine, activeWord, LYRICS_SOURCES, lyricsFileShown, lyricsSourceShown, parseLrc } from "$lib/utils/lrc";
-    import { autosaveLyrics, lookupWords, saveLyrics, shownLyrics, type LyricsSaved } from "$lib/api/lyrics";
-    import { settingsStore } from "$lib/stores/settings/settings.store";
-    import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-    import { popinStore } from "$lib/stores/ui/popin/popin.store";
-    import { coverUrl } from "$lib/utils/cover";
-    import { isCueTrack } from "$lib/utils/trackPath";
-    import { downloadText, lyricsFileName, lyricsText } from "$lib/utils/lyricsExport";
-    import LyricsPrintPopin from "$lib/components/player/LyricsPrintPopin.svelte";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { sendJson } from "#lib/api/json.ts";
+    import NowPlayingCard from "#lib/components/player/NowPlayingCard.svelte";
+    import StageToggle from "#lib/components/player/StageToggle.svelte";
+    import LyricsMenu from "#lib/components/player/LyricsMenu.svelte";
+    import { stageShown } from "#lib/stores/ui/nowPlayingStage.store.ts";
+    import { player, playerTime } from "#lib/stores/player/player.store.ts";
+    import { lyricsPanelOpened } from "#lib/stores/ui/panels.store.ts";
+    import type { Lyrics } from "#lib/types/response/tags.ts";
+    import { activeLine, activeWord, LYRICS_SOURCES, lyricsFileShown, lyricsSourceShown, parseLrc } from "#lib/utils/lrc.ts";
+    import { autosaveLyrics, lookupWords, saveLyrics, shownLyrics, type LyricsSaved } from "#lib/api/lyrics.ts";
+    import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+    import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+    import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+    import { coverUrl } from "#lib/utils/cover.ts";
+    import { isCueTrack } from "#lib/utils/trackPath.ts";
+    import { downloadText, lyricsFileName, lyricsText } from "#lib/utils/lyricsExport.ts";
+    import LyricsPrintPopin from "#lib/components/player/LyricsPrintPopin.svelte";
 
     type Status = "idle" | "loading" | "ready" | "empty" | "error";
 

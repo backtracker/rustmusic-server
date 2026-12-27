@@ -1,6 +1,6 @@
 import type { PageLoad } from "./$types";
 
-import { versions } from "$lib/stores/library/versions.store";
+import { versions } from "#lib/stores/library/versions.store.ts";
 
 // Qualité : les albums (avec leurs agrégats de qualité), rangés par niveau dans la page.
 export const load: PageLoad = async ({ params, fetch }) => {

@@ -1,5 +1,5 @@
-import { readableArtists } from "$lib/utils/text";
-import type { RecentFile } from "$lib/types/response/playlist";
+import { readableArtists } from "#lib/utils/text.ts";
+import type { RecentFile } from "#lib/types/response/playlist.ts";
 
 /** Un album de l'historique : les morceaux écoutés, du plus récent au plus ancien. */
 export type AlbumEcoute = {

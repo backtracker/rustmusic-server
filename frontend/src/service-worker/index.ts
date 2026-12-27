@@ -1,17 +1,16 @@
-/// <reference types="@sveltejs/kit" />
-/// <reference no-default-lib="true"/>
-/// <reference lib="esnext" />
-/// <reference lib="webworker" />
-
 // Service worker de l'application installable (PWA) : les fichiers de
 // l'interface sont gardés en cache, l'API et le streaming passent toujours
 // par le réseau (jamais de musique ni de données de compte en cache).
 
-import { build, files, version } from "$service-worker";
+import { version } from "$app/env";
+import { assets, immutable } from "$app/manifest";
+import { resolve } from "$app/paths";
+import { self as sw } from "$app/service-worker";
 
-const sw = self as unknown as ServiceWorkerGlobalScope;
 const CACHE = `rustmusic-${version}`;
-const ASSETS = [...build, ...files];
+// Chemins absolus, comparés à `url.pathname` plus bas.
+const absolute = resolve as (path: string) => string;
+const ASSETS = [...immutable, ...assets].map((file) => absolute(file.path));
 
 sw.addEventListener("install", (event) => {
     event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));

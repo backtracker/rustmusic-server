@@ -1,16 +1,16 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import Icon from "@iconify/svelte";
-    import { goto, invalidateAll } from "$app/navigation";
+    import { goto, refreshAll } from "$app/navigation";
 
-    import InstallField from "$lib/components/install/InstallField.svelte";
-    import InstallFolderExplorer from "$lib/components/install/InstallFolderExplorer.svelte";
-    import InstallButton from "$lib/components/install/InstallButton.svelte";
-    import Notice from "$lib/components/ui/alert/Notice.svelte";
-    import { sendJson } from "$lib/api/json";
-    import { libraryStore } from "$lib/stores/library/library.store";
-    import { popinStore } from "$lib/stores/ui/popin/popin.store";
-    import type { Library } from "$lib/types/response/library";
+    import InstallField from "#lib/components/install/InstallField.svelte";
+    import InstallFolderExplorer from "#lib/components/install/InstallFolderExplorer.svelte";
+    import InstallButton from "#lib/components/install/InstallButton.svelte";
+    import Notice from "#lib/components/ui/alert/Notice.svelte";
+    import { sendJson } from "#lib/api/json.ts";
+    import { libraryStore } from "#lib/stores/library/library.store.ts";
+    import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+    import type { Library } from "#lib/types/response/library.ts";
 
     // Nouvelle bibliothèque, au modèle de l'assistant d'installation : un nom et des
     // dossiers du serveur, importés aussitôt en tâche de fond.
@@ -47,7 +47,7 @@
 
         popinStore.close();
         libraryStore.refresh();
-        await invalidateAll();
+        await refreshAll();
         await goto(`/library/${result.data.id}/tracks`);
     }
 </script>

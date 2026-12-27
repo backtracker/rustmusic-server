@@ -5,21 +5,21 @@
   import Icon from "@iconify/svelte";
   import { onMount } from "svelte";
   import { page } from "$app/state";
-  import { t } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { failureOf } from "$lib/api/notify";
-  import { outputStore, type NetworkRenderer } from "$lib/stores/audio/output.store";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-  import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
-  import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-  import TextField from "$lib/components/ui/input/TextField.svelte";
-  import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
-  import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-  import Badge from "$lib/components/ui/text/Badge.svelte";
-  import { copyText } from "$lib/utils/clipboard";
-  import { formatNumber } from "$lib/utils/format";
-  import { inTurn } from "$lib/utils/inTurn";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { failureOf } from "#lib/api/notify.ts";
+  import { outputStore, type NetworkRenderer } from "#lib/stores/audio/output.store.ts";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+  import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
+  import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+  import TextField from "#lib/components/ui/input/TextField.svelte";
+  import ToggleSwitch from "#lib/components/ui/input/ToggleSwitch.svelte";
+  import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+  import Badge from "#lib/components/ui/text/Badge.svelte";
+  import { copyText } from "#lib/utils/clipboard.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import { inTurn } from "#lib/utils/inTurn.ts";
 
   const admin = $derived(page.data.me?.user.role === "admin");
 

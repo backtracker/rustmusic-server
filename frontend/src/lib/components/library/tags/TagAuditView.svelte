@@ -10,9 +10,9 @@
   // Lu par GET /api/libraries/{id}/audit.
   import Icon from "@iconify/svelte";
   import { fade } from "svelte/transition";
-  import { t } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { failureOf } from "$lib/api/notify";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { failureOf } from "#lib/api/notify.ts";
 
   type AuditReport = { scanned: number; groups: AuditGroup[] };
 

@@ -4,19 +4,19 @@
     import Icon from "@iconify/svelte";
     import { tick } from "svelte";
 
-    import { lang, t, tc } from "$lib/i18n/i18n";
-    import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-    import NowPlayingCard from "$lib/components/player/NowPlayingCard.svelte";
-    import QueuePast from "$lib/components/player/QueuePast.svelte";
-    import PodcastQueueList from "$lib/components/player/PodcastQueueList.svelte";
-    import StageToggle from "$lib/components/player/StageToggle.svelte";
-    import { queuePastOpen, toggleQueuePast } from "$lib/stores/ui/queuePast.store";
-    import { stageShown } from "$lib/stores/ui/nowPlayingStage.store";
-    import { player, playerTime } from "$lib/stores/player/player.store";
-    import { FollowCurrent } from "$lib/utils/followCurrent.svelte";
-    import { QueueDrag } from "$lib/utils/queueDrag.svelte";
-    import { minutesSeconds } from "$lib/utils/audioChain";
-    import { listenDuration } from "$lib/utils/date";
+    import { lang, t, tc } from "#lib/i18n/i18n.ts";
+    import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+    import NowPlayingCard from "#lib/components/player/NowPlayingCard.svelte";
+    import QueuePast from "#lib/components/player/QueuePast.svelte";
+    import PodcastQueueList from "#lib/components/player/PodcastQueueList.svelte";
+    import StageToggle from "#lib/components/player/StageToggle.svelte";
+    import { queuePastOpen, toggleQueuePast } from "#lib/stores/ui/queuePast.store.ts";
+    import { stageShown } from "#lib/stores/ui/nowPlayingStage.store.ts";
+    import { player, playerTime } from "#lib/stores/player/player.store.ts";
+    import { FollowCurrent } from "#lib/utils/followCurrent.svelte.ts";
+    import { QueueDrag } from "#lib/utils/queueDrag.svelte.ts";
+    import { minutesSeconds } from "#lib/utils/audioChain.ts";
+    import { listenDuration } from "#lib/utils/date.ts";
 
     type Status = "playing" | "paused" | "idle";
     const status = $derived<Status>($player.playing ? "playing" : $player.index >= 0 || $player.media ? "paused" : "idle");

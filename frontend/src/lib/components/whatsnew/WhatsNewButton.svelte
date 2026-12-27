@@ -2,9 +2,9 @@
   // Mégaphone de la barre du haut (0.4) : les nouveautés de la version, pastille tant qu'on ne les a pas vues.
   import Icon from "@iconify/svelte";
 
-  import { t } from "$lib/i18n/i18n";
-  import { openWhatsNew } from "$lib/actions/whatsNew/WhatsNewAction";
-  import { whatsNew } from "$lib/stores/ui/whatsNew.store";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { openWhatsNew } from "#lib/actions/whatsNew/WhatsNewAction.ts";
+  import { whatsNew } from "#lib/stores/ui/whatsNew.store.ts";
 </script>
 
 {#if whatsNew.hasSlides}

@@ -1,6 +1,6 @@
 // Dates et durées des épisodes, dans la langue de l'appli.
 
-import { parseServerDate } from "$lib/utils/date";
+import { parseServerDate } from "#lib/utils/date.ts";
 
 /** Date d'un épisode (UTC « AAAA-MM-JJ HH:MM:SS ») ; l'année seulement si ce n'est pas la courante. */
 export function episodeDate(published: string | null, locale: string): string {

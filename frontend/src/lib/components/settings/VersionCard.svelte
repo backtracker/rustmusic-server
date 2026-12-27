@@ -2,9 +2,9 @@
   // Pied de la navigation des réglages : version et mises à jour (0.4). Un onglet ne se
   // met pas à jour lui-même : un administrateur vérifie la dernière version publiée du serveur.
   import { page } from "$app/state";
-  import { t } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { APP_VERSION } from "$lib/config/whatsNew";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { APP_VERSION } from "#lib/config/whatsNew.ts";
 
   type Update = { current: string; latest: string | null; available: boolean; url: string | null };
 

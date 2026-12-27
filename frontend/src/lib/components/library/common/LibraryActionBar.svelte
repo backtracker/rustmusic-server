@@ -5,12 +5,12 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import Menu from "$lib/components/ui/menu/Menu.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import Menu from "#lib/components/ui/menu/Menu.svelte";
   import LibraryManageMenu from "./LibraryManageMenu.svelte";
-  import { libraryStore } from "$lib/stores/library/library.store";
-  import type { Library, LibraryDir } from "$lib/types/response/library";
-  import type { ActionEntete } from "$lib/stores/library/libraryHeader";
+  import { libraryStore } from "#lib/stores/library/library.store.ts";
+  import type { Library, LibraryDir } from "#lib/types/response/library.ts";
+  import type { ActionEntete } from "#lib/stores/library/libraryHeader.ts";
 
   let { library, dirs = [], action: principale = null }: {
     library: Library;

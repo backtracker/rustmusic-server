@@ -1,5 +1,5 @@
 import { writable, derived, get } from "svelte/store";
-import type { TrackListRow } from "$lib/types/response/library";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 /**
  * La sélection multiple des vues de bibliothèque (reprise de la 0.4, selection.store).

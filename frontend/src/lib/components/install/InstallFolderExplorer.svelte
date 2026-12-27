@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { t, tc } from "$lib/i18n/i18n";
+    import { t, tc } from "#lib/i18n/i18n.ts";
     import { untrack } from "svelte";
     import Icon from "@iconify/svelte";
 
-    import { FolderBrowser, folderIcons } from "$lib/utils/folderBrowser.svelte";
+    import { FolderBrowser, folderIcons } from "#lib/utils/folderBrowser.svelte.ts";
 
     // Explorateur de dossiers de l'assistant : barre d'emplacement, liste, et le
     // bouton qui ajoute le dossier ouvert. La liste prend la hauteur disponible.

@@ -4,10 +4,10 @@
 
 import { get } from "svelte/store";
 
-import { apiFetch } from "$lib/api/http";
-import { sendJson } from "$lib/api/json";
-import { state, time, type Media, type PlayerState } from "$lib/stores/player/player.state";
-import type { TrackListRow } from "$lib/types/response/library";
+import { apiFetch } from "#lib/api/http.ts";
+import { sendJson } from "#lib/api/json.ts";
+import { state, time, type Media, type PlayerState } from "#lib/stores/player/player.state.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 // ─── La file : enregistrée une seconde après le dernier changement ───
 

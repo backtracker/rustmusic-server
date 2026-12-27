@@ -1,9 +1,9 @@
 <script lang="ts">
   // Décennies en puces, chacune avec son nombre d'éléments ; plusieurs choix possibles.
-  import { t } from "$lib/i18n/i18n";
-  import { formatNumber } from "$lib/utils/format";
-  import { shortDecade } from "$lib/utils/period";
-  import { BEFORE, FIRST_DECADE } from "$lib/utils/genreFilter";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import { shortDecade } from "#lib/utils/period.ts";
+  import { BEFORE, FIRST_DECADE } from "#lib/utils/genreFilter.ts";
 
   let { items, selected, ontoggle }: { items: { key: number; count: number }[]; selected: number[]; ontoggle: (k: number) => void } = $props();
   const label = (k: number) => (k === BEFORE ? $t("genres_view.before", { d: FIRST_DECADE }) : shortDecade(k));

@@ -4,14 +4,14 @@
   // d'au moins 280 px au large (trois lignes au plus).
   import Icon from "@iconify/svelte";
   import { goto } from "$app/navigation";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { currentTrack } from "$lib/stores/player/player.store";
-  import { recent } from "$lib/stores/recent/recent.store";
-  import { playInAlbum } from "$lib/actions/player/PlayerAction";
-  import { groupByAlbum } from "$lib/utils/groupByAlbum";
-  import { gridColumns } from "$lib/utils/grid";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-  import { fit, tier } from "$lib/config/homeLayout";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { currentTrack } from "#lib/stores/player/player.store.ts";
+  import { recent } from "#lib/stores/recent/recent.store.ts";
+  import { playInAlbum } from "#lib/actions/player/PlayerAction.ts";
+  import { groupByAlbum } from "#lib/utils/groupByAlbum.ts";
+  import { gridColumns } from "#lib/utils/grid.ts";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+  import { fit, tier } from "#lib/config/homeLayout.ts";
 
   // Le hero montre déjà le morceau chargé (ou le dernier écouté) : on part du suivant.
   const cheminCourant = $derived($currentTrack.path);

@@ -2,16 +2,16 @@
   // Tous les podcasts suivis par le profil (0.4) : filtre, tri, grille.
   import Icon from "@iconify/svelte";
   import { page } from "$app/state";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { formatNumber } from "$lib/utils/format";
-  import { podcastStore } from "$lib/stores/podcast/podcast.store";
-  import { readPodcastSort, writePodcastSort, sortPodcasts, podcastSortOptions, type PodcastSort } from "$lib/utils/podcastSort";
-  import OnlineGate from "$lib/components/online/OnlineGate.svelte";
-  import SearchField from "$lib/components/ui/input/SearchField.svelte";
-  import MenuSelect from "$lib/components/ui/menu/MenuSelect.svelte";
-  import EmptyResult from "$lib/components/ui/feedback/EmptyResult.svelte";
-  import PodcastCard from "$lib/components/podcast/PodcastCard.svelte";
-  import PodcastPreviewPopin from "$lib/components/podcast/PodcastPreviewPopin.svelte";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import { podcastStore } from "#lib/stores/podcast/podcast.store.ts";
+  import { readPodcastSort, writePodcastSort, sortPodcasts, podcastSortOptions, type PodcastSort } from "#lib/utils/podcastSort.ts";
+  import OnlineGate from "#lib/components/online/OnlineGate.svelte";
+  import SearchField from "#lib/components/ui/input/SearchField.svelte";
+  import MenuSelect from "#lib/components/ui/menu/MenuSelect.svelte";
+  import EmptyResult from "#lib/components/ui/feedback/EmptyResult.svelte";
+  import PodcastCard from "#lib/components/podcast/PodcastCard.svelte";
+  import PodcastPreviewPopin from "#lib/components/podcast/PodcastPreviewPopin.svelte";
 
   $effect(() => {
     void page.data;

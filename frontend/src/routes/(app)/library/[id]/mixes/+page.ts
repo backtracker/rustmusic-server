@@ -1,9 +1,9 @@
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import { fetchList } from "$lib/api/notify";
-import { versions } from "$lib/stores/library/versions.store";
-import type { GenreMix, LibraryStats } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { fetchList } from "#lib/api/notify.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import type { GenreMix, LibraryStats } from "#lib/types/response/library.ts";
 
 // Ce qu'il faut pour composer les mix (0.4, page Mix) : les genres assez variés,
 // les albums (décennies) et le nombre de titres Hi-Res. Les mix créés sont des

@@ -1,10 +1,10 @@
 import { get } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
-import { fetchList, toastFailure } from "$lib/api/notify";
-import { selectionStore } from "$lib/stores/library/selection.store";
-import { versions } from "$lib/stores/library/versions.store";
-import type { PaginatedTracks, TrackListRow } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { fetchList, toastFailure } from "#lib/api/notify.ts";
+import { selectionStore } from "#lib/stores/library/selection.store.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import type { PaginatedTracks, TrackListRow } from "#lib/types/response/library.ts";
 
 // Cocher un album, un artiste, un genre, un compositeur ou un dossier (repris de la 0.4,
 // helper/tools/selectionGroups) : le groupe est développé en pistes au clic.

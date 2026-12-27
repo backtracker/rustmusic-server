@@ -4,10 +4,10 @@
 
 import { get } from "svelte/store";
 
-import { t } from "$lib/i18n/i18n";
-import { isSignedIn } from "$lib/api/http";
-import { sendJson, type JsonOutcome } from "$lib/api/json";
-import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
+import { t } from "#lib/i18n/i18n.ts";
+import { isSignedIn } from "#lib/api/http.ts";
+import { sendJson, type JsonOutcome } from "#lib/api/json.ts";
+import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
 
 /**
  * Le message d'un échec (erreur générale, sinon première erreur de validation) ; `null` si l'appel

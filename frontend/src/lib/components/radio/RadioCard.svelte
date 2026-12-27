@@ -1,12 +1,12 @@
 <script lang="ts">
   // Carte d'une station (0.4) : logo, nom, genres ; étoile des favoris, lecture au survol, menu « … ».
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import { radioStore, findFavorite } from "$lib/stores/radio/radio.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { radioStore, findFavorite } from "#lib/stores/radio/radio.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
   import RadioLogo from "./RadioLogo.svelte";
-  import RadioContextMenu from "$lib/components/ui/contextmenu/RadioContextMenu.svelte";
-  import type { RadioStation } from "$lib/types/response/online";
+  import RadioContextMenu from "#lib/components/ui/contextmenu/RadioContextMenu.svelte";
+  import type { RadioStation } from "#lib/types/response/online.ts";
 
   let { station, logoPath = null, rang = null, onplay }: {
     station: RadioStation;

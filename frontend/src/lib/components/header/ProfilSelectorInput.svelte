@@ -6,18 +6,18 @@
     import { page } from "$app/state";
     import { scale } from "svelte/transition";
 
-    import { LANGUAGES, lang, setLang, t } from "$lib/i18n/i18n";
-    import ShortcutsHelp from "$lib/components/player/ShortcutsHelp.svelte";
-    import { activeProfil } from "$lib/stores/profil/profil.store";
-    import { profilPopinStore } from "$lib/stores/profil/profilPopin.store";
-    import { popinStore } from "$lib/stores/ui/popin/popin.store";
-    import { theme, THEMES, type Theme } from "$lib/stores/ui/theme.store";
-    import type { MeData } from "$lib/types/response/account";
-    import type { Library } from "$lib/types/response/library";
-    import { motion } from "$lib/utils/motion";
-    import { closeOnOutside } from "$lib/utils/portal";
-    import ProfilAvatar from "$lib/components/profil/ProfilAvatar.svelte";
-    import { logout } from "$lib/actions/profil/ProfilAction";
+    import { LANGUAGES, lang, setLang, t } from "#lib/i18n/i18n.ts";
+    import ShortcutsHelp from "#lib/components/player/ShortcutsHelp.svelte";
+    import { activeProfil } from "#lib/stores/profil/profil.store.ts";
+    import { profilPopinStore } from "#lib/stores/profil/profilPopin.store.ts";
+    import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+    import { theme, THEMES, type Theme } from "#lib/stores/ui/theme.store.ts";
+    import type { MeData } from "#lib/types/response/account.ts";
+    import type { Library } from "#lib/types/response/library.ts";
+    import { motion } from "#lib/utils/motion.ts";
+    import { closeOnOutside } from "#lib/utils/portal.ts";
+    import ProfilAvatar from "#lib/components/profil/ProfilAvatar.svelte";
+    import { logout } from "#lib/actions/profil/ProfilAction.ts";
 
     let isOpen = $state(false);
     let menuEl: HTMLElement | null = $state(null);

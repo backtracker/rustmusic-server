@@ -2,16 +2,16 @@
 // Carte d'album de la grille (0.4) : pochette (menu, lecture au survol), titre, artiste · année, titres et qualités quand il y en a plusieurs.
 import Icon from "@iconify/svelte";
 import { goto } from "$app/navigation";
-import { t, tc } from "$lib/i18n/i18n";
-import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-import SelectionCheck from "$lib/components/ui/selection/SelectionCheck.svelte";
-import QualityPlate from "$lib/components/ui/text/QualityPlate.svelte";
-import CollectionContextMenu from "$lib/components/ui/contextmenu/CollectionContextMenu.svelte";
-import { handleAlbumEnqueue } from "$lib/actions/library/PlayAction";
-import { selectionStore } from "$lib/stores/library/selection.store";
-import { groupKey, groupTracks, toggleGroupSelection } from "$lib/utils/selectionGroups";
-import type { AlbumListRow } from "$lib/types/response/library";
-import { menuPoint } from "$lib/utils/cardEvents";
+import { t, tc } from "#lib/i18n/i18n.ts";
+import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+import SelectionCheck from "#lib/components/ui/selection/SelectionCheck.svelte";
+import QualityPlate from "#lib/components/ui/text/QualityPlate.svelte";
+import CollectionContextMenu from "#lib/components/ui/contextmenu/CollectionContextMenu.svelte";
+import { handleAlbumEnqueue } from "#lib/actions/library/PlayAction.ts";
+import { selectionStore } from "#lib/stores/library/selection.store.ts";
+import { groupKey, groupTracks, toggleGroupSelection } from "#lib/utils/selectionGroups.ts";
+import type { AlbumListRow } from "#lib/types/response/library.ts";
+import { menuPoint } from "#lib/utils/cardEvents.ts";
 
 let { libraryId, album, onopen }: {
     libraryId: number;

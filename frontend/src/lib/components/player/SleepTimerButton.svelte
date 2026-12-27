@@ -4,11 +4,11 @@
     import Icon from "@iconify/svelte";
     import { scale } from "svelte/transition";
 
-    import { t } from "$lib/i18n/i18n";
-    import { player } from "$lib/stores/player/player.store";
-    import { minutesSeconds } from "$lib/utils/audioChain";
-    import { motion } from "$lib/utils/motion";
-    import { closeOnOutside } from "$lib/utils/portal";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { minutesSeconds } from "#lib/utils/audioChain.ts";
+    import { motion } from "#lib/utils/motion.ts";
+    import { closeOnOutside } from "#lib/utils/portal.ts";
 
     let open = $state(false);
     let anchorEl: HTMLElement | null = $state(null);

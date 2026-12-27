@@ -1,8 +1,8 @@
 import { get } from "svelte/store";
 import { describe, expect, it } from "vitest";
 
-import { lang } from "$lib/i18n/i18n";
-import { formatDuration, formatNumber, formatQuality, formatSize, isHiRes } from "$lib/utils/format";
+import { lang } from "#lib/i18n/i18n.ts";
+import { formatDuration, formatNumber, formatQuality, formatSize, isHiRes } from "#lib/utils/format.ts";
 
 // Hors navigateur, la langue de l'interface est le français. Les séparateurs de
 // milliers français sont des espaces insécables : ramenés à des espaces simples.

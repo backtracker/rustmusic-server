@@ -1,23 +1,23 @@
 <script lang="ts">
-    import ProfilAvatar from "$lib/components/profil/ProfilAvatar.svelte";
-    import { t } from "$lib/i18n/i18n";
+    import ProfilAvatar from "#lib/components/profil/ProfilAvatar.svelte";
+    import { t } from "#lib/i18n/i18n.ts";
     import Icon from "@iconify/svelte";
-    import { invalidateAll } from "$app/navigation";
+    import { refreshAll } from "$app/navigation";
 
-    import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-    import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
-    import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-    import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-    import Badge from "$lib/components/ui/text/Badge.svelte";
-    import SettingsField from "$lib/components/settings/SettingsField.svelte";
-    import SettingsButton from "$lib/components/settings/SettingsButton.svelte";
-    import SettingsNotice from "$lib/components/settings/SettingsNotice.svelte";
-    import { profilPopinStore } from "$lib/stores/profil/profilPopin.store";
-    import { apiFetch } from "$lib/api/http";
-    import { sendJson } from "$lib/api/json";
-    import { activeProfil } from "$lib/stores/profil/profil.store";
-    import type { ProfilData } from "$lib/types/response/account";
-    import { switchProfil } from "$lib/actions/profil/ProfilAction";
+    import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+    import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
+    import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+    import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+    import Badge from "#lib/components/ui/text/Badge.svelte";
+    import SettingsField from "#lib/components/settings/SettingsField.svelte";
+    import SettingsButton from "#lib/components/settings/SettingsButton.svelte";
+    import SettingsNotice from "#lib/components/settings/SettingsNotice.svelte";
+    import { profilPopinStore } from "#lib/stores/profil/profilPopin.store.ts";
+    import { apiFetch } from "#lib/api/http.ts";
+    import { sendJson } from "#lib/api/json.ts";
+    import { activeProfil } from "#lib/stores/profil/profil.store.ts";
+    import type { ProfilData } from "#lib/types/response/account.ts";
+    import { switchProfil } from "#lib/actions/profil/ProfilAction.ts";
 
     let { data } = $props();
 
@@ -61,7 +61,7 @@
         }
 
         edit(null);
-        await invalidateAll();
+        await refreshAll();
     }
 
     async function remove(profil: ProfilData) {
@@ -78,7 +78,7 @@
         }
 
         if (activeId === profil.id) await switchProfil(null);
-        else await invalidateAll();
+        else await refreshAll();
     }
 
     async function uploadAvatar(profil: ProfilData, event: Event) {
@@ -106,7 +106,7 @@
             return;
         }
 
-        await invalidateAll();
+        await refreshAll();
     }
 
     const iconBtn = "w-8 h-8 shrink-0 flex items-center justify-center rounded-lg cursor-pointer transition-colors text-(--rg-mu) hover:text-(--rg-tx) hover:bg-(--rg-s2)";

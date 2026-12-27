@@ -4,20 +4,20 @@
     // Dans le navigateur, pas de contrôles de fenêtre : le mini-lecteur garde leur place.
     import Icon from "@iconify/svelte";
 
-    import { t } from "$lib/i18n/i18n";
-    import ProfilSelectorInput from "$lib/components/header/ProfilSelectorInput.svelte";
-    import SleepTimerButton from "$lib/components/player/SleepTimerButton.svelte";
-    import SearchAutocomplete from "$lib/components/search/SearchAutocomplete.svelte";
-    import SidebarButton from "$lib/components/sidebar/SidebarButton.svelte";
-    import LogoRustMusic from "$lib/components/ui/logo/LogoRustMusic.svelte";
-    import SwitchTheme from "$lib/components/ui/input/SwitchTheme.svelte";
-    import WhatsNewButton from "$lib/components/whatsnew/WhatsNewButton.svelte";
-    import { settingsStore } from "$lib/stores/settings/settings.store";
+    import { t } from "#lib/i18n/i18n.ts";
+    import ProfilSelectorInput from "#lib/components/header/ProfilSelectorInput.svelte";
+    import SleepTimerButton from "#lib/components/player/SleepTimerButton.svelte";
+    import SearchAutocomplete from "#lib/components/search/SearchAutocomplete.svelte";
+    import SidebarButton from "#lib/components/sidebar/SidebarButton.svelte";
+    import LogoRustMusic from "#lib/components/ui/logo/LogoRustMusic.svelte";
+    import SwitchTheme from "#lib/components/ui/input/SwitchTheme.svelte";
+    import WhatsNewButton from "#lib/components/whatsnew/WhatsNewButton.svelte";
+    import { settingsStore } from "#lib/stores/settings/settings.store.ts";
     import { page } from "$app/state";
-    import { isButtonShown, type ButtonKey } from "$lib/config/shownButtons";
-    import { miniPlayerActive, toggleMiniPlayer } from "$lib/stores/ui/miniPlayer.store";
-    import { shellSettings } from "$lib/stores/ui/shellSettings.store";
-    import { sidebarEmptyCollapsed, sidebarOpen } from "$lib/stores/ui/sidebar.store";
+    import { isButtonShown, type ButtonKey } from "#lib/config/shownButtons.ts";
+    import { miniPlayerActive, toggleMiniPlayer } from "#lib/stores/ui/miniPlayer.store.ts";
+    import { shellSettings } from "#lib/stores/ui/shellSettings.store.ts";
+    import { sidebarEmptyCollapsed, sidebarOpen } from "#lib/stores/ui/sidebar.store.ts";
 
     const replie = $derived($shellSettings.sidebar_collapsed);
     // Boutons masqués dans Apparence › Boutons affichés (#61)

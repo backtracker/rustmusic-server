@@ -1,8 +1,8 @@
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import { failureOf, fetchList } from "$lib/api/notify";
-import type { DirEntry, LibraryDir } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { failureOf, fetchList } from "#lib/api/notify.ts";
+import type { DirEntry, LibraryDir } from "#lib/types/response/library.ts";
 
 // Les dossiers importés (racines du fil d'Ariane) et, avec `?path`, le contenu
 // d'un dossier : le chemin vit dans l'adresse pour que « Précédent » remonte

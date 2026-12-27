@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { activeLine, parseLrc } from "$lib/utils/lrc";
-import { displayTitle, fileStem, hue, readableArtists, searchFold } from "$lib/utils/text";
+import { activeLine, parseLrc } from "#lib/utils/lrc.ts";
+import { displayTitle, fileStem, hue, readableArtists, searchFold } from "#lib/utils/text.ts";
 
 describe("fileStem / displayTitle", () => {
     it("nom du fichier sans extension, séparateurs Windows compris", () => {

@@ -10,11 +10,11 @@
   import type { Snippet } from "svelte";
   import { tick } from "svelte";
   import { goto } from "$app/navigation";
-  import { rechercheReglages } from "$lib/stores/ui/settingsSearch.store";
-  import { t } from "$lib/i18n/i18n";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import { portal } from "$lib/utils/portal";
-  import { termLink, type TermeId } from "$lib/config/glossary";
+  import { rechercheReglages } from "#lib/stores/ui/settingsSearch.store.ts";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import { portal } from "#lib/utils/portal.ts";
+  import { termLink, type TermeId } from "#lib/config/glossary.ts";
 
   let { id, children }: { id: TermeId; children?: Snippet } = $props();
 

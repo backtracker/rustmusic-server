@@ -1,17 +1,17 @@
 import { redirect, error } from "@sveltejs/kit";
 import { get } from "svelte/store";
-import { t } from "$lib/i18n/i18n";
+import { t } from "#lib/i18n/i18n.ts";
 import type { LayoutLoad } from "./$types";
 
-import { apiFetch } from "$lib/api/http";
-import { sendJson } from "$lib/api/json";
-import type { Library } from "$lib/types/response/library";
-import type { Playlist } from "$lib/types/response/playlist";
-import type { HttpResponse } from "$lib/types/common/http-response";
-import type { MeData } from "$lib/types/response/account";
-import { versions } from "$lib/stores/library/versions.store";
-import { settingsStore } from "$lib/stores/settings/settings.store";
-import { activeProfil } from "$lib/stores/profil/profil.store";
+import { apiFetch } from "#lib/api/http.ts";
+import { sendJson } from "#lib/api/json.ts";
+import type { Library } from "#lib/types/response/library.ts";
+import type { Playlist } from "#lib/types/response/playlist.ts";
+import type { HttpResponse } from "#lib/types/common/http-response.ts";
+import type { MeData } from "#lib/types/response/account.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+import { activeProfil } from "#lib/stores/profil/profil.store.ts";
 
 // Garde des pages account : pas de session valide → login.
 // Le cookie HttpOnly part tout seul avec le fetch (même origine).
@@ -20,7 +20,7 @@ import { activeProfil } from "$lib/stores/profil/profil.store";
 const PASSWORD_PAGE = "/account/settings/account";
 
 // Chargé une fois : l'adresse n'est pas suivie (`untrack`), une navigation ne refait pas
-// ces requêtes. Les actions qui modifient ces données appellent `invalidateAll()`.
+// ces requêtes. Les actions qui modifient ces données appellent `refreshAll()`.
 export const load: LayoutLoad = async ({ fetch, parent, url, untrack, depends }) => {
     // Relu pendant un import ou un scan : compteurs de la barre latérale et de l'accueil.
     depends("app:libraries");

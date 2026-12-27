@@ -1,6 +1,6 @@
 <script lang="ts">
   // HTML venu de l'extérieur (description de podcast) : nettoyé, puis mis en forme sobrement.
-  import { safeHtml } from "$lib/utils/safeHtml";
+  import { safeHtml } from "#lib/utils/safeHtml.ts";
 
   let { html, class: classes = "" }: { html: string | null | undefined; class?: string } = $props();
 

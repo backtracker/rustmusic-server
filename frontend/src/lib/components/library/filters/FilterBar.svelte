@@ -4,9 +4,9 @@
   // ferme le panneau sans rien appliquer.
   import Icon from "@iconify/svelte";
   import type { Snippet } from "svelte";
-  import { t } from "$lib/i18n/i18n";
-  import TextButton from "$lib/components/ui/button/TextButton.svelte";
-  import type { Pill } from "$lib/utils/listFilters";
+  import { t } from "#lib/i18n/i18n.ts";
+  import TextButton from "#lib/components/ui/button/TextButton.svelte";
+  import type { Pill } from "#lib/utils/listFilters.ts";
 
   let {
     open = $bindable(false),

@@ -3,11 +3,11 @@
 import { untrack } from "svelte";
 import { fromStore } from "svelte/store";
 
-import { mixGroupKey, playMix, toggleMixSelection } from "$lib/actions/mix/MixAction";
-import { t } from "$lib/i18n/i18n";
-import { selectionStore } from "$lib/stores/library/selection.store";
-import { draw, generationMix, preview, type SourceMix } from "$lib/stores/mix/mix.store";
-import type { TrackListRow } from "$lib/types/response/library";
+import { mixGroupKey, playMix, toggleMixSelection } from "#lib/actions/mix/MixAction.ts";
+import { t } from "#lib/i18n/i18n.ts";
+import { selectionStore } from "#lib/stores/library/selection.store.ts";
+import { draw, generationMix, preview, type SourceMix } from "#lib/stores/mix/mix.store.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 /** À appeler à la création du composant ; `mix` relit ses propriétés. */
 export function mixDraw(mix: () => { libraryId: number; cle: string; source: SourceMix }) {

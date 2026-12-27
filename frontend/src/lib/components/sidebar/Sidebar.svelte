@@ -3,35 +3,35 @@
     // playlists, écoute en ligne et épinglés — sections et playlists à réordonner en mode
     // « Organiser » — et le pied (profil, état du scan). Se replie en colonne d'icônes.
     import Icon from "@iconify/svelte";
-    import { goto, invalidateAll } from "$app/navigation";
+    import { goto, refreshAll } from "$app/navigation";
     import { page } from "$app/state";
     import { untrack } from "svelte";
 
-    import { lang, t, tc } from "$lib/i18n/i18n";
-    import { sendJson } from "$lib/api/json";
-    import { sendOrToast } from "$lib/api/notify";
-    import AddLibraryForm from "$lib/components/library/AddLibraryForm.svelte";
-    import AddPlaylistPopin from "$lib/components/playlist/popin/AddPlaylistPopin.svelte";
-    import SmartPlaylistPopin from "$lib/components/playlist/smart/SmartPlaylistPopin.svelte";
-    import { player } from "$lib/stores/player/player.store";
-    import { couverturesPlaylists } from "$lib/stores/playlist/covers.store";
-    import { liked } from "$lib/stores/playlist/like.store";
-    import { recent } from "$lib/stores/recent/recent.store";
-    import { podcastStore } from "$lib/stores/podcast/podcast.store";
-    import { activeProfil } from "$lib/stores/profil/profil.store";
-    import { radioStore } from "$lib/stores/radio/radio.store";
-    import { settingsStore } from "$lib/stores/settings/settings.store";
-    import { collapsedSidebarEmpty, hiddenButtons, isButtonShown } from "$lib/config/shownButtons";
-    import { readPlacement, readTabs, toggleTab as basculerOnglet } from "$lib/config/libraryLayout";
-    import type { LibraryTabKey } from "$lib/config/libraryTabs";
-    import { onlineFeatures } from "$lib/stores/online/online.store";
-    import { sidebarOrganize } from "$lib/stores/ui/panels.store";
-    import { popinStore } from "$lib/stores/ui/popin/popin.store";
-    import { shellSettings } from "$lib/stores/ui/shellSettings.store";
-    import { sidebarEmptyCollapsed, sidebarOpen } from "$lib/stores/ui/sidebar.store";
-    import type { MeData } from "$lib/types/response/account";
-    import type { Library, LibraryPin } from "$lib/types/response/library";
-    import type { Playlist } from "$lib/types/response/playlist";
+    import { lang, t, tc } from "#lib/i18n/i18n.ts";
+    import { sendJson } from "#lib/api/json.ts";
+    import { sendOrToast } from "#lib/api/notify.ts";
+    import AddLibraryForm from "#lib/components/library/AddLibraryForm.svelte";
+    import AddPlaylistPopin from "#lib/components/playlist/popin/AddPlaylistPopin.svelte";
+    import SmartPlaylistPopin from "#lib/components/playlist/smart/SmartPlaylistPopin.svelte";
+    import { player } from "#lib/stores/player/player.store.ts";
+    import { couverturesPlaylists } from "#lib/stores/playlist/covers.store.ts";
+    import { liked } from "#lib/stores/playlist/like.store.ts";
+    import { recent } from "#lib/stores/recent/recent.store.ts";
+    import { podcastStore } from "#lib/stores/podcast/podcast.store.ts";
+    import { activeProfil } from "#lib/stores/profil/profil.store.ts";
+    import { radioStore } from "#lib/stores/radio/radio.store.ts";
+    import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+    import { collapsedSidebarEmpty, hiddenButtons, isButtonShown } from "#lib/config/shownButtons.ts";
+    import { readPlacement, readTabs, toggleTab as basculerOnglet } from "#lib/config/libraryLayout.ts";
+    import type { LibraryTabKey } from "#lib/config/libraryTabs.ts";
+    import { onlineFeatures } from "#lib/stores/online/online.store.ts";
+    import { sidebarOrganize } from "#lib/stores/ui/panels.store.ts";
+    import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+    import { shellSettings } from "#lib/stores/ui/shellSettings.store.ts";
+    import { sidebarEmptyCollapsed, sidebarOpen } from "#lib/stores/ui/sidebar.store.ts";
+    import type { MeData } from "#lib/types/response/account.ts";
+    import type { Library, LibraryPin } from "#lib/types/response/library.ts";
+    import type { Playlist } from "#lib/types/response/playlist.ts";
     import LibrarySelector from "./LibrarySelector.svelte";
     import PlaylistItem from "./PlaylistItem.svelte";
     import SidebarButton from "./SidebarButton.svelte";
@@ -343,7 +343,7 @@
 
 {#snippet secPins()}
     {#if libraryId != null}
-        <SidebarPins {libraryId} {pins} {replie} onchange={() => invalidateAll()} />
+        <SidebarPins {libraryId} {pins} {replie} onchange={() => refreshAll()} />
     {/if}
 {/snippet}
 

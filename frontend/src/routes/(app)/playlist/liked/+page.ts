@@ -1,7 +1,7 @@
 import type { PageLoad } from "./$types";
 
-import { fetchList } from "$lib/api/notify";
-import type { TrackListRow } from "$lib/types/response/library";
+import { fetchList } from "#lib/api/notify.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 // Titres aimés : les fiches de bibliothèque, dans l'ordre des likes (le plus récent d'abord).
 export const load: PageLoad = async ({ fetch }) => {

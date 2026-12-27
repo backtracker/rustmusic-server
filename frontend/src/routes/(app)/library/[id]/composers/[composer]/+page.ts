@@ -1,10 +1,10 @@
 import { get } from "svelte/store";
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import { fetchList } from "$lib/api/notify";
-import { versions } from "$lib/stores/library/versions.store";
-import type { ArtistListRow, ComposerView, TrackListRow } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { fetchList } from "#lib/api/notify.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import type { ArtistListRow, ComposerView, TrackListRow } from "#lib/types/response/library.ts";
 
 // Page d'un compositeur (tag `composer`) : ses morceaux, et de quoi en tirer ses albums,
 // ses interprètes et sa photo (liste des compositeurs, ou l'artiste du même nom).

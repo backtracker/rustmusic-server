@@ -1,15 +1,15 @@
 <script lang="ts">
   // Raccourcis : un clic sur les touches pour les changer, « Rétablir » pour revenir à l'origine.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-  import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+  import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
   import {
     SHORTCUT_ACTIONS, DEFAULT_SHORTCUTS, RESERVED_KEYS, FIXED_SHORTCUTS, isMac as surMac,
     eventToBinding, parseOverrides, resolveShortcuts, restoreDefault, findAction,
     type ShortcutAction, type ShortcutGroup,
-  } from "$lib/config/shortcuts";
+  } from "#lib/config/shortcuts.ts";
 
   const isMac = surMac();
   // Figtree n'a pas de flèches : icônes à la place.

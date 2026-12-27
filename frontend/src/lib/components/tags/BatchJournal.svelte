@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { lang, t } from "$lib/i18n/i18n";
-    import { parseServerDate } from "$lib/utils/date";
+    import { lang, t } from "#lib/i18n/i18n.ts";
+    import { parseServerDate } from "#lib/utils/date.ts";
     import { onMount } from "svelte";
 
-    import Button from "$lib/components/ui/button/Button.svelte";
-    import { sendJson } from "$lib/api/json";
-    import type { JournalEntry, MoveOutcome } from "$lib/types/response/tags";
+    import Button from "#lib/components/ui/button/Button.svelte";
+    import { sendJson } from "#lib/api/json.ts";
+    import type { JournalEntry, MoveOutcome } from "#lib/types/response/tags.ts";
 
     // Les derniers lots (renommages, réécritures de tags), annulables.
     let { ondone }: { ondone: () => void } = $props();

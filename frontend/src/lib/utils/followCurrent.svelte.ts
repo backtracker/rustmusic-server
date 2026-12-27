@@ -1,4 +1,4 @@
-import { motion } from "$lib/utils/motion";
+import { motion } from "#lib/utils/motion.ts";
 
 /** Durée laissée à la vue pour glisser, et écart qui trahit un geste de l'utilisateur. */
 const SETTLE_MS = 700;

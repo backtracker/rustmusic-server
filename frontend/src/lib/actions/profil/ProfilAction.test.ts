@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { get } from "svelte/store";
 
 const calls: string[] = [];
-vi.mock("$lib/stores/player/player.store", () => ({ player: { leave: async () => void calls.push(`leave avec le profil ${get(activeProfil)}`) } }));
-vi.mock("$lib/api/http", () => ({ apiFetch: async () => { calls.push("logout"); throw new TypeError("panne"); } }));
+vi.mock("#lib/stores/player/player.store.ts", () => ({ player: { leave: async () => void calls.push(`leave avec le profil ${get(activeProfil)}`) } }));
+vi.mock("#lib/api/http.ts", () => ({ apiFetch: async () => { calls.push("logout"); throw new TypeError("panne"); } }));
 
-import { activeProfil } from "$lib/stores/profil/profil.store";
+import { activeProfil } from "#lib/stores/profil/profil.store.ts";
 import { isProfilPage, logout, switchProfil } from "./ProfilAction";
 
 describe("changement de profil", () => {

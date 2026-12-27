@@ -1,6 +1,6 @@
 <script lang="ts">
   // Barre latérale en miniature : ses sections suivent les interrupteurs voisins.
-  import { t } from "$lib/i18n/i18n";
+  import { t } from "#lib/i18n/i18n.ts";
 
   let { ouvrir, playlists, albums, artistes }: { ouvrir: boolean; playlists: boolean; albums: boolean; artistes: boolean } = $props();
 

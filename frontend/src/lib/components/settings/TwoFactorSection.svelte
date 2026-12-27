@@ -1,18 +1,18 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import { onMount } from "svelte";
 
     import Icon from "@iconify/svelte";
-    import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-    import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
-    import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-    import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-    import SettingsField from "$lib/components/settings/SettingsField.svelte";
-    import SettingsButton from "$lib/components/settings/SettingsButton.svelte";
-    import SettingsNotice from "$lib/components/settings/SettingsNotice.svelte";
-    import { sendJson } from "$lib/api/json";
-    import { failureOf } from "$lib/api/notify";
-    import type { TwoFactorSetupData, TwoFactorStatusData } from "$lib/types/response/account";
+    import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+    import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
+    import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+    import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+    import SettingsField from "#lib/components/settings/SettingsField.svelte";
+    import SettingsButton from "#lib/components/settings/SettingsButton.svelte";
+    import SettingsNotice from "#lib/components/settings/SettingsNotice.svelte";
+    import { sendJson } from "#lib/api/json.ts";
+    import { failureOf } from "#lib/api/notify.ts";
+    import type { TwoFactorSetupData, TwoFactorStatusData } from "#lib/types/response/account.ts";
 
     let status = $state<TwoFactorStatusData | null>(null);
     let setup = $state<TwoFactorSetupData | null>(null);

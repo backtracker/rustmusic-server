@@ -1,5 +1,5 @@
 import { get } from "svelte/store";
-import { errorText, lang, t } from "$lib/i18n/i18n";
+import { errorText, lang, t } from "#lib/i18n/i18n.ts";
 // Appels JSON de l'API, enveloppe { valid, data, errors } comprise.
 //
 // Renvoie soit la réponse du serveur (`result`, valide ou non : les erreurs
@@ -10,8 +10,8 @@ import { errorText, lang, t } from "$lib/i18n/i18n";
 // s'affichent dans la langue choisie ; un code inconnu laisse le message
 // français du serveur, précédé d'un intitulé traduit hors du français.
 
-import { apiFetch } from "$lib/api/http";
-import type { HttpResponse } from "$lib/types/common/http-response";
+import { apiFetch } from "#lib/api/http.ts";
+import type { HttpResponse } from "#lib/types/common/http-response.ts";
 
 export type JsonOutcome<T> =
     | { result: HttpResponse<T>; error: null }

@@ -1,9 +1,9 @@
 import { get } from "svelte/store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { sendJson } from "$lib/api/json";
-import { lang, t } from "$lib/i18n/i18n";
-import { activeProfil } from "$lib/stores/profil/profil.store";
+import { sendJson } from "#lib/api/json.ts";
+import { lang, t } from "#lib/i18n/i18n.ts";
+import { activeProfil } from "#lib/stores/profil/profil.store.ts";
 
 // sendJson passe par apiFetch (en-têtes CSRF et profil, renouvellement de session
 // sur un 401) : un faux `fetch` en troisième argument remplace le réseau.

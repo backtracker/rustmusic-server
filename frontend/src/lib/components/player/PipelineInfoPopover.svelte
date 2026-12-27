@@ -3,10 +3,10 @@
     // (repris de la 0.4). Le navigateur décode et le système mixe : pas de bit-perfect ici.
     import Icon from "@iconify/svelte";
 
-    import { lang, t } from "$lib/i18n/i18n";
-    import type { TrackListRow } from "$lib/types/response/library";
-    import { CHAINE, dsdLabel, isDsd, isTranscoded, pipelineMode, readableRate } from "$lib/utils/audioChain";
-    import { isCueTrack } from "$lib/utils/trackPath";
+    import { lang, t } from "#lib/i18n/i18n.ts";
+    import type { TrackListRow } from "#lib/types/response/library.ts";
+    import { CHAINE, dsdLabel, isDsd, isTranscoded, pipelineMode, readableRate } from "#lib/utils/audioChain.ts";
+    import { isCueTrack } from "#lib/utils/trackPath.ts";
 
     // `lossy` : débit AAC du flux (économie de données), 0 si le fichier arrive entier
     let { track, lossy = 0 }: { track: TrackListRow; lossy?: number } = $props();

@@ -1,11 +1,11 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import { t, tc, lang } from "$lib/i18n/i18n";
-  import { parseServerDate } from "$lib/utils/date";
+  import { t, tc, lang } from "#lib/i18n/i18n.ts";
+  import { parseServerDate } from "#lib/utils/date.ts";
   import { fade, scale } from "svelte/transition";
-  import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
-  import PopinFooter from "$lib/components/ui/popin/PopinFooter.svelte";
-  import { dialogFocus } from "$lib/utils/dialogFocus";
+  import ToggleSwitch from "#lib/components/ui/input/ToggleSwitch.svelte";
+  import PopinFooter from "#lib/components/ui/popin/PopinFooter.svelte";
+  import { dialogFocus } from "#lib/utils/dialogFocus.ts";
 
   /**
    * Ce qu'un import ferait, montré avant qu'il ne le fasse.

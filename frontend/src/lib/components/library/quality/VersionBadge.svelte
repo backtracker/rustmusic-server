@@ -1,12 +1,12 @@
 <script lang="ts">
   // Badge d'un album présent en plusieurs qualités : celle qui se lit, et le menu pour en changer.
   import Icon from "@iconify/svelte";
-  import { lang, t } from "$lib/i18n/i18n";
-  import QualityPlate from "$lib/components/ui/text/QualityPlate.svelte";
+  import { lang, t } from "#lib/i18n/i18n.ts";
+  import QualityPlate from "#lib/components/ui/text/QualityPlate.svelte";
   import VersionMenu from "./VersionMenu.svelte";
-  import { versions } from "$lib/stores/library/versions.store";
-  import { soundDetail, soundName, soundPlate, toneOf } from "$lib/utils/versions";
-  import type { AlbumGroup } from "$lib/types/response/library";
+  import { versions } from "#lib/stores/library/versions.store.ts";
+  import { soundDetail, soundName, soundPlate, toneOf } from "#lib/utils/versions.ts";
+  import type { AlbumGroup } from "#lib/types/response/library.ts";
 
   let { album, titre }: { album: AlbumGroup; titre: string } = $props();
 

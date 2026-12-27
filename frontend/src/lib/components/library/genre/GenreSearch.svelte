@@ -4,11 +4,11 @@
   // Les genres cochés deviennent des pastilles dans le champ. Entrée sans ligne choisie :
   // filtre sur le texte, comme avant.
   import Icon from "@iconify/svelte";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { formatNumber } from "$lib/utils/format";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-  import { highlight, searchGenres } from "$lib/utils/genreFilter";
-  import type { GenreView } from "$lib/types/response/library";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { formatNumber } from "#lib/utils/format.ts";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+  import { highlight, searchGenres } from "#lib/utils/genreFilter.ts";
+  import type { GenreView } from "#lib/types/response/library.ts";
 
   let {
     genres,

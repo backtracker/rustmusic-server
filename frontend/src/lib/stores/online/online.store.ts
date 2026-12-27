@@ -8,7 +8,7 @@
 
 import { writable } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
+import { sendJson } from "#lib/api/json.ts";
 
 export type OnlineFeatures = { podcasts: boolean; radios: boolean };
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Pochette d'un podcast ; à défaut, un dégradé violet et le micro.
   import Icon from "@iconify/svelte";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
 
   let { path, size = "full", icone = 40, class: classes = "" }: {
     path: string | null;

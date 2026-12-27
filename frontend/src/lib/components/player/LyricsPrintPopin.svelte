@@ -2,11 +2,11 @@
     // Mise en page des paroles avant impression (karaoké, répétition…) : taille, colonnes,
     // en-tête au choix, avec l'aperçu de la feuille. Les choix restent pour la fois suivante.
     import Icon from "@iconify/svelte";
-    import { t } from "$lib/i18n/i18n";
-    import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
-    import PopinFooter from "$lib/components/ui/popin/PopinFooter.svelte";
-    import { popinStore } from "$lib/stores/ui/popin/popin.store";
-    import { printHtml, printPage, PRINT_DEFAULTS, type PrintData, type PrintOptions } from "$lib/utils/lyricsExport";
+    import { t } from "#lib/i18n/i18n.ts";
+    import ToggleSwitch from "#lib/components/ui/input/ToggleSwitch.svelte";
+    import PopinFooter from "#lib/components/ui/popin/PopinFooter.svelte";
+    import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+    import { printHtml, printPage, PRINT_DEFAULTS, type PrintData, type PrintOptions } from "#lib/utils/lyricsExport.ts";
 
     let { data }: { data: PrintData } = $props();
 

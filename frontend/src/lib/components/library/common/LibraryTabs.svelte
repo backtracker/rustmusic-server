@@ -6,12 +6,12 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
 
-  import { t } from "$lib/i18n/i18n";
-  import { ongletCourant, rememberTab, tabLink, type LibraryTabKey } from "$lib/config/libraryTabs";
-  import { readTabs, resolveTabs } from "$lib/config/libraryLayout";
-  import TabContextMenu from "$lib/components/ui/contextmenu/TabContextMenu.svelte";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import { sidebarOpen } from "$lib/stores/ui/sidebar.store";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { ongletCourant, rememberTab, tabLink, type LibraryTabKey } from "#lib/config/libraryTabs.ts";
+  import { readTabs, resolveTabs } from "#lib/config/libraryLayout.ts";
+  import TabContextMenu from "#lib/components/ui/contextmenu/TabContextMenu.svelte";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import { sidebarOpen } from "#lib/stores/ui/sidebar.store.ts";
 
   let { libraryId }: { libraryId: number | null } = $props();
 

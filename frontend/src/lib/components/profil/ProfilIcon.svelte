@@ -1,6 +1,6 @@
 <script lang="ts">
     // Une icône d'avatar de profil (config/profilIcons), au trait, en `currentColor`.
-    import { PROFIL_ICONS } from "$lib/config/profilIcons";
+    import { PROFIL_ICONS } from "#lib/config/profilIcons.ts";
 
     let { id, class: classe = "w-1/2 h-1/2", trait = 1.8 }: { id: string; class?: string; trait?: number } = $props();
 </script>

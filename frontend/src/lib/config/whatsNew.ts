@@ -7,9 +7,9 @@ import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import { get } from "svelte/store";
 
-import { settingsStore } from "$lib/stores/settings/settings.store";
-import { sidebarOrganize } from "$lib/stores/ui/panels.store";
-import type { Library } from "$lib/types/response/library";
+import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+import { sidebarOrganize } from "#lib/stores/ui/panels.store.ts";
+import type { Library } from "#lib/types/response/library.ts";
 
 import cargoToml from "../../../../backend/Cargo.toml?raw";
 

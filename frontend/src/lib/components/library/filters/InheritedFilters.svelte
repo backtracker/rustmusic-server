@@ -2,8 +2,8 @@
   // Sous l'en-tête d'une fiche (genre, période, artiste) : les filtres reçus de la liste, en
   // pastilles retirables, puis un bouton pour revoir la fiche entière.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import type { Pill } from "$lib/utils/listFilters";
+  import { t } from "#lib/i18n/i18n.ts";
+  import type { Pill } from "#lib/utils/listFilters.ts";
 
   let { pills, wholeLabel, onwhole }: { pills: Pill[]; wholeLabel: string; onwhole: () => void } = $props();
 </script>

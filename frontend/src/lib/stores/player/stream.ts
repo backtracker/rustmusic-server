@@ -1,6 +1,6 @@
 // Adresse du flux d'un morceau et qualité voulue (économie de données).
 
-import { settingsStore } from "$lib/stores/settings/settings.store";
+import { settingsStore } from "#lib/stores/settings/settings.store.ts";
 
 /** Débit AAC du flux selon le réglage du profil (kbit/s), 0 pour le fichier d'origine. */
 export function lossyBitrate(): number {

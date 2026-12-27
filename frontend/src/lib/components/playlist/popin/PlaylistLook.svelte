@@ -1,7 +1,7 @@
 <script lang="ts">
   // Couleur et icône d'une playlist, classique ou intelligente : les deux rangées de choix.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
+  import { t } from "#lib/i18n/i18n.ts";
   import { PLAYLIST_COLORS, PLAYLIST_ICONS } from "../playlistConfig";
 
   let { colorIndex = $bindable(0), iconIndex = $bindable(0) }: { colorIndex?: number; iconIndex?: number } = $props();

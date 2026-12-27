@@ -2,18 +2,18 @@
   // Les actions d'un album ou d'un artiste (0.4) : lire, ouvrir, épingler ; pour un artiste,
   // son portrait et, nom douteux (« A, B »), la vérification des artistes multiples.
   import Icon from "@iconify/svelte";
-  import ContextMenuShell from "$lib/components/ui/contextmenu/ContextMenuShell.svelte";
+  import ContextMenuShell from "#lib/components/ui/contextmenu/ContextMenuShell.svelte";
   import { page } from "$app/state";
-  import { goto, invalidateAll } from "$app/navigation";
-  import { t } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { groupTracks } from "$lib/utils/selectionGroups";
-  import { player } from "$lib/stores/player/player.store";
-  import { pinsStore, isPinned, type PinKind } from "$lib/stores/library/pins.store";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import { artistCheck } from "$lib/stores/library/artistCheck.store";
-  import ArtistPortraitPopin from "$lib/components/library/common/popin/ArtistPortraitPopin.svelte";
+  import { goto, refreshAll } from "$app/navigation";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { groupTracks } from "#lib/utils/selectionGroups.ts";
+  import { player } from "#lib/stores/player/player.store.ts";
+  import { pinsStore, isPinned, type PinKind } from "#lib/stores/library/pins.store.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import { artistCheck } from "#lib/stores/library/artistCheck.store.ts";
+  import ArtistPortraitPopin from "#lib/components/library/common/popin/ArtistPortraitPopin.svelte";
 
   // `portrait` (artiste) : celui affiché, repris en grand dans la fenêtre du portrait.
   let { kind, id, title, libraryId, x, y, onclose, portrait = null }: {
@@ -53,7 +53,7 @@
   function openPortrait() {
     const m = snapshot();
     onclose();
-    popinStore.open($t("portrait.title"), ArtistPortraitPopin, { artistId: m.id, name: m.title, portrait: m.portrait, onchange: () => invalidateAll() },
+    popinStore.open($t("portrait.title"), ArtistPortraitPopin, { artistId: m.id, name: m.title, portrait: m.portrait, onchange: () => refreshAll() },
       { size: "xl", flush: true, icon: "material-symbols:account-box-outline-rounded" });
   }
 

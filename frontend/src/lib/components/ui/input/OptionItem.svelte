@@ -2,9 +2,9 @@
   // Ligne d'une carte `OptionGroup`. Avec `onclick`, toute la ligne agit
   // (interrupteur) ; masquée quand la recherche des réglages ne la trouve pas.
   import type { Snippet } from "svelte";
-  import { matches, rechercheReglages } from "$lib/stores/ui/settingsSearch.store";
-  import { plainText } from "$lib/utils/helpText";
-  import HelpText from "$lib/components/ui/help/HelpText.svelte";
+  import { matches, rechercheReglages } from "#lib/stores/ui/settingsSearch.store.ts";
+  import { plainText } from "#lib/utils/helpText.ts";
+  import HelpText from "#lib/components/ui/help/HelpText.svelte";
 
   let {
     title,

@@ -3,9 +3,9 @@
     // (/api/local) ou l'appareil du réseau (/api/network), aux mêmes routes.
     import Icon from "@iconify/svelte";
 
-    import { t } from "$lib/i18n/i18n";
-    import PlayerProgressBar from "$lib/components/player/PlayerProgressBar.svelte";
-    import { minutesSeconds } from "$lib/utils/audioChain";
+    import { t } from "#lib/i18n/i18n.ts";
+    import PlayerProgressBar from "#lib/components/player/PlayerProgressBar.svelte";
+    import { minutesSeconds } from "#lib/utils/audioChain.ts";
 
     type Props = {
         /** En secondes. */

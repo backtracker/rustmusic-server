@@ -1,7 +1,7 @@
 <script lang="ts">
   // Un interrupteur du panneau Filtres en carte (icône, libellé, nombre), deux par ligne en tête.
   import Icon from "@iconify/svelte";
-  import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
+  import ToggleSwitch from "#lib/components/ui/input/ToggleSwitch.svelte";
 
   let { icon, label, desc = null, checked, ontoggle }: { icon: string; label: string; desc?: string | null; checked: boolean; ontoggle: () => void } = $props();
 </script>

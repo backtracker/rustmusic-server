@@ -9,8 +9,8 @@
 //   refresh) puis la requête est rejouée une fois.
 
 import { get } from "svelte/store";
-import { activeProfil } from "$lib/stores/profil/profil.store";
-import { readLocal, writeLocal } from "$lib/utils/storage";
+import { activeProfil } from "#lib/stores/profil/profil.store.ts";
+import { readLocal, writeLocal } from "#lib/utils/storage.ts";
 
 const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
 

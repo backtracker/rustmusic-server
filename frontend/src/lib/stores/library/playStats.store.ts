@@ -1,9 +1,9 @@
 import { writable } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
-import { player } from "$lib/stores/player/player.store";
-import { locateOne } from "$lib/utils/trackLocation";
-import type { TrackDetailRow } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { player } from "#lib/stores/player/player.store.ts";
+import { locateOne } from "#lib/utils/trackLocation.ts";
+import type { TrackDetailRow } from "#lib/types/response/library.ts";
 
 // Compteurs d'écoutes à jour, par chemin (repris de la 0.4, playStats.store) : les
 // listes déjà ouvertes s'en servent sans rechargement. La 0.4 les recevait du moteur ;

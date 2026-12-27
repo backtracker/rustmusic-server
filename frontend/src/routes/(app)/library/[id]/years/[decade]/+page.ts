@@ -1,11 +1,11 @@
 import { get } from "svelte/store";
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import { fetchList } from "$lib/api/notify";
-import { versions } from "$lib/stores/library/versions.store";
-import { isDated, decadeOf } from "$lib/utils/period";
-import type { AlbumListRow, ArtistListRow, TrackListRow } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { fetchList } from "#lib/api/notify.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import { isDated, decadeOf } from "#lib/utils/period.ts";
+import type { AlbumListRow, ArtistListRow, TrackListRow } from "#lib/types/response/library.ts";
 
 // Une période : une décennie, ou l'une de ses années (`?annee=`). Ses titres viennent du
 // serveur ; albums et artistes de la bibliothèque servent à en tirer ceux de la période.

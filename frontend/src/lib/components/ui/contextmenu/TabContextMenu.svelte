@@ -4,14 +4,14 @@
   import { get } from "svelte/store";
   import { goto } from "$app/navigation";
 
-  import { t } from "$lib/i18n/i18n";
-  import ContextMenuShell from "$lib/components/ui/contextmenu/ContextMenuShell.svelte";
-  import MenuItem from "$lib/components/ui/menu/MenuItem.svelte";
-  import { ONGLETS_CHOISISSABLES, readTabs } from "$lib/config/libraryLayout";
-  import type { LibraryTabKey } from "$lib/config/libraryTabs";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import { currentTabs, saveTabs, shiftTab, switchTab } from "$lib/utils/tabOrder.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import ContextMenuShell from "#lib/components/ui/contextmenu/ContextMenuShell.svelte";
+  import MenuItem from "#lib/components/ui/menu/MenuItem.svelte";
+  import { ONGLETS_CHOISISSABLES, readTabs } from "#lib/config/libraryLayout.ts";
+  import type { LibraryTabKey } from "#lib/config/libraryTabs.ts";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import { currentTabs, saveTabs, shiftTab, switchTab } from "#lib/utils/tabOrder.svelte.ts";
 
   let { x, y, cle, onclose }: { x: number; y: number; cle: LibraryTabKey | null; onclose: () => void } = $props();
 

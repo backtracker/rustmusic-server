@@ -4,26 +4,26 @@
 // dans l'adresse et resserrent tout, chiffres compris.
 import { page } from "$app/state";
 import { untrack } from "svelte";
-import { t, tc } from "$lib/i18n/i18n";
-import { formatNumber } from "$lib/utils/format";
-import { selectionStore } from "$lib/stores/library/selection.store";
-import { handleTracksPlay } from "$lib/actions/library/PlayAction";
-import { sortTracks, type SortDir } from "$lib/config/trackColumns";
-import { listenDuration } from "$lib/utils/date";
-import { shortDecade, decadeHue } from "$lib/utils/period";
-import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-import DetailPage from "$lib/components/ui/layout/DetailPage.svelte";
-import PageState from "$lib/components/ui/layout/PageState.svelte";
-import PlayButton from "$lib/components/ui/button/PlayButton.svelte";
-import RoundButton from "$lib/components/ui/button/RoundButton.svelte";
-import ViewModeSwitch from "$lib/components/ui/input/ViewModeSwitch.svelte";
-import YearChips from "$lib/components/ui/input/YearChips.svelte";
-import CollectionBrowser from "$lib/components/library/common/CollectionBrowser.svelte";
-import SelectionToggle from "$lib/components/ui/selection/SelectionToggle.svelte";
-import { writeListFilters } from "$lib/utils/listFilters";
-import { filterAlbums, filterTracks, readPageFilters, writePageFilters } from "$lib/utils/pageFilters";
-import { setAddressParam } from "$lib/utils/address";
-import { byPresence, sortAlbums, type AlbumSort } from "$lib/utils/collection";
+import { t, tc } from "#lib/i18n/i18n.ts";
+import { formatNumber } from "#lib/utils/format.ts";
+import { selectionStore } from "#lib/stores/library/selection.store.ts";
+import { handleTracksPlay } from "#lib/actions/library/PlayAction.ts";
+import { sortTracks, type SortDir } from "#lib/config/trackColumns.ts";
+import { listenDuration } from "#lib/utils/date.ts";
+import { shortDecade, decadeHue } from "#lib/utils/period.ts";
+import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+import DetailPage from "#lib/components/ui/layout/DetailPage.svelte";
+import PageState from "#lib/components/ui/layout/PageState.svelte";
+import PlayButton from "#lib/components/ui/button/PlayButton.svelte";
+import RoundButton from "#lib/components/ui/button/RoundButton.svelte";
+import ViewModeSwitch from "#lib/components/ui/input/ViewModeSwitch.svelte";
+import YearChips from "#lib/components/ui/input/YearChips.svelte";
+import CollectionBrowser from "#lib/components/library/common/CollectionBrowser.svelte";
+import SelectionToggle from "#lib/components/ui/selection/SelectionToggle.svelte";
+import { writeListFilters } from "#lib/utils/listFilters.ts";
+import { filterAlbums, filterTracks, readPageFilters, writePageFilters } from "#lib/utils/pageFilters.ts";
+import { setAddressParam } from "#lib/utils/address.ts";
+import { byPresence, sortAlbums, type AlbumSort } from "#lib/utils/collection.ts";
 
 let { data } = $props();
 

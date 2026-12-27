@@ -3,10 +3,10 @@
   // (`group`) ou toujours visible si ce titre ne se lit pas comme l'album ; simple plaque s'il
   // n'existe que dans cette qualité.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import QualityPlate from "$lib/components/ui/text/QualityPlate.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import QualityPlate from "#lib/components/ui/text/QualityPlate.svelte";
   import VersionMenu from "./VersionMenu.svelte";
-  import { soundPlate, soundShort, toneOf, type VersionMark } from "$lib/utils/versions";
+  import { soundPlate, soundShort, toneOf, type VersionMark } from "#lib/utils/versions.ts";
 
   let { mark, path }: { mark: VersionMark; path: string } = $props();
 

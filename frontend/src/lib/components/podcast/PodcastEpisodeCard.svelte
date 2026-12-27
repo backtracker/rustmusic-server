@@ -1,11 +1,11 @@
 <script lang="ts">
   // Carte d'un épisode à écouter : pochette de l'émission, lecture au survol, avancement.
   import Icon from "@iconify/svelte";
-  import { lang, t, tc } from "$lib/i18n/i18n";
-  import { episodeDate, episodeDuration } from "$lib/utils/podcastFormat";
+  import { lang, t, tc } from "#lib/i18n/i18n.ts";
+  import { episodeDate, episodeDuration } from "#lib/utils/podcastFormat.ts";
   import PodcastCover from "./PodcastCover.svelte";
-  import ListenEpisodeMenu from "$lib/components/ui/contextmenu/ListenEpisodeMenu.svelte";
-  import type { LatestEpisode } from "$lib/types/response/online";
+  import ListenEpisodeMenu from "#lib/components/ui/contextmenu/ListenEpisodeMenu.svelte";
+  import type { LatestEpisode } from "#lib/types/response/online.ts";
 
   let { episode, enLecture = false, onplay, onchange }: {
     episode: LatestEpisode;

@@ -2,11 +2,11 @@
     // Premier import d'une bibliothèque : à la place d'une liste vide (« aucun morceau ne
     // correspond »), son avancement. La page se recharge à la fin de l'import.
     import Icon from "@iconify/svelte";
-    import { t } from "$lib/i18n/i18n";
-    import { sendOrToast } from "$lib/api/notify";
-    import { libraryStore } from "$lib/stores/library/library.store";
-    import DiscWatermark from "$lib/components/ui/deco/DiscWatermark.svelte";
-    import { formatNumber } from "$lib/utils/format";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { sendOrToast } from "#lib/api/notify.ts";
+    import { libraryStore } from "#lib/stores/library/library.store.ts";
+    import DiscWatermark from "#lib/components/ui/deco/DiscWatermark.svelte";
+    import { formatNumber } from "#lib/utils/format.ts";
 
     let { name, libraryId }: { name: string; libraryId: number } = $props();
 

@@ -6,11 +6,11 @@
   import Icon from "@iconify/svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { t } from "$lib/i18n/i18n";
-  import DiscWatermark from "$lib/components/ui/deco/DiscWatermark.svelte";
-  import { libraryStore } from "$lib/stores/library/library.store";
-  import { ONGLETS_BIBLIOTHEQUE } from "$lib/config/libraryTabs";
-  import type { Library } from "$lib/types/response/library";
+  import { t } from "#lib/i18n/i18n.ts";
+  import DiscWatermark from "#lib/components/ui/deco/DiscWatermark.svelte";
+  import { libraryStore } from "#lib/stores/library/library.store.ts";
+  import { ONGLETS_BIBLIOTHEQUE } from "#lib/config/libraryTabs.ts";
+  import type { Library } from "#lib/types/response/library.ts";
 
   let { library, section: cleSection = null }: { library: Library; section?: string | null } = $props();
 

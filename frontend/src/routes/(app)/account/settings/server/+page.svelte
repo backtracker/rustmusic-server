@@ -4,18 +4,18 @@
     import Icon from "@iconify/svelte";
     import { untrack } from "svelte";
 
-    import { t, lang } from "$lib/i18n/i18n";
-    import { sendJson } from "$lib/api/json";
-    import { failureOf } from "$lib/api/notify";
-    import { formatSize } from "$lib/utils/format";
-    import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-    import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
-    import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-    import TextField from "$lib/components/ui/input/TextField.svelte";
-    import SegmentedControl from "$lib/components/ui/input/SegmentedControl.svelte";
-    import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-    import Badge from "$lib/components/ui/text/Badge.svelte";
-    import SettingsNotice from "$lib/components/settings/SettingsNotice.svelte";
+    import { t, lang } from "#lib/i18n/i18n.ts";
+    import { sendJson } from "#lib/api/json.ts";
+    import { failureOf } from "#lib/api/notify.ts";
+    import { formatSize } from "#lib/utils/format.ts";
+    import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+    import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
+    import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+    import TextField from "#lib/components/ui/input/TextField.svelte";
+    import SegmentedControl from "#lib/components/ui/input/SegmentedControl.svelte";
+    import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+    import Badge from "#lib/components/ui/text/Badge.svelte";
+    import SettingsNotice from "#lib/components/settings/SettingsNotice.svelte";
 
     let { data } = $props();
 

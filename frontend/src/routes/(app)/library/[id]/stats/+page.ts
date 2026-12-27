@@ -1,7 +1,7 @@
 import type { PageLoad } from "./$types";
 
-import { sendJson } from "$lib/api/json";
-import type { LibraryStats } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import type { LibraryStats } from "#lib/types/response/library.ts";
 
 export const load: PageLoad = async ({ params, fetch, depends }) => {
     // Relues après chaque écoute comptée (player.store).

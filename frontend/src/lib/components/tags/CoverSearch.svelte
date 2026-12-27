@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
     import Icon from "@iconify/svelte";
-    import ClearButton from "$lib/components/ui/input/ClearButton.svelte";
+    import ClearButton from "#lib/components/ui/input/ClearButton.svelte";
     import { untrack } from "svelte";
 
-    import { sendJson } from "$lib/api/json";
-    import { failureOf } from "$lib/api/notify";
+    import { sendJson } from "#lib/api/json.ts";
+    import { failureOf } from "#lib/api/notify.ts";
 
     // Recherche de pochettes sur Deezer ; un clic choisit la grande version.
     let { query, onpick }: { query: string; onpick: (url: string) => void } = $props();

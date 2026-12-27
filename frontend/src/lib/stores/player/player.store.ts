@@ -1,24 +1,24 @@
-import { t } from "$lib/i18n/i18n";
+import { t } from "#lib/i18n/i18n.ts";
 import { get } from "svelte/store";
 
-import { renewSession } from "$lib/api/http";
-import { sendJson } from "$lib/api/json";
-import { sendOrToast } from "$lib/api/notify";
-import { settingsStore } from "$lib/stores/settings/settings.store";
-import { attachHls, detachHls } from "$lib/stores/player/hls";
-import { finishListening, followListening, moveListening, startListening } from "$lib/stores/player/listening";
-import { announce, setupMediaSession } from "$lib/stores/player/mediaSession";
-import { currentTrack, state, time, VOLUME_KEY, type Media, type PlayerState } from "$lib/stores/player/player.state";
-import { alreadyRemembered, flushAll, flushPosition, loadSavedQueue, persistQueue, rememberMedia, savePosition, startPosition } from "$lib/stores/player/queueSync";
-import { streamUrl } from "$lib/stores/player/stream";
-import type { TrackListRow } from "$lib/types/response/library";
-import { coverUrl } from "$lib/utils/cover";
-import { shuffledQueue, unshuffledQueue } from "$lib/utils/queueOrder";
-import { writeLocal } from "$lib/utils/storage";
+import { renewSession } from "#lib/api/http.ts";
+import { sendJson } from "#lib/api/json.ts";
+import { sendOrToast } from "#lib/api/notify.ts";
+import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+import { attachHls, detachHls } from "#lib/stores/player/hls.ts";
+import { finishListening, followListening, moveListening, startListening } from "#lib/stores/player/listening.ts";
+import { announce, setupMediaSession } from "#lib/stores/player/mediaSession.ts";
+import { currentTrack, state, time, VOLUME_KEY, type Media, type PlayerState } from "#lib/stores/player/player.state.ts";
+import { alreadyRemembered, flushAll, flushPosition, loadSavedQueue, persistQueue, rememberMedia, savePosition, startPosition } from "#lib/stores/player/queueSync.ts";
+import { streamUrl } from "#lib/stores/player/stream.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
+import { coverUrl } from "#lib/utils/cover.ts";
+import { shuffledQueue, unshuffledQueue } from "#lib/utils/queueOrder.ts";
+import { writeLocal } from "#lib/utils/storage.ts";
 
-export { lossyBitrate } from "$lib/stores/player/stream";
+export { lossyBitrate } from "#lib/stores/player/stream.ts";
 export { currentTrack };
-export type { CurrentTrack, Media, PlayerState, PlayerTime, RepeatMode } from "$lib/stores/player/player.state";
+export type { CurrentTrack, Media, PlayerState, PlayerTime, RepeatMode } from "#lib/stores/player/player.state.ts";
 
 /** Position et durée de ce qui joue : à part, elles changent plusieurs fois par seconde. */
 export const playerTime = { subscribe: time.subscribe };

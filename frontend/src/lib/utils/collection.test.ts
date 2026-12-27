@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { AlbumListRow } from "$lib/types/response/library";
+import type { AlbumListRow } from "#lib/types/response/library.ts";
 import { byPresence, sortAlbums } from "./collection";
 
 const album = (id: string, title: string, artist: string, year: number | null) => ({ id, title, artist, year }) as AlbumListRow;

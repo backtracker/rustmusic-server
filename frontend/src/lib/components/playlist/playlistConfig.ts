@@ -1,5 +1,5 @@
 import { get } from "svelte/store";
-import { t } from "$lib/i18n/i18n";
+import { t } from "#lib/i18n/i18n.ts";
 
 // Couleurs et icônes proposées pour une playlist (repris de la 0.4).
 export const PLAYLIST_COLORS = [

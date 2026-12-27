@@ -1,19 +1,19 @@
 <script lang="ts">
-    import { t, lang } from "$lib/i18n/i18n";
-    import { parseServerDate } from "$lib/utils/date";
+    import { t, lang } from "#lib/i18n/i18n.ts";
+    import { parseServerDate } from "#lib/utils/date.ts";
     import Icon from "@iconify/svelte";
 
-    import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-    import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
-    import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-    import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-    import SettingsButton from "$lib/components/settings/SettingsButton.svelte";
-    import SettingsNotice from "$lib/components/settings/SettingsNotice.svelte";
-    import AppPairing from "$lib/components/settings/AppPairing.svelte";
-    import { sendJson } from "$lib/api/json";
-    import { failureOf, sendOrToast, toastFailure } from "$lib/api/notify";
-    import { activeProfil } from "$lib/stores/profil/profil.store";
-    import { copyText } from "$lib/utils/clipboard";
+    import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+    import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
+    import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+    import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+    import SettingsButton from "#lib/components/settings/SettingsButton.svelte";
+    import SettingsNotice from "#lib/components/settings/SettingsNotice.svelte";
+    import AppPairing from "#lib/components/settings/AppPairing.svelte";
+    import { sendJson } from "#lib/api/json.ts";
+    import { failureOf, sendOrToast, toastFailure } from "#lib/api/notify.ts";
+    import { activeProfil } from "#lib/stores/profil/profil.store.ts";
+    import { copyText } from "#lib/utils/clipboard.ts";
 
     // Applications compatibles Subsonic (DSub, Symfonium, play:Sub…) pour le profil actif.
     type Access = { login: string; created_at: string; last_used_at: string | null };

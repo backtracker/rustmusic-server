@@ -1,12 +1,12 @@
 import type { PageLoad } from "./$types";
 import { get } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
-import { fetchList } from "$lib/api/notify";
-import { versions } from "$lib/stores/library/versions.store";
-import { t } from "$lib/i18n/i18n";
-import { qualityLevels, soundsOf, tierByKey } from "$lib/utils/quality";
-import type { ArtistListRow, TrackListRow } from "$lib/types/response/library";
+import { sendJson } from "#lib/api/json.ts";
+import { fetchList } from "#lib/api/notify.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import { t } from "#lib/i18n/i18n.ts";
+import { qualityLevels, soundsOf, tierByKey } from "#lib/utils/quality.ts";
+import type { ArtistListRow, TrackListRow } from "#lib/types/response/library.ts";
 
 // La fiche d'un niveau de qualité, ou d'un de ses groupes (`?group=24/96`) : les albums
 // rangés comme dans la page Qualité, leurs titres de cette qualité (POST : un niveau peut compter des

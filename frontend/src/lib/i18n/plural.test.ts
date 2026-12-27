@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { pluralKey } from "$lib/i18n/plural";
-import ru from "$lib/i18n/locales/ru.json";
-import fr from "$lib/i18n/locales/fr.json";
-import en from "$lib/i18n/locales/en.json";
-import { SERVER_STRINGS } from "$lib/i18n/server";
+import { pluralKey } from "#lib/i18n/plural.ts";
+import ru from "#lib/i18n/locales/ru.json";
+import fr from "#lib/i18n/locales/fr.json";
+import en from "#lib/i18n/locales/en.json";
+import { SERVER_STRINGS } from "#lib/i18n/serverStrings.ts";
 
 type Tree = Record<string, unknown>;
 

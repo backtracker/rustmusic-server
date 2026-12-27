@@ -4,12 +4,12 @@
     import { tick } from "svelte";
     import { scale } from "svelte/transition";
 
-    import { t } from "$lib/i18n/i18n";
-    import { chapters, chapterAt } from "$lib/stores/podcast/chapters.store";
-    import { player, playerTime } from "$lib/stores/player/player.store";
-    import { minutesSeconds } from "$lib/utils/audioChain";
-    import { motion } from "$lib/utils/motion";
-    import { closeOnOutside } from "$lib/utils/portal";
+    import { t } from "#lib/i18n/i18n.ts";
+    import { chapters, chapterAt } from "#lib/stores/podcast/chapters.store.ts";
+    import { player, playerTime } from "#lib/stores/player/player.store.ts";
+    import { minutesSeconds } from "#lib/utils/audioChain.ts";
+    import { motion } from "#lib/utils/motion.ts";
+    import { closeOnOutside } from "#lib/utils/portal.ts";
 
     let menuEl: HTMLElement | null = $state(null);
     let listeEl: HTMLElement | null = $state(null);

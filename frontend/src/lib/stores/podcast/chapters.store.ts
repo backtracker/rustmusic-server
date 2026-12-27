@@ -3,9 +3,9 @@
 
 import { derived, writable } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
-import { player } from "$lib/stores/player/player.store";
-import type { Chapter } from "$lib/types/response/online";
+import { sendJson } from "#lib/api/json.ts";
+import { player } from "#lib/stores/player/player.store.ts";
+import type { Chapter } from "#lib/types/response/online.ts";
 
 type ChaptersState = { episodeId: number | null; list: Chapter[]; open: boolean };
 

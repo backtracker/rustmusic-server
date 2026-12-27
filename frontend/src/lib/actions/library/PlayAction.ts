@@ -1,12 +1,12 @@
 import { get } from "svelte/store";
 
-import { t, tc } from "$lib/i18n/i18n";
-import { fetchList } from "$lib/api/notify";
-import { versions } from "$lib/stores/library/versions.store";
-import { player } from "$lib/stores/player/player.store";
-import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-import { groupTracks } from "$lib/utils/selectionGroups";
-import type { TrackListRow } from "$lib/types/response/library";
+import { t, tc } from "#lib/i18n/i18n.ts";
+import { fetchList } from "#lib/api/notify.ts";
+import { versions } from "#lib/stores/library/versions.store.ts";
+import { player } from "#lib/stores/player/player.store.ts";
+import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+import { groupTracks } from "#lib/utils/selectionGroups.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 // Lire ou mettre en file un album, un artiste, un genre, un compositeur, une période
 // (repris de la 0.4, actions/queue/QueueAction) : le lecteur du navigateur reçoit des

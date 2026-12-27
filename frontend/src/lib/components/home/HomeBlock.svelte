@@ -4,11 +4,11 @@
   // (bord droit) et de hauteur (bord bas, double-clic : automatique), bulle du geste.
   import Icon from "@iconify/svelte";
   import type { Snippet } from "svelte";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { SIZES, span as spanOf, type Size } from "$lib/config/homeLayout";
-  import type { HomeWidget } from "$lib/config/homeWidgets";
-  import { isButtonShown, toggleShown } from "$lib/config/shownButtons";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { SIZES, span as spanOf, type Size } from "#lib/config/homeLayout.ts";
+  import type { HomeWidget } from "#lib/config/homeWidgets.ts";
+  import { isButtonShown, toggleShown } from "#lib/config/shownButtons.ts";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
 
   let {
     key,

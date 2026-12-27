@@ -2,10 +2,10 @@
   // Accueil sans bibliothèque (ou bibliothèque encore vide).
   import Icon from "@iconify/svelte";
   import { goto } from "$app/navigation";
-  import { t } from "$lib/i18n/i18n";
-  import DiscWatermark from "$lib/components/ui/deco/DiscWatermark.svelte";
-  import { player } from "$lib/stores/player/player.store";
-  import { libraryStore } from "$lib/stores/library/library.store";
+  import { t } from "#lib/i18n/i18n.ts";
+  import DiscWatermark from "#lib/components/ui/deco/DiscWatermark.svelte";
+  import { player } from "#lib/stores/player/player.store.ts";
+  import { libraryStore } from "#lib/stores/library/library.store.ts";
 
   let { onajouter, peutAjouter, libraryId }: {
     /** Ajouter de la musique : créer la bibliothèque, ou y ajouter un dossier. */

@@ -4,7 +4,7 @@
   // Le brouillon vit dans la page appelante ; Échap ferme sans rien appliquer.
   import Icon from "@iconify/svelte";
   import type { Snippet } from "svelte";
-  import { t } from "$lib/i18n/i18n";
+  import { t } from "#lib/i18n/i18n.ts";
 
   let {
     summary,

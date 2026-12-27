@@ -1,7 +1,7 @@
 import { get, writable } from "svelte/store";
 
-import { sendJson } from "$lib/api/json";
-import { toastFailure } from "$lib/api/notify";
+import { sendJson } from "#lib/api/json.ts";
+import { toastFailure } from "#lib/api/notify.ts";
 
 // Colonnes et largeurs du tableau des morceaux (réglages `track_columns` et
 // `track_column_widths` de la 0.4), partagées par l'onglet Morceaux et les pages

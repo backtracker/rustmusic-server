@@ -4,36 +4,36 @@
 import Icon from "@iconify/svelte";
 import { untrack } from "svelte";
 import { page } from "$app/state";
-import { goto, invalidateAll } from "$app/navigation";
-import { t, tc, lang } from "$lib/i18n/i18n";
-import { sendJson } from "$lib/api/json";
-import { liked } from "$lib/stores/playlist/like.store";
-import { settingsStore } from "$lib/stores/settings/settings.store";
-import { player } from "$lib/stores/player/player.store";
-import { popinStore } from "$lib/stores/ui/popin/popin.store";
-import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-import { formatLongDate, ilYA, listenDuration, parseServerDate } from "$lib/utils/date";
-import { formatSize, formatNumber } from "$lib/utils/format";
-import { discOrder } from "$lib/utils/sortKey";
-import { rowsForPaths } from "$lib/utils/trackLocation";
-import { bestQuality, dsdLabel, isDsdFormat, minutesSeconds, trackTier } from "$lib/utils/audioFormat";
-import DetailPage from "$lib/components/ui/layout/DetailPage.svelte";
-import PageState from "$lib/components/ui/layout/PageState.svelte";
-import PlayButton from "$lib/components/ui/button/PlayButton.svelte";
-import RoundButton from "$lib/components/ui/button/RoundButton.svelte";
-import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-import ImgZoom from "$lib/components/ui/tools/ImgZoom.svelte";
-import QualityBadge from "$lib/components/ui/text/QualityBadge.svelte";
-import StarRating from "$lib/components/ui/rating/StarRating.svelte";
-import TrackContextMenu from "$lib/components/ui/contextmenu/TrackContextMenu.svelte";
-import ComposerLinks from "$lib/components/library/composer/ComposerLinks.svelte";
-import AlbumTrackRow from "$lib/components/library/album/AlbumTrackRow.svelte";
-import TrackColumns from "$lib/components/library/common/TrackColumns.svelte";
-import TagEditor from "$lib/components/tags/TagEditor.svelte";
-import { filePath, isCueTrack, splitPath } from "$lib/utils/trackPath";
-import type { TrackListRow } from "$lib/types/response/library";
-import { playStats, withPlayStats } from "$lib/stores/library/playStats.store";
-import { copyText } from "$lib/utils/clipboard";
+import { goto, refreshAll } from "$app/navigation";
+import { t, tc, lang } from "#lib/i18n/i18n.ts";
+import { sendJson } from "#lib/api/json.ts";
+import { liked } from "#lib/stores/playlist/like.store.ts";
+import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+import { player } from "#lib/stores/player/player.store.ts";
+import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+import { formatLongDate, ilYA, listenDuration, parseServerDate } from "#lib/utils/date.ts";
+import { formatSize, formatNumber } from "#lib/utils/format.ts";
+import { discOrder } from "#lib/utils/sortKey.ts";
+import { rowsForPaths } from "#lib/utils/trackLocation.ts";
+import { bestQuality, dsdLabel, isDsdFormat, minutesSeconds, trackTier } from "#lib/utils/audioFormat.ts";
+import DetailPage from "#lib/components/ui/layout/DetailPage.svelte";
+import PageState from "#lib/components/ui/layout/PageState.svelte";
+import PlayButton from "#lib/components/ui/button/PlayButton.svelte";
+import RoundButton from "#lib/components/ui/button/RoundButton.svelte";
+import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+import ImgZoom from "#lib/components/ui/tools/ImgZoom.svelte";
+import QualityBadge from "#lib/components/ui/text/QualityBadge.svelte";
+import StarRating from "#lib/components/ui/rating/StarRating.svelte";
+import TrackContextMenu from "#lib/components/ui/contextmenu/TrackContextMenu.svelte";
+import ComposerLinks from "#lib/components/library/composer/ComposerLinks.svelte";
+import AlbumTrackRow from "#lib/components/library/album/AlbumTrackRow.svelte";
+import TrackColumns from "#lib/components/library/common/TrackColumns.svelte";
+import TagEditor from "#lib/components/tags/TagEditor.svelte";
+import { filePath, isCueTrack, splitPath } from "#lib/utils/trackPath.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
+import { playStats, withPlayStats } from "#lib/stores/library/playStats.store.ts";
+import { copyText } from "#lib/utils/clipboard.ts";
 
 let { data } = $props();
 
@@ -194,7 +194,7 @@ function editTags() {
     paths: [track.path],
     onsaved: () => {
       toasts.push({ type: "success", title: $t("tags.saved"), message: "" });
-      invalidateAll();
+      refreshAll();
     },
   }, { size: "xl", icon: "material-symbols:sell-outline-rounded" });
 }

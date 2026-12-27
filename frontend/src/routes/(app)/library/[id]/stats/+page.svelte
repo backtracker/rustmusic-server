@@ -3,11 +3,11 @@
   // clés, répartition des formats et de la qualité en anneaux, genres et artistes en
   // barres, morceaux les plus écoutés avec leur pochette.
   import Icon from "@iconify/svelte";
-  import { t, tc, lang } from "$lib/i18n/i18n";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-  import { formatBitrate } from "$lib/utils/audioFormat";
-  import { formatSize } from "$lib/utils/format";
-  import { listenDuration } from "$lib/utils/date";
+  import { t, tc, lang } from "#lib/i18n/i18n.ts";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+  import { formatBitrate } from "#lib/utils/audioFormat.ts";
+  import { formatSize } from "#lib/utils/format.ts";
+  import { listenDuration } from "#lib/utils/date.ts";
 
   let { data } = $props();
   const stats = $derived(data.stats);

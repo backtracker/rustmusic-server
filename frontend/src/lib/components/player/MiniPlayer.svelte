@@ -6,30 +6,30 @@
     import { tick } from "svelte";
     import { fade } from "svelte/transition";
 
-    import { lang, t, tc } from "$lib/i18n/i18n";
-    import { sendJson } from "$lib/api/json";
-    import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-    import LoadingRing from "$lib/components/ui/loader/LoadingRing.svelte";
-    import LogoRustMusic from "$lib/components/ui/logo/LogoRustMusic.svelte";
-    import RadioLogo from "$lib/components/radio/RadioLogo.svelte";
+    import { lang, t, tc } from "#lib/i18n/i18n.ts";
+    import { sendJson } from "#lib/api/json.ts";
+    import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+    import LoadingRing from "#lib/components/ui/loader/LoadingRing.svelte";
+    import LogoRustMusic from "#lib/components/ui/logo/LogoRustMusic.svelte";
+    import RadioLogo from "#lib/components/radio/RadioLogo.svelte";
     import MicroPlayer from "./MicroPlayer.svelte";
     import MiniVolume from "./MiniVolume.svelte";
     import PlayerProgressBar from "./PlayerProgressBar.svelte";
-    import { lossyBitrate, player, playerTime } from "$lib/stores/player/player.store";
-    import { liked } from "$lib/stores/playlist/like.store";
-    import { couleurMorceau } from "$lib/stores/player/trackColor.store";
-    import { enterMicroPlayer, exitMiniPlayer, microPlayerActive, reportCollapsedHeight, setMiniExpanded } from "$lib/stores/ui/miniPlayer.store";
-    import { settingsStore } from "$lib/stores/settings/settings.store";
-    import { queuePastOpen, toggleQueuePast } from "$lib/stores/ui/queuePast.store";
-    import type { TrackListRow } from "$lib/types/response/library";
-    import type { Lyrics } from "$lib/types/response/tags";
-    import { autosaveLyrics, shownLyrics } from "$lib/api/lyrics";
-    import { CHAINE, dsdLabel, isDsd, minutesSeconds, pipelineMode } from "$lib/utils/audioChain";
-    import { activeLine, LYRICS_SOURCES, lyricsFileShown, parseLrc } from "$lib/utils/lrc";
-    import { FollowCurrent } from "$lib/utils/followCurrent.svelte";
-    import { keyTaken } from "$lib/utils/keyboard";
-    import { QueueDrag } from "$lib/utils/queueDrag.svelte";
-    import { motion } from "$lib/utils/motion";
+    import { lossyBitrate, player, playerTime } from "#lib/stores/player/player.store.ts";
+    import { liked } from "#lib/stores/playlist/like.store.ts";
+    import { couleurMorceau } from "#lib/stores/player/trackColor.store.ts";
+    import { enterMicroPlayer, exitMiniPlayer, microPlayerActive, reportCollapsedHeight, setMiniExpanded } from "#lib/stores/ui/miniPlayer.store.ts";
+    import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+    import { queuePastOpen, toggleQueuePast } from "#lib/stores/ui/queuePast.store.ts";
+    import type { TrackListRow } from "#lib/types/response/library.ts";
+    import type { Lyrics } from "#lib/types/response/tags.ts";
+    import { autosaveLyrics, shownLyrics } from "#lib/api/lyrics.ts";
+    import { CHAINE, dsdLabel, isDsd, minutesSeconds, pipelineMode } from "#lib/utils/audioChain.ts";
+    import { activeLine, LYRICS_SOURCES, lyricsFileShown, parseLrc } from "#lib/utils/lrc.ts";
+    import { FollowCurrent } from "#lib/utils/followCurrent.svelte.ts";
+    import { keyTaken } from "#lib/utils/keyboard.ts";
+    import { QueueDrag } from "#lib/utils/queueDrag.svelte.ts";
+    import { motion } from "#lib/utils/motion.ts";
 
     let {
         fenetre = false,

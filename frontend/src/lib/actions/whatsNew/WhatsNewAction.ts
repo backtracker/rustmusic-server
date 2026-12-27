@@ -1,9 +1,9 @@
 import { get } from "svelte/store";
 
-import WhatsNewPopin from "$lib/components/whatsnew/WhatsNewPopin.svelte";
-import { miniPlayerActive } from "$lib/stores/ui/miniPlayer.store";
-import { popinStore } from "$lib/stores/ui/popin/popin.store";
-import { whatsNew } from "$lib/stores/ui/whatsNew.store";
+import WhatsNewPopin from "#lib/components/whatsnew/WhatsNewPopin.svelte";
+import { miniPlayerActive } from "#lib/stores/ui/miniPlayer.store.ts";
+import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+import { whatsNew } from "#lib/stores/ui/whatsNew.store.ts";
 
 /** Ouvre les nouveautés ; `open` retombe à la fermeture (la carte de soutien attend). */
 export function openWhatsNew() {

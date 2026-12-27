@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { shuffledQueue, unshuffledQueue } from "$lib/utils/queueOrder";
+import { shuffledQueue, unshuffledQueue } from "#lib/utils/queueOrder.ts";
 
 const list = (paths: string) => paths.split("").map((path) => ({ path }));
 const paths = (queue: { path: string }[]) => queue.map((t) => t.path).join("");

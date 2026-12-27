@@ -2,8 +2,8 @@
   // Barre du mode « Personnaliser » de l'accueil, comme RustMusic 0.5.3 (HomeEditBar) :
   // dispositions toutes faites, blocs masqués, annuler / rétablir, par défaut, terminé.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import type { HomeWidget } from "$lib/config/homeWidgets";
+  import { t } from "#lib/i18n/i18n.ts";
+  import type { HomeWidget } from "#lib/config/homeWidgets.ts";
 
   type PresetView = { key: string; label: string; preview: number[][]; active: boolean };
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { sortTracks } from "$lib/config/trackColumns";
-import type { TrackListRow } from "$lib/types/response/library";
+import { sortTracks } from "#lib/config/trackColumns.ts";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 const piste = (id: string, artist: string, album: string, disc: number, track: number): TrackListRow =>
     ({ id, title: "T", artist, album, disc_number: disc, track_number: track, genre: "Rock" }) as unknown as TrackListRow;

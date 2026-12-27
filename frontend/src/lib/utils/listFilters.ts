@@ -1,10 +1,11 @@
 // Panneau Filtres des listes (Albums, Morceaux, Artistes, Années), sur le modèle de la page
 // Genres : les filtres vivent dans l'adresse (ils survivent au retour et passent aux fiches),
 // plusieurs choix d'une même section s'additionnent, les sections se cumulent.
-import type { AlbumListRow, ArtistCombo, TrackCombo, TrackListRow } from "$lib/types/response/library";
-import { hasSound, trackQuality } from "$lib/utils/quality";
-import { decadeOf } from "$lib/utils/period";
-import { BEFORE, decadeKey, decadeLabel, GENRE_TIERS, type GenreTier } from "$lib/utils/genreFilter";
+import type { ReadonlyURLSearchParams } from "$app/state";
+import type { AlbumListRow, ArtistCombo, TrackCombo, TrackListRow } from "#lib/types/response/library.ts";
+import { hasSound, trackQuality } from "#lib/utils/quality.ts";
+import { decadeOf } from "#lib/utils/period.ts";
+import { BEFORE, decadeKey, decadeLabel, GENRE_TIERS, type GenreTier } from "#lib/utils/genreFilter.ts";
 
 /** Interrupteurs propres à certaines vues. */
 export type Flag = "untagged" | "no_cover" | "favorites" | "no_portrait";
@@ -83,7 +84,7 @@ const KEYS = ["genres", "decades", "year", "tiers", "formats", "types", "min", "
 /** Anciennes adresses, encore données par des liens : `?genre=`, `?annee=`, `?quality=`, `?missing_cover=1`. */
 const LEGACY = ["genre", "annee", "quality", "group", "missing_cover"];
 
-export function readListFilters(p: URLSearchParams): ListFilters {
+export function readListFilters(p: ReadonlyURLSearchParams): ListFilters {
     const min = parseInt(p.get("min") ?? "", 10);
     const f: ListFilters = {
         genres: [...new Set(liste(p.get("genres"), "|"))],

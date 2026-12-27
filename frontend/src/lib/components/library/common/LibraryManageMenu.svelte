@@ -3,22 +3,22 @@
   // portraits, artistes multiples, nom, défaut, suppression. Le serveur y ajoute ses
   // vues propres (statistiques, gestion des dossiers) ; ajouter des fichiers depuis
   // le disque de l'appareil n'a pas de sens ici, la musique est sur le serveur.
-  import { goto, invalidateAll } from "$app/navigation";
+  import { goto, refreshAll } from "$app/navigation";
   import { page } from "$app/state";
   import Icon from "@iconify/svelte";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { toastFailure } from "$lib/api/notify";
-  import { formatSize, formatNumber } from "$lib/utils/format";
-  import { forgetLocations } from "$lib/utils/trackLocation";
-  import { libraryStore } from "$lib/stores/library/library.store";
-  import { artistCheck } from "$lib/stores/library/artistCheck.store";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import { foundPlaylists } from "$lib/stores/playlist/foundPlaylists.store";
-  import MenuAction from "$lib/components/ui/menu/MenuAction.svelte";
-  import Dialog from "$lib/components/ui/dialog/Dialog.svelte";
-  import RenameLibraryPopin from "$lib/components/library/common/popin/RenameLibraryPopin.svelte";
-  import type { AlbumListRow, Library, LibraryDir } from "$lib/types/response/library";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { toastFailure } from "#lib/api/notify.ts";
+  import { formatSize, formatNumber } from "#lib/utils/format.ts";
+  import { forgetLocations } from "#lib/utils/trackLocation.ts";
+  import { libraryStore } from "#lib/stores/library/library.store.ts";
+  import { artistCheck } from "#lib/stores/library/artistCheck.store.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import { foundPlaylists } from "#lib/stores/playlist/foundPlaylists.store.ts";
+  import MenuAction from "#lib/components/ui/menu/MenuAction.svelte";
+  import Dialog from "#lib/components/ui/dialog/Dialog.svelte";
+  import RenameLibraryPopin from "#lib/components/library/common/popin/RenameLibraryPopin.svelte";
+  import type { AlbumListRow, Library, LibraryDir } from "#lib/types/response/library.ts";
 
   let { library, dirs, onclose }: { library: Library; dirs: LibraryDir[]; onclose: () => void } = $props();
 
@@ -107,7 +107,7 @@
 
   async function makeDefault() {
     onclose();
-    if (await call(`/api/libraries/${id}/default`, "PUT", $t("selector.set_default"))) await invalidateAll();
+    if (await call(`/api/libraries/${id}/default`, "PUT", $t("selector.set_default"))) await refreshAll();
   }
 
   function remove() {
@@ -122,7 +122,7 @@
         if (!(await call(`/api/libraries/${lib.id}`, "DELETE", $t("library_head.delete")))) return;
         forgetLocations();
         // Ensemble : recharger d'abord redemanderait la bibliothèque disparue
-        await goto("/account", { invalidateAll: true });
+        await goto("/account", { refreshAll: true });
       },
     }, { icon: "material-symbols:delete-outline-rounded" });
   }

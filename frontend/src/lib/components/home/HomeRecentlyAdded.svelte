@@ -1,14 +1,14 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
   import { goto } from "$app/navigation";
-  import { t } from "$lib/i18n/i18n";
-  import { dateToYear } from "$lib/utils/date";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-  import type { AlbumListRow } from "$lib/types/response/library";
-  import { gridColumns } from "$lib/utils/grid";
-  import { fit, tier } from "$lib/config/homeLayout";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { dateToYear } from "#lib/utils/date.ts";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+  import type { AlbumListRow } from "#lib/types/response/library.ts";
+  import { gridColumns } from "#lib/utils/grid.ts";
+  import { fit, tier } from "#lib/config/homeLayout.ts";
   import HomeRow from "./HomeRow.svelte";
-  import { handleAlbumEnqueue } from "$lib/actions/library/PlayAction";
+  import { handleAlbumEnqueue } from "#lib/actions/library/PlayAction.ts";
 
   let { libraryId, albums }: { libraryId: number; albums: AlbumListRow[] } = $props();
 

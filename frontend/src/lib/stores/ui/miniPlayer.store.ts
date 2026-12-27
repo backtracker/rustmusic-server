@@ -82,7 +82,7 @@ async function openWindow(api: PipApi): Promise<boolean> {
     doc.body.style.margin = "0";
     doc.body.style.overflow = "hidden";
 
-    const { default: MiniPlayer } = await import("$lib/components/player/MiniPlayer.svelte");
+    const { default: MiniPlayer } = await import("#lib/components/player/MiniPlayer.svelte");
     mounted = mount(MiniPlayer, { target: doc.body, props: { fenetre: true } });
 
     // Fermée par l'utilisateur (croix du système) ou par le bouton « Revenir » : on range tout

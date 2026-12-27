@@ -8,7 +8,7 @@
 	import './layout.css';
 	import { onMount } from 'svelte';
 
-	import { sendJson } from '$lib/api/json';
+	import { sendJson } from '#lib/api/json.ts';
 
 	let { children } = $props();
 

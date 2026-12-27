@@ -1,7 +1,7 @@
 // Commandes multimédia du système (Media Session) : touches du clavier, écran de
 // verrouillage, casque. Coupées dans les réglages (Général), l'onglet ne s'annonce plus.
 
-import { settingsStore } from "$lib/stores/settings/settings.store";
+import { settingsStore } from "#lib/stores/settings/settings.store.ts";
 
 export type SystemCommands = {
     play: () => void;

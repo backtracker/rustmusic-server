@@ -8,10 +8,10 @@
 
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import { t, tc } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { toastFailure } from "$lib/api/notify";
-  import { versions } from "$lib/stores/library/versions.store";
+  import { t, tc } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { toastFailure } from "#lib/api/notify.ts";
+  import { versions } from "#lib/stores/library/versions.store.ts";
 
   /**
    * Notation en demi-étoiles (0.4) : `value` de 0,5 à 5 par pas d'un demi, `null`

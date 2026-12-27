@@ -1,7 +1,7 @@
-import { hue } from "$lib/utils/text";
-import { isDated, decadeOf, shortDecade, decadeHue } from "$lib/utils/period";
-import type { Barre } from "$lib/components/library/common/BarsCard.svelte";
-import type { TrackListRow } from "$lib/types/response/library";
+import { hue } from "#lib/utils/text.ts";
+import { isDated, decadeOf, shortDecade, decadeHue } from "#lib/utils/period.ts";
+import type { Barre } from "#lib/components/library/common/BarsCard.svelte";
+import type { TrackListRow } from "#lib/types/response/library.ts";
 
 // Ce que contient une liste de titres, pour les cartes de données des fiches (mix, niveau
 // de qualité) : ses genres principaux, ses décennies, ses formats.

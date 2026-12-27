@@ -4,17 +4,17 @@
   import { page } from "$app/state";
   import { goto } from "$app/navigation";
   import Icon from "@iconify/svelte";
-  import { t, tc, lang } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { ilYA, listenDuration } from "$lib/utils/date";
-  import { formatSize, formatNumber } from "$lib/utils/format";
-  import { libraryHeader } from "$lib/stores/library/libraryHeader";
-  import { libraryStore } from "$lib/stores/library/library.store";
-  import { ONGLETS_BIBLIOTHEQUE, ongletCourant } from "$lib/config/libraryTabs";
-  import Menu from "$lib/components/ui/menu/Menu.svelte";
-  import MenuItem from "$lib/components/ui/menu/MenuItem.svelte";
+  import { t, tc, lang } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { ilYA, listenDuration } from "#lib/utils/date.ts";
+  import { formatSize, formatNumber } from "#lib/utils/format.ts";
+  import { libraryHeader } from "#lib/stores/library/libraryHeader.ts";
+  import { libraryStore } from "#lib/stores/library/library.store.ts";
+  import { ONGLETS_BIBLIOTHEQUE, ongletCourant } from "#lib/config/libraryTabs.ts";
+  import Menu from "#lib/components/ui/menu/Menu.svelte";
+  import MenuItem from "#lib/components/ui/menu/MenuItem.svelte";
   import LibraryActionBar from "./LibraryActionBar.svelte";
-  import type { Library, LibraryDir, LibraryStats } from "$lib/types/response/library";
+  import type { Library, LibraryDir, LibraryStats } from "#lib/types/response/library.ts";
 
   let { library }: { library: Library } = $props();
 

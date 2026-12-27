@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { TrackListRow } from "$lib/types/response/library";
+  import type { TrackListRow } from "#lib/types/response/library.ts";
   export type ActionMix = { icone: string; libelle: string; danger?: boolean; agir: (liste: TrackListRow[]) => void };
 </script>
 
@@ -8,13 +8,13 @@
   // sa fiche, le bouton ▶ posé sur la pochette le lance.
   // Le tirage se fait à l'approche de l'écran : une page de cinquante mix n'en tire que ce qu'on voit.
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
-  import { mixDraw } from "$lib/components/mix/mixDraw.svelte";
-  import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
-  import Menu from "$lib/components/ui/menu/Menu.svelte";
-  import MenuItem from "$lib/components/ui/menu/MenuItem.svelte";
-  import type { SourceMix } from "$lib/stores/mix/mix.store";
-  import SelectionCheck from "$lib/components/ui/selection/SelectionCheck.svelte";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { mixDraw } from "#lib/components/mix/mixDraw.svelte.ts";
+  import CoverImg from "#lib/components/ui/image/CoverImg.svelte";
+  import Menu from "#lib/components/ui/menu/Menu.svelte";
+  import MenuItem from "#lib/components/ui/menu/MenuItem.svelte";
+  import type { SourceMix } from "#lib/stores/mix/mix.store.ts";
+  import SelectionCheck from "#lib/components/ui/selection/SelectionCheck.svelte";
 
   let {
     libraryId,

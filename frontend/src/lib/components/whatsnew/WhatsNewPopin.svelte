@@ -3,10 +3,10 @@
   // Ouvert dans la popin commune en mode `flush` : son en-tête porte le titre et la croix.
   import Icon from "@iconify/svelte";
 
-  import { t } from "$lib/i18n/i18n";
-  import { slidesFor, type WhatsNewSlide } from "$lib/config/whatsNew";
-  import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import { whatsNew } from "$lib/stores/ui/whatsNew.store";
+  import { t } from "#lib/i18n/i18n.ts";
+  import { slidesFor, type WhatsNewSlide } from "#lib/config/whatsNew.ts";
+  import { popinStore } from "#lib/stores/ui/popin/popin.store.ts";
+  import { whatsNew } from "#lib/stores/ui/whatsNew.store.ts";
   import WhatsNewArt from "./WhatsNewArt.svelte";
 
   const slides = slidesFor(whatsNew.version);

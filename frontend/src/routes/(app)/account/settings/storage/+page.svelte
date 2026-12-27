@@ -6,30 +6,30 @@
   import Icon from "@iconify/svelte";
   import { onMount } from "svelte";
   import { page } from "$app/state";
-  import { invalidateAll } from "$app/navigation";
-  import { t, tc, lang } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
-  import { failureOf, sendOrToast, toastFailure } from "$lib/api/notify";
-  import { apiFetch } from "$lib/api/http";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-  import { libraryStore } from "$lib/stores/library/library.store";
-  import { artistCheck, openArtistReport } from "$lib/stores/library/artistCheck.store";
-  import { settingsStore } from "$lib/stores/settings/settings.store";
-  import { formatSize } from "$lib/utils/format";
-  import type { Library } from "$lib/types/response/library";
-  import type { Playlist } from "$lib/types/response/playlist";
-  import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
-  import OptionItem from "$lib/components/ui/input/OptionItem.svelte";
-  import OptionBlock from "$lib/components/ui/input/OptionBlock.svelte";
-  import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
-  import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
-  import SegmentedControl from "$lib/components/ui/input/SegmentedControl.svelte";
-  import TextField from "$lib/components/ui/input/TextField.svelte";
-  import FormInput from "$lib/components/ui/input/FormInput.svelte";
-  import ImportPreviewPopin, { type ImportReport } from "$lib/components/settings/ImportPreviewPopin.svelte";
-  import { copyText } from "$lib/utils/clipboard";
-  import { downloadBlob } from "$lib/utils/download";
-  import { inTurn } from "$lib/utils/inTurn";
+  import { refreshAll } from "$app/navigation";
+  import { t, tc, lang } from "#lib/i18n/i18n.ts";
+  import { sendJson } from "#lib/api/json.ts";
+  import { failureOf, sendOrToast, toastFailure } from "#lib/api/notify.ts";
+  import { apiFetch } from "#lib/api/http.ts";
+  import { toasts } from "#lib/stores/ui/popin/toast/toast.store.ts";
+  import { libraryStore } from "#lib/stores/library/library.store.ts";
+  import { artistCheck, openArtistReport } from "#lib/stores/library/artistCheck.store.ts";
+  import { settingsStore } from "#lib/stores/settings/settings.store.ts";
+  import { formatSize } from "#lib/utils/format.ts";
+  import type { Library } from "#lib/types/response/library.ts";
+  import type { Playlist } from "#lib/types/response/playlist.ts";
+  import OptionGroup from "#lib/components/ui/input/OptionGroup.svelte";
+  import OptionItem from "#lib/components/ui/input/OptionItem.svelte";
+  import OptionBlock from "#lib/components/ui/input/OptionBlock.svelte";
+  import GhostButton from "#lib/components/ui/button/GhostButton.svelte";
+  import ToggleSwitch from "#lib/components/ui/input/ToggleSwitch.svelte";
+  import SegmentedControl from "#lib/components/ui/input/SegmentedControl.svelte";
+  import TextField from "#lib/components/ui/input/TextField.svelte";
+  import FormInput from "#lib/components/ui/input/FormInput.svelte";
+  import ImportPreviewPopin, { type ImportReport } from "#lib/components/settings/ImportPreviewPopin.svelte";
+  import { copyText } from "#lib/utils/clipboard.ts";
+  import { downloadBlob } from "#lib/utils/download.ts";
+  import { inTurn } from "#lib/utils/inTurn.ts";
 
   const admin = $derived(page.data.me?.user.role === "admin");
   const libraries = $derived((page.data.libraries ?? []) as Library[]);
@@ -106,7 +106,7 @@
       toasts.push({ type: "error", title: $t("settings.repair_links"), message: erreur });
       return;
     }
-    await invalidateAll();
+    await refreshAll();
     toasts.push({
       type: "success",
       title: $t("settings.repair_links"),
@@ -168,7 +168,7 @@
 
   async function setAutoExport(pl: Playlist, enabled: boolean) {
     toastFailure(await sendJson(`/api/playlists/${pl.id}/auto-export`, "PUT", { enabled }), pl.name);
-    await invalidateAll();
+    await refreshAll();
   }
 
   const exportSummary = $derived.by(() => {
@@ -244,7 +244,7 @@
     importFile = null;
     // Les réglages viennent d'être réécrits : l'interface les relit
     await settingsStore.reload();
-    await invalidateAll();
+    await refreshAll();
     const manquants = bilan.tracks_missing;
     toasts.push({
       type: manquants > 0 ? "info" : "success",

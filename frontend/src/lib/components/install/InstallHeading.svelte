@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { t } from "#lib/i18n/i18n.ts";
 
     // En-tête d'une étape : accroche, « Étape n sur 4 », titre dont le dernier mot
     // passe en vert, et sa description.
