@@ -3,7 +3,7 @@
   import Icon from "@iconify/svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { lang, t } from "$lib/i18n/i18n";
+  import { lang, t, tc } from "$lib/i18n/i18n";
   import { formatNumber } from "$lib/utils/format";
   import { settingsStore } from "$lib/stores/settings/settings.store";
   import { podcastStore, call } from "$lib/stores/podcast/podcast.store";
@@ -30,6 +30,7 @@
   import PodcastEpisodeCard from "$lib/components/podcast/PodcastEpisodeCard.svelte";
   import PodcastPreviewPopin from "$lib/components/podcast/PodcastPreviewPopin.svelte";
   import type { DirectoryPodcast, Episode, LatestEpisode, Podcast } from "$lib/types/response/online";
+  import { sendOrToast } from "$lib/api/notify";
 
   const actif = $derived($settingsStore.podcasts === "true");
 
@@ -74,7 +75,7 @@
       cancelText: $t("common.cancel"),
       variant: "danger",
       onConfirm: async () => {
-        await call("/api/podcasts/listen", "DELETE");
+        await sendOrToast("/api/podcasts/listen", "DELETE");
         await reloadLatest();
       },
     });
@@ -91,8 +92,13 @@
   let saisie = $state("");
   let resultats = $state<DirectoryPodcast[] | null>(null);
   let cherche = $state(false);
+  // Une recherche effacée ou relancée pendant l'attente : la réponse d'avant ne compte plus.
+  let tour = 0;
   $effect(() => {
-    if (!saisie.trim()) resultats = null;
+    if (saisie.trim()) return;
+    tour++;
+    resultats = null;
+    cherche = false;
   });
 
   async function submit(s: string, adresse: boolean) {
@@ -104,13 +110,15 @@
       }
       return;
     }
+    const moi = ++tour;
     cherche = true;
     try {
-      resultats = await podcastStore.search(s, pays);
+      const trouves = await podcastStore.search(s, pays);
+      if (moi === tour) resultats = trouves;
     } catch (err) {
-      toasts.push({ type: "error", title: $t("podcasts.error_search"), message: (err as Error).message });
+      if (moi === tour) toasts.push({ type: "error", title: $t("podcasts.error_search"), message: (err as Error).message });
     } finally {
-      cherche = false;
+      if (moi === tour) cherche = false;
     }
   }
 
@@ -183,7 +191,7 @@
       const n = await podcastStore.refreshAll();
       toasts.push({
         type: "info",
-        title: n === 0 ? $t("podcasts.up_to_date") : `${formatNumber(n)} ${$t(n === 1 ? "podcasts.new_one" : "podcasts.new_n")}`,
+        title: n === 0 ? $t("podcasts.up_to_date") : `${formatNumber(n)} ${$tc(n, "podcasts.new_one", "podcasts.new_n")}`,
       });
     } catch (err) {
       toasts.push({ type: "error", title: $t("podcasts.error_refresh"), message: (err as Error).message });
@@ -214,8 +222,8 @@
           <h1 class="mt-1.5 text-[44px] max-sm:text-3xl font-extrabold tracking-[-0.03em] leading-none text-(--rg-tx)">{$t("podcasts.title")}</h1>
           <p class="mt-2.5 text-[15px] text-(--rg-tx2)">
             {#if podcasts.length > 0}
-              <b class="font-bold text-(--rg-tx)">{formatNumber(podcasts.length)}</b> {$t(podcasts.length === 1 ? "podcasts.count_one" : "podcasts.count_n")}
-              {#if nouveaux > 0}· <b class="font-bold text-violet-600 dark:text-violet-300">{formatNumber(nouveaux)}</b> {$t(nouveaux === 1 ? "podcasts.new_one" : "podcasts.new_n")}{/if}
+              <b class="font-bold text-(--rg-tx)">{formatNumber(podcasts.length)}</b> {$tc(podcasts.length, "podcasts.count_one", "podcasts.count_n")}
+              {#if nouveaux > 0}· <b class="font-bold text-violet-600 dark:text-violet-300">{formatNumber(nouveaux)}</b> {$tc(nouveaux, "podcasts.new_one", "podcasts.new_n")}{/if}
             {:else}
               {$t("podcasts.tagline")}
             {/if}

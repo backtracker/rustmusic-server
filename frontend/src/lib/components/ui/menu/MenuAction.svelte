@@ -3,6 +3,7 @@
   // `fin` : flèche ou compteur, `alerte` : tuile ambrée, `tourne` : tâche en cours (un anneau remplace
   // l'icône), `progression` : son pourcentage, s'il est connu.
   import Icon from "@iconify/svelte";
+  import { formatNumber } from "$lib/utils/format";
 
   let {
     icon,
@@ -54,6 +55,6 @@
   {:else if fin === "fleche"}
     <Icon icon="material-symbols:arrow-forward-rounded" width="16" class="shrink-0 text-(--rg-mu2) transition-transform group-hover/a:translate-x-0.5 group-hover/a:text-(--rg-tx2)" />
   {:else if typeof fin === "number" && fin > 0}
-    <span class="shrink-0 px-1.75 py-0.5 rounded-[9px] font-mono text-[11px] font-bold bg-(--rg-ambg) text-(--rg-am)">{fin.toLocaleString()}</span>
+    <span class="shrink-0 px-1.75 py-0.5 rounded-[9px] font-mono text-[11px] font-bold bg-(--rg-ambg) text-(--rg-am)">{formatNumber(fin)}</span>
   {/if}
 </button>

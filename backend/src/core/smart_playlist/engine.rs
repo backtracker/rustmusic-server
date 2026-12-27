@@ -67,18 +67,16 @@ pub enum Scope {
 }
 
 impl Scope {
-    fn filter(&self) -> &'static str {
+    /// La condition SQL, sans valeur à lier : l'identifiant est un entier, et la
+    /// condition s'emploie à plusieurs endroits de la requête.
+    fn condition(&self) -> String {
         match self {
-            Scope::Playlist(_) => {
-                " AND lt.library_id IN (SELECT l.id FROM library l JOIN playlists p ON p.profil_id = l.profil_id WHERE p.id = ?)"
+            Scope::Playlist(id) => format!(
+                "lt.library_id IN (SELECT l.id FROM library l JOIN playlists p ON p.profil_id = l.profil_id WHERE p.id = {id})"
+            ),
+            Scope::Profile(id) => {
+                format!("lt.library_id IN (SELECT id FROM library WHERE profil_id = {id})")
             }
-            Scope::Profile(_) => " AND lt.library_id IN (SELECT id FROM library WHERE profil_id = ?)",
-        }
-    }
-
-    fn id(&self) -> i64 {
-        match self {
-            Scope::Playlist(id) | Scope::Profile(id) => *id,
         }
     }
 }
@@ -90,7 +88,8 @@ pub async fn evaluate(
     rules: &SmartRules,
     scope: Scope,
 ) -> Result<Vec<PlaylistTrackRow>, String> {
-    let filtre = build_where(rules)?;
+    let visible = scope.condition();
+    let filtre = build_where(rules, &visible)?;
     let (order, order_binds) = build_order(&rules.limit)?;
 
     // Le plafond ne s'ajoute que si l'utilisateur n'a pas déjà coupé.
@@ -100,13 +99,12 @@ pub async fn evaluate(
         format!(" LIMIT {CEILING}")
     };
 
-    let sql = format!("{SELECT}\n{TRACK_FROM}\nWHERE ({}){}{order}{ceiling}", filtre.sql, scope.filter());
+    let sql = format!("{SELECT}\n{TRACK_FROM}\nWHERE ({}) AND {visible}{order}{ceiling}", filtre.sql);
 
     // L'ordre des liaisons suit celui des `?` dans le texte : l'identifiant de
     // playlist du SELECT, puis les valeurs du WHERE, puis celles de l'ORDER BY.
     let mut q = sqlx::query_as::<_, PlaylistTrackRow>(sqlx::AssertSqlSafe(sql)).bind(playlist_id);
     q = bind_args(q, &filtre.binds);
-    q = q.bind(scope.id());
     q = bind_args(q, &order_binds);
 
     q.fetch_all(pool)
@@ -119,11 +117,12 @@ pub async fn evaluate(
 /// Sert l'aperçu pendant qu'on compose les règles : montrer le nombre à chaque
 /// frappe coûterait cher si l'on rapatriait les lignes.
 pub async fn count(pool: &SqlitePool, rules: &SmartRules, scope: Scope) -> Result<i64, String> {
-    let filtre = build_where(rules)?;
+    let visible = scope.condition();
+    let filtre = build_where(rules, &visible)?;
 
     // La coupe ne s'applique pas au comptage : on veut savoir combien de
     // morceaux répondent aux règles, pas combien seront affichés.
-    let sql = format!("SELECT COUNT(*)\n{TRACK_FROM}\nWHERE ({}){}", filtre.sql, scope.filter());
+    let sql = format!("SELECT COUNT(*)\n{TRACK_FROM}\nWHERE ({}) AND {visible}", filtre.sql);
 
     let mut q = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql));
     for b in &filtre.binds {
@@ -132,7 +131,6 @@ pub async fn count(pool: &SqlitePool, rules: &SmartRules, scope: Scope) -> Resul
             Bind::Number(n) => q.bind(*n),
         };
     }
-    q = q.bind(scope.id());
 
     q.fetch_one(pool)
         .await
@@ -275,6 +273,55 @@ mod tests {
         assert_eq!(tracks_list[0].library_track_id, "t1");
         // La playlist doit se reconnaître dans ce qu'elle rend.
         assert_eq!(tracks_list[0].playlist_id, 7);
+    }
+
+    /// Les règles d'un tag passent par une valeur liée de plus : chacune doit garder
+    /// la sienne.
+    #[tokio::test]
+    async fn every_operator_works_on_a_tag() {
+        let pool = base().await;
+        let old = r#"{"date":"2001-05-04","custom_tags":[["Label","Édition Sub Pop"]]}"#;
+        insert_track(&pool, "t1", "Un", "A", "Rock", None, 0, Some(old)).await;
+        insert_track(&pool, "t2", "Deux", "B", "Rock", None, 0, Some(r#"{"custom_tags":[]}"#)).await;
+        let text = |v: &str| Some(Value::Text(v.into()));
+
+        for (rule, expected) in [
+            (r("tag:custom:Label", Op::IsEmpty, None), "t2"),
+            (r("tag:custom:Label", Op::IsNotEmpty, None), "t1"),
+            (r("tag:custom:Label", Op::Contains, text("édition SUB")), "t1"),
+            (r("tag:date", Op::Before, text("2002-01-01")), "t1"),
+            (r("tag:date", Op::IsEmpty, None), "t2"),
+        ] {
+            let shown = format!("{rule:?}");
+            let limit = Limit { count: None, sort: Some("tag:custom:Label".into()), desc: true };
+            let rows = evaluate(&pool, 0, &make_rules(Match::All, vec![rule], Some(limit)), Scope::Profile(1))
+                .await
+                .expect("évaluation");
+            let ids: Vec<_> = rows.iter().map(|t| t.library_track_id.clone()).collect();
+            assert_eq!(ids, [expected], "{shown}");
+        }
+
+        let never = r("tag:date", Op::NotInLast, Some(Value::Number(30.0)));
+        assert_eq!(count(&pool, &make_rules(Match::All, vec![never], None), Scope::Profile(1)).await, Ok(2));
+    }
+
+    #[tokio::test]
+    async fn ranking_leaves_out_the_libraries_of_other_profiles() {
+        let pool = base().await;
+        insert_track(&pool, "t1", "Un", "A", "Rock", None, 1, None).await;
+        insert_track(&pool, "t2", "Deux", "B", "Rap", None, 50, None).await;
+        sqlx::raw_sql(
+            "INSERT INTO profil (id, name) VALUES (902, 'Autre');
+             INSERT INTO library (id, profil_id, name) VALUES (902, 902, 'Autre');
+             UPDATE library_tracks SET library_id = 902 WHERE id = 't2';",
+        )
+        .execute(&pool)
+        .await
+        .expect("autre profil");
+
+        let top = r("genre", Op::InTopPlayed, Some(Value::Number(1.0)));
+        let found = count(&pool, &make_rules(Match::All, vec![top], None), Scope::Profile(1)).await;
+        assert_eq!(found, Ok(1), "le genre du voisin ne prend pas la première place");
     }
 
     #[tokio::test]

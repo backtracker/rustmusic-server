@@ -1038,6 +1038,9 @@
           "400": {
             "description": "Aucun format commun avec le client (il ne lit ni FLAC, ni WAVE, ni AAC)."
           },
+          "416": {
+            "description": "Plage hors du fichier."
+          },
           "503": {
             "description": "Trop de conversions en cours (limite des conversions simultanées, réglée par l'administrateur) : réessayer dans un instant."
           }
@@ -1142,6 +1145,94 @@
         "responses": {
           "200": {
             "description": "`data` : playlists."
+          }
+        }
+      }
+    },
+    "/api/playlists/{id}/tracks/batch": {
+      "post": {
+        "tags": [
+          "playlists"
+        ],
+        "summary": "Ajouter plusieurs morceaux à une playlist",
+        "description": "Dans l'ordre reçu, à la suite. `added` : morceaux ajoutés ; `missing` : identifiants inconnus du profil, laissés de côté. Le reste y était déjà.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProfilId"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "track_ids"
+                ],
+                "properties": {
+                  "track_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`data` : `{ added, missing }`."
+          }
+        }
+      }
+    },
+    "/api/playlists/liked/batch": {
+      "post": {
+        "tags": [
+          "playlists"
+        ],
+        "summary": "Aimer plusieurs morceaux",
+        "description": "`added` : nouveaux titres aimés ; `missing` : identifiants inconnus du profil, laissés de côté. Le reste l'était déjà.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProfilId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "track_ids"
+                ],
+                "properties": {
+                  "track_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`data` : `{ added, missing }`."
           }
         }
       }

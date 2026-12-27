@@ -2,7 +2,7 @@
 // Ligne d'album de la liste (0.4) : pochette (lecture au survol), titre, artiste · année, titres, durée, actions.
 import Icon from "@iconify/svelte";
 import { goto } from "$app/navigation";
-import { t } from "$lib/i18n/i18n";
+import { t, tc } from "$lib/i18n/i18n";
 import { listenDuration } from "$lib/utils/date";
 import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
 import SelectionCheck from "$lib/components/ui/selection/SelectionCheck.svelte";
@@ -12,6 +12,7 @@ import { handleAlbumAddToQueue, handleAlbumEnqueue } from "$lib/actions/library/
 import { selectionStore } from "$lib/stores/library/selection.store";
 import { groupKey, groupTracks, toggleGroupSelection } from "$lib/utils/selectionGroups";
 import type { AlbumListRow } from "$lib/types/response/library";
+import { menuPoint, withoutNavigating } from "$lib/utils/cardEvents";
 
 let { libraryId, album, onopen }: {
     libraryId: number;
@@ -42,12 +43,6 @@ function handleCardClick(e: MouseEvent) {
     toggleGroupSelection("album", libraryId, album.id);
 }
 
-function withoutNavigating(e: MouseEvent, action: () => void) {
-    e.preventDefault();
-    e.stopPropagation();
-    action();
-}
-
 const loadAlbumTracks = () => groupTracks("album", libraryId, album.id);
 
 const act = "w-8.5 h-8.5 flex items-center justify-center rounded-[9px] cursor-pointer transition-colors text-(--rg-mu) hover:bg-(--rg-s2) hover:text-(--rg-tx)";
@@ -64,7 +59,7 @@ const act = "w-8.5 h-8.5 flex items-center justify-center rounded-[9px] cursor-p
              : 'grid-cols-[64px_minmax(0,1fr)_90px_90px_110px] max-[900px]:grid-cols-[56px_minmax(0,1fr)_80px_40px] before:left-21'}
            {isSelected ? 'bg-(--rg-creux-on)' : 'hover:bg-(--rg-carte)'}"
     href={`/library/${libraryId}/albums/${album.id}`}
-    oncontextmenu={(e) => { e.preventDefault(); contextMenu = { x: e.clientX, y: e.clientY }; }}
+    oncontextmenu={(e) => { e.preventDefault(); contextMenu = menuPoint(e); }}
     onclick={handleCardClick}
 >
     {#if selection.active}<SelectionCheck coche={isSelected} />{/if}
@@ -103,7 +98,7 @@ const act = "w-8.5 h-8.5 flex items-center justify-center rounded-[9px] cursor-p
         </div>
     </div>
 
-    <span class="text-right text-[13px] tabular-nums whitespace-nowrap text-(--rg-mu)"><b class="font-medium text-(--rg-tx2)">{album.total_tracks}</b> {album.total_tracks === 1 ? $t("library_head.tracks_one") : $t("library_head.tracks_n")}</span>
+    <span class="text-right text-[13px] tabular-nums whitespace-nowrap text-(--rg-mu)"><b class="font-medium text-(--rg-tx2)">{album.total_tracks}</b> {$tc(album.total_tracks, "library_head.tracks_one", "library_head.tracks_n")}</span>
     <span class="text-right text-[13px] tabular-nums whitespace-nowrap text-(--rg-mu) max-[900px]:hidden">{duree}</span>
 
     <div class="flex items-center justify-end gap-0.5 {selection.active ? 'invisible' : ''}">
@@ -112,7 +107,7 @@ const act = "w-8.5 h-8.5 flex items-center justify-center rounded-[9px] cursor-p
             <Icon icon="material-symbols:queue-music-rounded" width="19" />
         </button>
         <button type="button" class="{act} opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-[900px]:hidden" title={$t("albums_view.more")} aria-label={$t("albums_view.more")}
-                onclick={(e) => withoutNavigating(e, () => (contextMenu = { x: e.clientX, y: e.clientY }))}>
+                onclick={(e) => withoutNavigating(e, () => (contextMenu = menuPoint(e)))}>
             <Icon icon="material-symbols:more-horiz" width="19" />
         </button>
         <span class="w-8.5 h-8.5 flex items-center justify-center text-(--rg-mu2) group-hover:text-(--rg-tx2)" title={$t("albums_view.open")}>

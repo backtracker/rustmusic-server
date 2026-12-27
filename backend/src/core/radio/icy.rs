@@ -16,6 +16,12 @@ impl IcyDemuxer {
         Self { metaint, audio_left: metaint, meta: None }
     }
 
+    /// D'après les en-têtes de la station ; `None` si elle n'intercale pas de métadonnées.
+    pub fn from_headers(headers: &reqwest::header::HeaderMap) -> Option<Self> {
+        let metaint: usize = headers.get("icy-metaint")?.to_str().ok()?.parse().ok()?;
+        (metaint > 0).then(|| Self::new(metaint))
+    }
+
     /// Le son de ce morceau, et le titre annoncé si un bloc s'est terminé.
     pub fn feed(&mut self, mut data: &[u8]) -> (Vec<u8>, Option<String>) {
         let mut audio = Vec::with_capacity(data.len());

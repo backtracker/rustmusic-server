@@ -8,6 +8,7 @@ import { get } from "svelte/store";
 import { player } from "$lib/stores/player/player.store";
 import { settingsLoaded, settingsStore } from "$lib/stores/settings/settings.store";
 import { coverUrl } from "$lib/utils/cover";
+import { inTurn } from "$lib/utils/inTurn";
 
 type WakeLockSentinelLike = { release(): Promise<void>; released: boolean };
 
@@ -28,9 +29,13 @@ async function garderEveille(on: boolean) {
 export function startPlaybackEffects(): () => void {
     let dernierMorceau: string | null = null;
 
+    // Le lecteur parle plusieurs fois par seconde : un verrou demandé deux fois en laisserait
+    // un que la pause ne rendrait jamais. Chaque demande attend donc la précédente.
+    const tour = inTurn();
+
     const unsubscribe = player.subscribe((s) => {
         const reglages = get(settingsStore);
-        void garderEveille(s.playing && reglages.prevent_sleep !== "false");
+        void tour(() => garderEveille(s.playing && reglages.prevent_sleep !== "false"));
 
         // Annonce du morceau qui commence, seulement si l'onglet n'est pas regardé
         const track = s.media ? null : (s.queue[s.index] ?? null);
@@ -44,13 +49,13 @@ export function startPlaybackEffects(): () => void {
     });
 
     // Le verrou tombe quand l'onglet passe en arrière-plan : il se reprend au retour.
-    const onVisible = () => void garderEveille(get(player).playing && settingsStore.get("prevent_sleep") !== "false");
+    const onVisible = () => void tour(() => garderEveille(get(player).playing && settingsStore.get("prevent_sleep") !== "false"));
     document.addEventListener("visibilitychange", onVisible);
 
     return () => {
         unsubscribe();
         document.removeEventListener("visibilitychange", onVisible);
-        void garderEveille(false);
+        void tour(() => garderEveille(false));
     };
 }
 

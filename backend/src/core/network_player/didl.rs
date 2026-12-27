@@ -18,7 +18,6 @@ pub struct TrackMeta {
     pub channels: Option<u32>,
 }
 
-/// Document DIDL-Lite d'une piste servie à `url` au type `mime`.
 /// Une radio en direct : flux sans fin, ni durée ni saut.
 pub fn broadcast(station: &str, url: &str, mime: &str, logo: Option<&str>) -> String {
     let mut out = String::from(
@@ -36,6 +35,7 @@ xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\">\
     out
 }
 
+/// Document DIDL-Lite d'une piste servie à `url` au type `mime`.
 /// `features` : quatrième champ du `protocolInfo` (saut à l'octet pour un fichier tel quel,
 /// par le temps pour un flux converti, voir `media::Published`).
 pub fn item(meta: &TrackMeta, url: &str, mime: &str, features: &str) -> String {

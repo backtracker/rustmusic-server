@@ -22,4 +22,6 @@ export type UserAdminData = {
     must_change_password: boolean;
     last_login_at: string | null;
     created_at: string;
+    /** Le profil d'origine du serveur est à ce compte : il passera à qui le supprime. */
+    has_default_profil: boolean;
 };

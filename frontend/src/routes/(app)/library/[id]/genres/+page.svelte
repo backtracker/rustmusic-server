@@ -4,7 +4,7 @@
 // dans l'en-tête de la bibliothèque.
 import { onDestroy } from "svelte";
 import Icon from "@iconify/svelte";
-import { t, lang } from "$lib/i18n/i18n";
+import { t } from "$lib/i18n/i18n";
 import { formatNumber } from "$lib/utils/format";
 import EmptyResult from "$lib/components/ui/feedback/EmptyResult.svelte";
 import MenuSelect from "$lib/components/ui/menu/MenuSelect.svelte";
@@ -24,8 +24,8 @@ import { readLocal, writeLocal } from "$lib/utils/storage";
 import { shortDecade } from "$lib/utils/period";
 import { activeFilters, BEFORE, FIRST_DECADE, readFilters, writeFilters, type GenreFilters } from "$lib/utils/genreFilter";
 import { page } from "$app/state";
-import { goto } from "$app/navigation";
 import type { GenreView } from "$lib/types/response/library";
+import { replaceAddress } from "$lib/utils/address";
 
 let { data } = $props();
 
@@ -73,7 +73,7 @@ function appliquer(f: GenreFilters, sans: boolean) {
   writeFilters(url.searchParams, f);
   if (sans) url.searchParams.set("untagged", "1");
   else url.searchParams.delete("untagged");
-  goto(url.pathname + url.search, { replaceState: true, noScroll: true, keepFocus: true });
+  replaceAddress(url);
 }
 let panneau = $state(false);
 const nbFiltres = $derived(activeFilters(filtres) + (voirSansGenre ? 1 : 0));

@@ -1,4 +1,5 @@
-//! Texte d'un `.cue` sans encodage annoncé : BOM, UTF-8, sinon Windows-1252 ou Windows-1251.
+//! Texte d'un fichier sans encodage annoncé (`.cue`, `.lrc`, `.m3u`) : BOM, UTF-8, sinon
+//! Windows-1252 ou Windows-1251.
 
 /// Octets 0x80 à 0x9F de Windows-1252 ; au-delà, l'octet est le caractère.
 const CP1252: [u16; 32] = [

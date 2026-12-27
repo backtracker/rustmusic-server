@@ -101,25 +101,14 @@ fn handle_msearch(msg: &str, config: &DlnaConfig, local_ip: Ipv4Addr) -> Option<
     }
 
     // Extract ST header (case-insensitive)
-    let mut st = String::new();
-    for line in msg.lines().skip(1) {
-        let lower = line.to_ascii_lowercase();
-        if let Some(rest) = lower.strip_prefix("st:") {
-            st = rest.trim().to_string();
-            break;
-        }
-    }
-
-    if st.is_empty() {
-        return None;
-    }
+    let st = msg.lines().skip(1).filter_map(|line| line.split_once(':')).find(|(name, _)| name.trim().eq_ignore_ascii_case("st"))?.1.trim();
 
     let location = format!("http://{}:{}/description.xml", local_ip, config.port);
     let usns = build_usns(&config.uuid);
 
     let mut responses = Vec::new();
     for (target, usn) in &usns {
-        if st == "ssdp:all" || st == *target {
+        if st.eq_ignore_ascii_case("ssdp:all") || st.eq_ignore_ascii_case(target) {
             responses.push(build_response(&location, target, usn));
         }
     }
@@ -168,4 +157,23 @@ pub(in crate::core::dlna_server::ssdp) fn build_usns(uuid: &str) -> Vec<(String,
             format!("uuid:{uuid}::urn:schemas-upnp-org:service:ConnectionManager:1"),
         ),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_search_for_media_servers_is_answered() {
+        let config = DlnaConfig { port: 8200, friendly_name: "Test".into(), uuid: "ABC".into(), bind_address: Ipv4Addr::UNSPECIFIED.into() };
+        let answers = |st: &str| {
+            let search = format!("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nST: {st}\r\n\r\n");
+            handle_msearch(&search, &config, Ipv4Addr::LOCALHOST).map_or(0, |found| found.len())
+        };
+        assert_eq!(answers("urn:schemas-upnp-org:device:MediaServer:1"), 1);
+        assert_eq!(answers("urn:schemas-upnp-org:service:ContentDirectory:1"), 1);
+        assert_eq!(answers("uuid:ABC"), 1);
+        assert_eq!(answers("ssdp:all"), 5);
+        assert_eq!(answers("urn:schemas-upnp-org:device:MediaRenderer:1"), 0);
+    }
 }

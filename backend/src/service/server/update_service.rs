@@ -5,7 +5,7 @@
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::core::podcast::fetch::client;
+use crate::utils::http::public_client::client;
 
 const RELEASES: &str = "https://api.github.com/repos/larevuegeek/rustmusic-server/releases/latest";
 

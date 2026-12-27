@@ -8,7 +8,7 @@
   import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
   import type { LatestEpisode } from "$lib/types/response/online";
 
-  let { x, y, top = y, episode, onclose, onchange }: {
+  let { x, y, top = y, episode: cible, onclose, onchange }: {
     x: number;
     y: number;
     /** Bord haut de l'ancre : le menu s'ouvre au-dessus quand la place manque en bas. */
@@ -18,6 +18,10 @@
     /** La liste a changé : à recharger. */
     onchange: () => void;
   } = $props();
+
+  // Figé à l'ouverture : en fermant le menu, l'appelant peut vider l'état d'où il vient.
+  // svelte-ignore state_referenced_locally
+  const episode = cible;
 
   async function run(action: () => Promise<unknown>) {
     onclose();

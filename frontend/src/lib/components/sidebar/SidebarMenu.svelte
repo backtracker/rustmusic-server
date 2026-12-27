@@ -19,26 +19,10 @@
     // Menu flottant de la barre latérale (« … », clic droit), comme les menus contextuels
     // de la 0.4 : porté au bout de <body>, recalé dans la fenêtre, fermé à côté ou sur Échap.
     import Icon from "@iconify/svelte";
-    import { scale } from "svelte/transition";
+    import SidebarMenuShell from "./SidebarMenuShell.svelte";
 
-    import { motion } from "$lib/utils/motion";
-    import { closeOnOutside, portal } from "$lib/utils/portal";
 
     let { x, y, items, title = null, onclose }: { x: number; y: number; items: MenuItem[]; title?: string | null; onclose: () => void } = $props();
-
-    let el: HTMLElement | null = $state(null);
-    let left = $state(0);
-    let top = $state(0);
-
-    // Recalé pour ne pas sortir de la fenêtre (près du bas, il s'ouvre vers le haut)
-    $effect(() => {
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        left = Math.max(8, Math.min(x, window.innerWidth - r.width - 8));
-        top = y + r.height > window.innerHeight - 8 ? Math.max(8, y - r.height - 8) : y;
-    });
-
-    $effect(() => closeOnOutside(() => [el], onclose));
 
     function run(item: Exclude<MenuItem, null | { heading: string }>) {
         if (item.disabled) return;
@@ -47,16 +31,7 @@
     }
 </script>
 
-<div
-    use:portal
-    bind:this={el}
-    role="menu"
-    tabindex="-1"
-    class="sb-menu fixed z-[9999] min-w-56 max-w-80 max-h-[calc(100vh-16px)] overflow-y-auto p-1.5 rounded-xl border shadow-xl shadow-black/10 dark:shadow-black/40 backdrop-blur-xl
-           bg-(--mn-bg) border-(--mn-bd) text-(--mn-tx)"
-    style="left: {left || x}px; top: {top || y}px;"
-    transition:scale={{ duration: motion(120), start: 0.97 }}
->
+<SidebarMenuShell {x} {y} class="min-w-56 max-w-80 rounded-xl dark:shadow-black/40" {onclose}>
     {#if title}
         <p class="px-2.5 pt-1.5 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-(--mn-mu) truncate">{title}</p>
     {/if}
@@ -87,4 +62,4 @@
             </button>
         {/if}
     {/each}
-</div>
+</SidebarMenuShell>

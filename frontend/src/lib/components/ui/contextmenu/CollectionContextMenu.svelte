@@ -7,9 +7,9 @@
   import ContextMenuShell from "$lib/components/ui/contextmenu/ContextMenuShell.svelte";
   import { page } from "$app/state";
   import { invalidateAll } from "$app/navigation";
-  import { t, lang } from "$lib/i18n/i18n";
-  import { apiFetch } from "$lib/api/http";
+  import { t, tc, lang } from "$lib/i18n/i18n";
   import { sendJson } from "$lib/api/json";
+  import { addToPlaylist } from "$lib/actions/playlist/PlaylistAction";
   import { sendOrToast } from "$lib/api/notify";
   import { player } from "$lib/stores/player/player.store";
   import { pinsStore, isPinned } from "$lib/stores/library/pins.store";
@@ -65,7 +65,7 @@
 
   /** « 1 morceau » / « n morceaux », nombre au format de la langue. */
   function count(n: number, one: string, many: string, extra: Record<string, string> = {}): string {
-    return $t(n === 1 ? one : many, { n: n.toLocaleString($lang), ...extra });
+    return $tc(n, one, many, { n: n.toLocaleString($lang), ...extra });
   }
 
   /** Charge la collection, agit, ferme ; une erreur réseau ne laisse pas le menu bloqué. */
@@ -105,14 +105,7 @@
   });
 
   const handleAddToPlaylist = (pl: Playlist) => withTracks(async (tracks) => {
-    // Un par un : un doublon refusé n'arrête pas les autres
-    let added = 0;
-    for (const track of tracks) {
-      const { result } = await sendJson(`/api/playlists/${pl.id}/tracks`, "POST", { track_id: track.id });
-      if (result?.valid) added++;
-    }
-    await invalidateAll();
-    toasts.push({ type: "success", title: $t("notify.added"), message: count(added, "notify.added_to_one", "notify.added_to_n", { name: pl.name }) });
+    await addToPlaylist(pl, tracks);
   });
 
   // Lu avant `onclose()` : un appelant peut tirer ces props d'un état remis à `null`.
@@ -156,14 +149,14 @@
     loading = true;
     const body = new FormData();
     body.append("cover", file);
-    const res = await apiFetch(`/api/covers/albums/${albumId}/upload`, { method: "POST", body });
+    const { result, error } = await sendJson<unknown>(`/api/covers/albums/${albumId}/upload`, "POST", body);
     loading = false;
-    if (res.ok) {
+    if (result?.valid) {
       await invalidateAll();
       oncover?.();
       toasts.push({ type: "success", title: $t("tags.cover"), message: $t("notify.cover_updated") });
     } else {
-      toasts.push({ type: "error", title: $t("notify.error"), message: $t("msg.image_refusee_jpeg_png_webp_20_mo_au_plu") });
+      toasts.push({ type: "error", title: $t("notify.error"), message: error ?? $t("msg.image_refusee_jpeg_png_webp_20_mo_au_plu") });
     }
     onclose();
   }
@@ -216,7 +209,7 @@
 
   {#if onedittags && isAdmin}
     <div class={separateur}></div>
-    <button class={item} onclick={() => { onclose(); onedittags(); }}>
+    <button class={item} onclick={() => { onedittags(); onclose(); }}>
       <Icon icon="lucide:table-properties" width="14" class="opacity-60" />
       {$t("workshop.fix_tags")}
     </button>

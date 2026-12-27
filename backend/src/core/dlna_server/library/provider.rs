@@ -5,7 +5,7 @@
 //! to enumerate artists, albums, tracks, and resolve a track/cover to a
 //! filesystem path for streaming.
 //!
-//! Phase 1 implementation: `SqliteLibraryProvider` (sister file) backed by
+//! Phase 1 implementation: `SqliteLibraryProvider` (`service/dlna`) backed by
 //! the existing repositories. Future implementations could expose playlists,
 //! liked tracks, or completely different data sources.
 

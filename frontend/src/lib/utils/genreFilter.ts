@@ -2,6 +2,7 @@
 // décennies, qualité, formats). Décennies, niveaux et formats de chaque genre viennent du serveur.
 import type { GenreView, TrackListRow } from "$lib/types/response/library";
 import type { QualityTierKey } from "$lib/utils/quality";
+import { shortDecade } from "$lib/utils/period";
 import { trackQuality } from "$lib/utils/quality";
 
 export type GenreTier = Exclude<QualityTierKey, "unknown">;
@@ -20,6 +21,9 @@ export const sizeSteps = (maxTracks: number) => SIZE_STEPS.filter((s) => s === 1
 export const BEFORE = 0;
 export const FIRST_DECADE = 1960;
 export const decadeKey = (d: number) => (d < FIRST_DECADE ? BEFORE : d);
+/** « Années 1990 » ou « Avant 1960 » ; `t` traduit. */
+export const decadeLabel = (d: number, t: (k: string, v?: Record<string, string | number>) => string) =>
+    d === BEFORE ? t("genres_view.before", { d: FIRST_DECADE }) : t("home.decade_name", { d: shortDecade(d) });
 
 /** Décennies, niveaux ou formats choisis : ils resserrent les titres, pas seulement la liste. */
 export const narrowsTracks = (f: Pick<GenreFilters, "decades" | "tiers" | "formats">) => !!(f.decades.length || f.tiers.length || f.formats.length);

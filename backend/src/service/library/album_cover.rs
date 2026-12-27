@@ -2,44 +2,49 @@
 //! récupération automatique (un album, ou en lot avec progression).
 
 use sqlx::SqlitePool;
-use std::path::PathBuf;
 use serde::Serialize;
 
+use crate::app::platform::paths::covers_dir;
 use crate::repository::artist::artist_repository::ArtistRepository;
 use crate::repository::library::library_album_repository::LibraryAlbumRepository;
 use crate::service::library::artist_portrait::{client_deezer, RecoverySummary};
 use crate::utils::http::command_reply::CommandError;
-use crate::utils::library::image_fetch::{download, search_first, COVER_FETCH};
+use crate::utils::library::image_fetch::{download, first_image, COVER_FETCH};
+use crate::utils::library::thumbnail_helper::thumbnail_saver;
 
 // ============================================================================
 // CUSTOM COVER
 // ============================================================================
 
-/// Set a custom cover for an album from a local image file
+/// Enregistre l'image et la pose comme pochette de l'album.
+async fn store_cover(pool: &SqlitePool, album_id: &str, bytes: Vec<u8>) -> Result<String, String> {
+    let saved = save_cover(bytes).await?;
+    LibraryAlbumRepository::update_cover_url_by_id(pool, album_id, &saved)
+        .await
+        .map_err(|e| format!("Mise à jour de la pochette de l'album impossible : {e}"))?;
+    Ok(saved)
+}
+
+/// Range une image parmi les pochettes. Réduire une grande image occupe un cœur un bon moment :
+/// hors de la boucle asynchrone.
+async fn save_cover(bytes: Vec<u8>) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || thumbnail_saver(&covers_dir(), &bytes, false))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("Enregistrement de la pochette impossible : {e}"))
+}
+
+/// Pochette choisie parmi les fichiers du serveur (image envoyée par l'interface).
 pub async fn set_album_cover(
     pool: &SqlitePool,
     album_id: String,
     image_path: String,
 ) -> Result<String, CommandError> {
-    let src = std::path::PathBuf::from(&image_path);
-    if !src.exists() {
-        return Err(CommandError::not_found("image_not_found", "Image introuvable."));
-    }
-
-    let image_data = std::fs::read(&src)
-        .map_err(|e| format!("Lecture de l'image impossible : {}", e))?;
-
-    let mut covers_dir = crate::app::platform::paths::app_data_dir();
-    covers_dir.push("covers");
-
-    let saved_path = crate::utils::library::thumbnail_helper::thumbnail_saver(&covers_dir, &image_data, false)
-        .map_err(|e| format!("Enregistrement de la pochette impossible : {}", e))?;
-
-    LibraryAlbumRepository::update_cover_url_by_id(pool, &album_id, &saved_path)
-        .await
-        .map_err(|e| format!("Mise à jour de la base impossible : {}", e))?;
-
-    Ok(saved_path)
+    let bytes = tokio::fs::read(&image_path).await.map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => CommandError::not_found("image_not_found", "Image introuvable."),
+        _ => format!("Lecture de l'image impossible : {e}").into(),
+    })?;
+    Ok(store_cover(pool, &album_id, bytes).await?)
 }
 
 // ============================================================================
@@ -61,10 +66,7 @@ pub async fn search_deezer_covers(
 ) -> Result<Vec<DeezerCoverResult>, String> {
     let limit = limit.unwrap_or(12);
 
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(5))
-        .build()
-        .map_err(|e| format!("HTTP error: {}", e))?;
+    let client = client_deezer(5)?;
 
     let encoded = urlencoding::encode(&query);
     let url = format!("https://api.deezer.com/search/album?q={}&limit={}", encoded, limit);
@@ -99,37 +101,25 @@ pub async fn apply_deezer_cover(
     pool: &SqlitePool,
     album_id: String,
     cover_url: String,
-) -> Result<String, String> {
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(5))
-        .build()
-        .map_err(|e| format!("HTTP error: {}", e))?;
-
-    let bytes = client.get(&cover_url).send().await
-        .map_err(|e| format!("Download error: {}", e))?
-        .bytes().await
-        .map_err(|e| format!("Read error: {}", e))?;
-
-    let mut covers_dir = crate::app::platform::paths::app_data_dir();
-    covers_dir.push("covers");
-
-    let saved_path = crate::utils::library::thumbnail_helper::thumbnail_saver(&covers_dir, &bytes.to_vec(), false)
-        .map_err(|e| format!("Save error: {}", e))?;
-
-    LibraryAlbumRepository::update_cover_url_by_id(pool, &album_id, &saved_path)
+) -> Result<String, CommandError> {
+    // `download` refuse une réponse en erreur : la page « 404 » était enregistrée comme pochette.
+    let bytes = download(&client_deezer(5)?, &cover_url)
         .await
-        .map_err(|e| format!("DB error: {}", e))?;
-
-    Ok(saved_path)
-}
-
-pub(crate) fn covers_root() -> PathBuf {
-    let mut folder = crate::app::platform::paths::app_data_dir();
-    folder.push("covers");
-    folder
+        .ok_or_else(|| CommandError::unavailable("image_download_failed", "Téléchargement de l'image impossible."))?;
+    Ok(store_cover(pool, &album_id, bytes).await?)
 }
 
 const COVER_FIELDS: &[&str] = &["cover_xl", "cover_big", "cover_medium"];
+
+/// Pochette Deezer d'un album : `Ok(None)` introuvable, `Err` passager (réseau, quota, téléchargement).
+async fn deezer_cover(client: &reqwest::Client, artist: Option<&str>, title: &str) -> Result<Option<Vec<u8>>, String> {
+    let query = match artist {
+        Some(artist) => format!("{artist} {title}"),
+        None => title.to_string(),
+    };
+    let url = format!("https://api.deezer.com/search/album?q={}&limit=1", urlencoding::encode(&query));
+    first_image(client, &url, COVER_FIELDS).await
+}
 
 /// Pochette d'un album via Deezer.
 pub async fn fetch_album_cover(
@@ -138,26 +128,14 @@ pub async fn fetch_album_cover(
     album_title: String,
     artist_name: Option<String>,
 ) -> Result<Option<String>, String> {
-    let client = client_deezer(3)?;
-    let query = match artist_name {
-        Some(ref artist_name) => format!("{} {}", artist_name, album_title),
-        None => album_title.clone(),
-    };
-    let url = format!("https://api.deezer.com/search/album?q={}&limit=1", urlencoding::encode(&query));
-    let image = match search_first(&client, &url, COVER_FIELDS).await {
-        Ok(Some(image)) => image,
-        Ok(None) => return Ok(None),
+    match deezer_cover(&client_deezer(3)?, artist_name.as_deref(), &album_title).await {
+        Ok(Some(bytes)) => store_cover(pool, &album_id, bytes).await.map(Some),
+        Ok(None) => Ok(None),
         Err(e) => {
             tracing::warn!("[pochettes] '{}' : {}", album_title, e);
-            return Ok(None);
+            Ok(None)
         }
-    };
-    let Some(bytes) = download(&client, &image).await else { return Ok(None) };
-    let path_part = crate::utils::library::thumbnail_helper::thumbnail_saver(&covers_root(), &bytes, false)?;
-    LibraryAlbumRepository::update_cover_url_by_id(pool, &album_id, &path_part)
-        .await
-        .map_err(|e| format!("Mise à jour de la pochette de l'album impossible : {}", e))?;
-    Ok(Some(path_part))
+    }
 }
 
 /// Pochettes manquantes d'une bibliothèque, en lot, avec progression ; annulable.
@@ -176,7 +154,6 @@ pub async fn fetch_all_album_covers(
     }
 
     let client = client_deezer(5)?;
-    let folder = covers_root();
     let mut found: u32 = 0;
     let mut errors: u32 = 0;
 
@@ -187,29 +164,21 @@ pub async fn fetch_all_album_covers(
         crate::app::events::emit("album-cover-progress", serde_json::json!({ "current": i, "total": total, "name": album.title }));
 
         let artist_name: Option<String> = ArtistRepository::find_name_by_id(pool, &album.artist_id).await.ok().flatten();
-        let query = match artist_name {
-            Some(ref a) => format!("{} {}", a, album.title),
-            None => album.title.clone(),
-        };
-        let url = format!("https://api.deezer.com/search/album?q={}&limit=1", urlencoding::encode(&query));
-        match search_first(&client, &url, COVER_FIELDS).await {
+        match deezer_cover(&client, artist_name.as_deref(), &album.title).await {
             Ok(None) => {}
-            Ok(Some(image)) => {
-                let saved = match download(&client, &image).await {
-                    Some(bytes) => crate::utils::library::thumbnail_helper::thumbnail_saver(&folder, &bytes, false).ok(),
-                    None => None,
-                };
-                match saved {
-                    Some(path_part) => {
-                        found += 1;
-                        if let Err(e) = LibraryAlbumRepository::update_cover_url_by_id(pool, &album.id, &path_part).await {
-                            tracing::warn!("[pochettes] pochette de l'album {} non enregistrée : {e}", album.id);
-                        }
-                        crate::app::events::emit("album-cover-ready", serde_json::json!({ "album_id": album.id, "cover_url": path_part }));
+            Ok(Some(bytes)) => match save_cover(bytes).await {
+                Ok(path_part) => {
+                    found += 1;
+                    if let Err(e) = LibraryAlbumRepository::update_cover_url_by_id(pool, &album.id, &path_part).await {
+                        tracing::warn!("[pochettes] pochette de l'album {} non enregistrée : {e}", album.id);
                     }
-                    None => errors += 1,
+                    crate::app::events::emit("album-cover-ready", serde_json::json!({ "album_id": album.id, "cover_url": path_part }));
                 }
-            }
+                Err(e) => {
+                    errors += 1;
+                    tracing::warn!("[pochettes] '{}' : {e}", album.title);
+                }
+            },
             Err(e) => {
                 errors += 1;
                 tracing::warn!("[pochettes] '{}' : {}", album.title, e);

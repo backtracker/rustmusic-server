@@ -109,34 +109,23 @@ fn stem_of(name: &str) -> String {
     }
 }
 
-/// Comparaison de chemins, insensible à la casse sous Windows.
+/// Un chemin sous une forme comparable : barres unifiées, sans la dernière, et sans la
+/// casse sous Windows.
+fn comparable(path: &str) -> String {
+    let unified = path.replace('\\', "/");
+    let trimmed = unified.trim_end_matches('/');
+    if cfg!(windows) { trimmed.to_lowercase() } else { trimmed.to_string() }
+}
+
 fn same_path(a: &str, b: &str) -> bool {
-    let norm = |p: &str| {
-        let unified = p.replace('\\', "/");
-        let trimmed = unified.trim_end_matches('/').to_string();
-        if cfg!(windows) {
-            trimmed.to_lowercase()
-        } else {
-            trimmed
-        }
-    };
-    norm(a) == norm(b)
+    comparable(a) == comparable(b)
 }
 
 /// Le chemin est-il sous l'une des racines, sans être l'une d'elles ?
 fn under_roots(path: &str, roots: &[String]) -> bool {
-    let norm = |p: &str| {
-        let unified = p.replace('\\', "/");
-        let trimmed = unified.trim_end_matches('/').to_string();
-        if cfg!(windows) {
-            trimmed.to_lowercase()
-        } else {
-            trimmed
-        }
-    };
-    let target = norm(path);
+    let target = comparable(path);
     roots.iter().any(|root| {
-        let root = norm(root);
+        let root = comparable(root);
         !root.is_empty() && target != root && target.starts_with(&format!("{root}/"))
     })
 }
@@ -218,9 +207,16 @@ fn cleanup_empty_dirs(dirs: &[String], roots: &[String]) {
 /// `rename` cesse d'être atomique entre deux disques : il faut copier,
 /// vérifier, puis supprimer — et ne supprimer qu'**après** vérification. Une
 /// copie tronquée suivie d'une suppression, c'est le fichier perdu.
+///
+/// Un fichier déjà présent à la destination n'est jamais écrasé : `rename` et `copy` le
+/// remplaceraient sans rien dire (la pochette d'un album rejoint par un autre, par exemple).
 fn move_file(from: &str, to: &str) -> std::io::Result<()> {
     let source = std::path::Path::new(from);
     let target = std::path::Path::new(to);
+
+    if target.exists() && !only_case_changes(from, to) {
+        return Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "un fichier existe déjà à la destination"));
+    }
 
     if let Some(parent) = target.parent() {
         std::fs::create_dir_all(parent)?;
@@ -233,17 +229,35 @@ fn move_file(from: &str, to: &str) -> std::io::Result<()> {
             // de fichiers réseau qui refusent `rename` pour d'autres raisons.
             // On ne cherche pas à distinguer : ce qui compte est de ne rien
             // supprimer avant d'avoir vérifié.
-            let copied = std::fs::copy(source, target)?;
             let expected = std::fs::metadata(source)?.len();
-            if copied != expected {
-                // Copie incomplète : on la retire, la source est intacte.
+            let done = match std::fs::copy(source, target) {
+                Ok(copied) if copied == expected => std::fs::remove_file(source),
+                Ok(_) => Err(rename_error),
+                Err(e) => Err(e),
+            };
+            // Copie incomplète, ou source qui ne se laisse pas supprimer : la copie part, la
+            // source reste seule, comme la base la connaît.
+            if done.is_err() {
                 let _ = std::fs::remove_file(target);
-                return Err(rename_error);
             }
-            std::fs::remove_file(source)?;
-            Ok(())
+            done
         }
     }
+}
+
+/// `to` est le même fichier que `from`, à la casse près (« live » → « Live ») : sur un disque
+/// insensible à la casse, la destination « existe » déjà.
+fn only_case_changes(from: &str, to: &str) -> bool {
+    if from.to_lowercase() != to.to_lowercase() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        matches!((std::fs::metadata(from), std::fs::metadata(to)), (Ok(a), Ok(b)) if a.dev() == b.dev() && a.ino() == b.ino())
+    }
+    #[cfg(not(unix))]
+    true
 }
 
 /// Nom de fichier seul.
@@ -697,6 +711,27 @@ mod tests {
         assert!(same_path("/a/b", "/a/b/"));
         assert!(same_path(r"C:\a\b", "C:/a/b"));
         assert!(!same_path("/a/b", "/a/c"));
+    }
+
+    /// Deux albums rangés dans le même dossier : la pochette du second effaçait celle du premier.
+    #[test]
+    fn an_existing_file_is_never_overwritten() {
+        let folder = std::env::temp_dir().join(format!("rm-move-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("b")).unwrap();
+        let path = |name: &str| folder.join(name).to_string_lossy().into_owned();
+        std::fs::write(path("cover.jpg"), "la nouvelle").unwrap();
+        std::fs::write(path("b/cover.jpg"), "celle en place").unwrap();
+
+        let refused = move_file(&path("cover.jpg"), &path("b/cover.jpg")).unwrap_err();
+        assert_eq!(refused.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read_to_string(path("b/cover.jpg")).unwrap(), "celle en place");
+        assert_eq!(std::fs::read_to_string(path("cover.jpg")).unwrap(), "la nouvelle");
+
+        // Changer la seule casse d'un nom reste possible.
+        move_file(&path("cover.jpg"), &path("Cover.jpg")).unwrap();
+        let names: Vec<String> = std::fs::read_dir(&folder).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert!(names.contains(&"Cover.jpg".to_string()), "{names:?}");
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[test]

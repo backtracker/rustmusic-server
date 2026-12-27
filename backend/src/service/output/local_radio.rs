@@ -21,7 +21,7 @@ use tokio::sync::mpsc;
 
 use crate::core::radio::icy::IcyDemuxer;
 use crate::service::radio::radio_service;
-use crate::utils::http::public_url::relay_client;
+use crate::utils::http::public_client::relay_client;
 
 /// Chemin donné au lecteur pour une radio : jamais un fichier.
 const PREFIX: &str = "rustmusic-radio:";
@@ -114,13 +114,7 @@ fn open(handle: &Handle, pool: &SqlitePool, url: String) -> io::Result<StreamInp
         return Err(io::Error::new(io::ErrorKind::Unsupported, "flux HLS : choisissez une autre version de la station"));
     }
     let format = InputFormat::from_mime(&content_type).or_else(|| format_from_url(&url));
-    let icy = response
-        .headers()
-        .get("icy-metaint")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.parse::<usize>().ok())
-        .filter(|n| *n > 0)
-        .map(IcyDemuxer::new);
+    let icy = IcyDemuxer::from_headers(response.headers());
 
     let (sender, receiver) = mpsc::channel(CHUNKS_AHEAD);
     handle.spawn(pump(response, icy, sender, pool.clone(), url));

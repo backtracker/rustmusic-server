@@ -117,10 +117,7 @@ pub async fn create_smart_playlist(
     rules: rules::SmartRules,
     is_mix: Option<bool>,
 ) -> Result<i64, String> {
-    // Les règles sont validées avant d'être enregistrées : une playlist qu'on
-    // ne saurait pas évaluer ne doit pas exister.
-    rules::build_where(&rules)?;
-    rules::build_order(&rules.limit)?;
+    rules::validate(&rules)?;
 
     let json = serde_json::to_string(&rules).map_err(|e| format!("Règles : {e}"))?;
 
@@ -150,8 +147,7 @@ pub async fn update_smart_playlist(
     icon: Option<String>,
     rules: rules::SmartRules,
 ) -> Result<(), String> {
-    rules::build_where(&rules)?;
-    rules::build_order(&rules.limit)?;
+    rules::validate(&rules)?;
 
     let json = serde_json::to_string(&rules).map_err(|e| format!("Règles : {e}"))?;
 

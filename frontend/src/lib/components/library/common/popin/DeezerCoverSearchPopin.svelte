@@ -10,6 +10,8 @@
   import { sendJson } from "$lib/api/json";
   import { portal } from "$lib/utils/portal";
   import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
+  import { dialogFocus } from "$lib/utils/dialogFocus";
+  import { toastFailure } from "$lib/api/notify";
 
   type DeezerCoverResult = { title: string; artist: string; cover_small: string; cover_xl: string };
 
@@ -35,26 +37,20 @@
     loading = true;
     results = [];
     selected = null;
-    const { result, error } = await sendJson<DeezerCoverResult[]>(`/api/covers/deezer?q=${encodeURIComponent(query.trim())}&limit=12`);
+    const outcome = await sendJson<DeezerCoverResult[]>(`/api/covers/deezer?q=${encodeURIComponent(query.trim())}&limit=12`);
     if (n !== demande) return;
     loading = false;
-    if (!result?.valid) {
-      toasts.push({ type: "error", title: $t("popins.error_title"), message: error ?? Object.values(result?.errors ?? {})[0] ?? "" });
-      return;
-    }
-    results = result.data ?? [];
+    if (!toastFailure(outcome, $t("popins.error_title"))) return;
+    results = outcome.result?.data ?? [];
   }
 
   async function applyCover() {
     if (!selected) return;
     const choix = selected;
     applying = choix.cover_xl;
-    const { result, error } = await sendJson(`/api/covers/albums/${albumId}/url`, "POST", { url: choix.cover_xl });
+    const outcome = await sendJson(`/api/covers/albums/${albumId}/url`, "POST", { url: choix.cover_xl });
     applying = null;
-    if (!result?.valid) {
-      toasts.push({ type: "error", title: $t("popins.error_title"), message: error ?? Object.values(result?.errors ?? {})[0] ?? "" });
-      return;
-    }
+    if (!toastFailure(outcome, $t("popins.error_title"))) return;
     await invalidateAll();
     oncover?.();
     toasts.push({ type: "success", title: $t("tags.cover"), message: $t("popins.cover_applied", { title: choix.title }) });
@@ -63,7 +59,6 @@
 
   function handleKeydown(e: KeyboardEvent) {
     if (e.key === "Escape") onclose();
-    if (e.key === "Enter" && !selected) search();
   }
 
   // Une recherche à l'ouverture ; ensuite, Entrée ou le bouton (pas une requête par frappe).
@@ -82,7 +77,7 @@
   <div class="relative w-full max-w-2xl h-[75vh] pointer-events-auto flex flex-col overflow-hidden rounded-2xl text-(--rg-tx)
               bg-(--rg-carte) border border-(--rg-bd) dark:border-[#2a312d]
               shadow-[0_24px_60px_-12px_rgba(0,0,0,0.25)] dark:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]"
-       transition:scale={{ duration: 180, start: 0.96 }}>
+       use:dialogFocus role="dialog" aria-modal="true" aria-label={$t("popins.cover_search_title")} transition:scale={{ duration: 180, start: 0.96 }}>
 
     <div class="shrink-0 px-6 pt-5 pb-4 border-b border-(--rg-bd) bg-linear-135 from-(--rg-g)/8 to-transparent to-60%">
       <div class="flex items-center justify-between gap-3">
@@ -105,7 +100,7 @@
     <div class="shrink-0 flex items-center gap-2 px-6 py-4 border-b border-(--rg-bd) bg-(--rg-creux)">
       <div class="relative flex-1">
         <Icon icon="lucide:search" width={16} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-(--rg-mu) pointer-events-none" />
-        <input type="text" bind:value={query} placeholder={$t("popins.cover_search_placeholder")}
+        <input type="text" bind:value={query} onkeydown={(e) => e.key === "Enter" && search()} placeholder={$t("popins.cover_search_placeholder")}
                class="rg-field w-full h-11 pl-10 pr-11 text-sm rounded-xl outline-none transition-colors bg-(--rg-champ) border border-(--rg-bd) text-(--rg-tx) placeholder:text-(--rg-ph) hover:border-(--rg-bd2)" />
         {#if query}<ClearButton onclear={() => (query = "")} class="absolute right-2.5 top-1/2 -translate-y-1/2" />{/if}
       </div>
@@ -133,7 +128,7 @@
         </div>
       {:else}
         <div class="grid grid-cols-3 sm:grid-cols-4 gap-3">
-          {#each results as result (result.cover_xl)}
+          {#each results as result, i (i)}
             {@const isSelected = selected?.cover_xl === result.cover_xl}
             <button type="button"
                     class="group flex flex-col rounded-2xl overflow-hidden border text-left cursor-pointer transition-colors duration-200

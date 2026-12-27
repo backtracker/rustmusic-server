@@ -4,7 +4,7 @@
 import type { AlbumListRow, ArtistCombo, TrackCombo, TrackListRow } from "$lib/types/response/library";
 import { hasSound, trackQuality } from "$lib/utils/quality";
 import { decadeOf } from "$lib/utils/period";
-import { BEFORE, decadeKey, GENRE_TIERS, type GenreTier } from "$lib/utils/genreFilter";
+import { BEFORE, decadeKey, decadeLabel, GENRE_TIERS, type GenreTier } from "$lib/utils/genreFilter";
 
 /** Interrupteurs propres à certaines vues. */
 export type Flag = "untagged" | "no_cover" | "favorites" | "no_portrait";
@@ -46,19 +46,18 @@ export const FLAG_LABEL: Record<Flag, string> = {
 
 /**
  * Les pastilles des filtres appliqués ; `apply` reçoit les filtres sans celui qu'on retire.
- * `t` traduit, `decadeName` nomme une décennie, `minLabel` la taille (Artistes).
+ * `t` traduit, `minLabel` nomme la taille (Artistes).
  */
 export function listPills(
     f: ListFilters,
     apply: (f: ListFilters) => void,
     t: (k: string, v?: Record<string, string | number>) => string,
-    decadeName: (d: number) => string,
     minLabel: (n: number) => string = (n) => String(n),
 ): Pill[] {
     return [
         ...(f.min > 1 ? [{ cle: "min", label: minLabel(f.min), retirer: () => apply({ ...f, min: 1 }) }] : []),
         ...f.genres.map((g) => ({ cle: `g${g}`, label: g, retirer: () => apply({ ...f, genres: f.genres.filter((x) => x !== g) }) })),
-        ...f.decades.map((d) => ({ cle: `d${d}`, label: decadeName(d), retirer: () => apply({ ...f, decades: f.decades.filter((x) => x !== d) }) })),
+        ...f.decades.map((d) => ({ cle: `d${d}`, label: decadeLabel(d, t), retirer: () => apply({ ...f, decades: f.decades.filter((x) => x !== d) }) })),
         ...f.years.map((y) => ({ cle: `y${y}`, label: String(y), retirer: () => apply({ ...f, years: f.years.filter((x) => x !== y) }) })),
         ...f.tiers.map((q) => ({ cle: `q${q}`, label: t(`quality_view.tier_${q}`), retirer: () => apply({ ...f, tiers: f.tiers.filter((x) => x !== q) }) })),
         ...f.formats.map((x) => ({ cle: `f${x}`, label: x, retirer: () => apply({ ...f, formats: f.formats.filter((y) => y !== x) }) })),

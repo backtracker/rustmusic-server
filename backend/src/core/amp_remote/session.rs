@@ -166,7 +166,7 @@ async fn run(mut amp: Amp, mut codec: Box<dyn Codec>, status: Arc<Mutex<Status>>
             failures = 0;
             lock(&status).state.connected = true;
             publish(&amp, &status);
-            if let Err(e) = serve(stream, codec.as_mut(), &amp, &status, &mut rx).await {
+            if let Err(e) = serve(stream, codec.as_mut(), &amp, &status, &mut rx, KEEPALIVE).await {
                 tracing::info!("🎛️  {} : connexion perdue ({e})", amp.name);
             }
             lock(&status).state.connected = false;
@@ -184,6 +184,7 @@ async fn serve(
     amp: &Amp,
     status: &Mutex<Status>,
     rx: &mut UnboundedReceiver<Command>,
+    keepalive: Duration,
 ) -> Result<(), String> {
     let (mut rd, mut wr) = stream.into_split();
     let gap = codec.gap();
@@ -195,8 +196,11 @@ async fn serve(
     }
     let mut buf = Vec::new();
     let mut chunk = vec![0u8; 16 * 1024];
-    let mut keepalive = tokio::time::interval(KEEPALIVE);
-    keepalive.tick().await;
+    let mut ticks = tokio::time::interval(keepalive);
+    ticks.tick().await;
+    // L'ampli répond à chaque question d'entretien : muet d'une question à l'autre, il est parti
+    // (débranché, il ne ferme pas la connexion).
+    let mut heard = true;
     loop {
         tokio::select! {
             read = rd.read(&mut chunk) => {
@@ -204,6 +208,7 @@ async fn serve(
                 if n == 0 {
                     return Err("fermée par l'ampli".into());
                 }
+                heard = true;
                 buf.extend_from_slice(&chunk[..n]);
                 let (changed, cover) = {
                     let mut st = lock(status);
@@ -224,7 +229,15 @@ async fn serve(
             }
             cmd = rx.recv() => {
                 let Some(cmd) = cmd else { return Ok(()) };
-                let frames = codec.encode(&cmd, &lock(status));
+                let (frames, changed) = {
+                    let mut st = lock(status);
+                    let before = st.state.clone();
+                    let frames = codec.encode(&cmd, &mut st);
+                    (frames, st.state != before)
+                };
+                if changed {
+                    publish(amp, status);
+                }
                 for frame in frames {
                     wr.write_all(&frame).await.map_err(|e| e.to_string())?;
                     if !gap.is_zero() {
@@ -232,7 +245,10 @@ async fn serve(
                     }
                 }
             }
-            _ = keepalive.tick() => {
+            _ = ticks.tick() => {
+                if !std::mem::take(&mut heard) {
+                    return Err("aucune réponse".into());
+                }
                 wr.write_all(&codec.keepalive()).await.map_err(|e| e.to_string())?;
             }
         }
@@ -268,7 +284,7 @@ mod tests {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let amp = Amp { id: "denon:test".into(), name: "Banc".into(), brand: Brand::Denon, model: "AVR-X2700H".into(), ip: addr.ip().to_string(), port: addr.port() };
         let st = status.clone();
-        let session = tokio::spawn(async move { serve(stream, &mut denon::DenonCodec::default(), &amp, &st, &mut rx).await });
+        let session = tokio::spawn(async move { serve(stream, &mut denon::DenonCodec::default(), &amp, &st, &mut rx, KEEPALIVE).await });
 
         let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
         while lock(&status).state.main.volume != Some(45.5) {
@@ -280,6 +296,22 @@ mod tests {
         device.await.unwrap();
         let ended = tokio::time::timeout(Duration::from_secs(3), session).await.unwrap().unwrap();
         assert_eq!(ended, Err("fermée par l'ampli".to_string()));
+    }
+
+    /// Un ampli débranché ne ferme pas sa connexion : son silence suffit.
+    #[tokio::test]
+    async fn a_silent_amp_is_declared_gone() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let stream = TcpStream::connect(addr).await.unwrap();
+        let _device = listener.accept().await.unwrap();
+        let status = Mutex::new(Status { caps: onkyo::default_caps(), state: Default::default(), cover: None });
+        let (_tx, mut rx) = mpsc::unbounded_channel();
+        let amp = Amp { id: "onkyo:test".into(), name: "Banc".into(), brand: Brand::Onkyo, model: "Banc".into(), ip: addr.ip().to_string(), port: addr.port() };
+        let mut codec = onkyo::OnkyoCodec::default();
+        let session = serve(stream, &mut codec, &amp, &status, &mut rx, Duration::from_millis(50));
+        let ended = tokio::time::timeout(Duration::from_secs(5), session).await.unwrap();
+        assert_eq!(ended, Err("aucune réponse".to_string()));
     }
 
     #[tokio::test]
@@ -308,7 +340,7 @@ mod tests {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let amp = Amp { id: "onkyo:test".into(), name: "Banc".into(), brand: Brand::Onkyo, model: "Banc".into(), ip: addr.ip().to_string(), port: addr.port() };
         let st = status.clone();
-        let session = tokio::spawn(async move { serve(stream, &mut onkyo::OnkyoCodec::default(), &amp, &st, &mut rx).await });
+        let session = tokio::spawn(async move { serve(stream, &mut onkyo::OnkyoCodec::default(), &amp, &st, &mut rx, KEEPALIVE).await });
 
         let deadline = tokio::time::Instant::now() + Duration::from_secs(3);
         while lock(&status).state.main.volume != Some(20.0) {

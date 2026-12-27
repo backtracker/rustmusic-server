@@ -7,6 +7,135 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.20] - 2026-12-27
+
+### Added
+
+- API: several tracks can be added to a playlist (`POST /api/playlists/{id}/tracks/batch`) or to
+  the liked tracks (`POST /api/playlists/liked/batch`) in one request. Tracks already there are
+  skipped instead of failing. The web interface and the mobile apps use it for large selections.
+- API: `POST /api/tags/writable` tells which tracks of a selection can have their tags edited, in
+  one request.
+
+### Changed
+
+- Deleting an account now deletes its profiles too, with their libraries, playlists, liked tracks
+  and downloaded episodes; music files are never touched. The server's original profile cannot be
+  deleted: it moves to the administrator who deletes the account. The confirmation says so.
+- Only administrators and the account whose library is being scanned can stop a scan.
+- A two-factor code works only once. Signing in on a second device means waiting for the next code.
+- Sign-in history and ended sessions are erased after 90 days.
+
+### Fixed
+
+- Adding a track to a playlist that already has it, or liking a track twice (Subsonic apps
+  included), no longer answers with an error. The web interface says when tracks were already in
+  the playlist.
+- Accounts: changing the password no longer signs out the device that asked for it. Disabling an
+  account closes its sessions and its Subsonic access. Wrong two-factor codes now lock the account
+  like wrong passwords, and starting a new two-factor setup no longer switches the current one off.
+- Search and the filter of the track list ignore letter case in every alphabet ("кино" finds
+  "Кино"), and accents in the names of artists and albums ("bjork" finds "Björk"). Smart playlist rules ignore the case
+  of accented and Cyrillic letters too.
+- Smart playlists ranked by listening only look at the libraries of their profile.
+- An artist page only counts the tracks and albums of its library.
+- Two profiles sharing the same folder no longer mix their liked tracks and playlists.
+- Saving the queue no longer fails after switching from one profile to another.
+- Moving or renaming files never overwrites a file that already exists, and a "/" in a tag no
+  longer creates an extra folder.
+- Undoing a batch tag edit restores the exact previous values. A batch that runs next to another
+  one keeps its own report.
+- Pictures, podcast lists and settings files over 2 MB are accepted, up to the limit shown.
+- Import and export: settings that belong to the machine (folders, port, sound card) are left out,
+  and an imported profile belongs to the account that imports it. A failed import changes nothing.
+- Lyrics files (.lrc) and M3U playlists in old encodings show their accents and Cyrillic letters.
+- Network and AirPlay players: "Play next" adds the track right after the current one instead of at
+  the end, unreadable tracks are skipped, the same track twice in a row plays twice, and a player
+  that disappears no longer looks as if it were still playing.
+- AirPlay: the volume control now sets the volume of the speaker or amplifier itself, which keeps
+  its own level when playback starts. Some devices played very quietly and could not be turned up.
+- Radios and podcasts: two profiles can listen to a radio at the same time without mixing the
+  titles, HLS radios whose key comes from another host play in the browser, and the `feed://`
+  links of podcast apps are accepted. Removing a profile also deletes its downloaded episodes.
+- Changing the stream of a favorite radio to one that is already a favorite gives a clear message
+  instead of an internal error.
+- DLNA: some players that could not find the server, or only got the start of a long list, now
+  work.
+- Amplifiers: play/pause works on Denon and Marantz, and an amplifier that is switched off or
+  unplugged is no longer shown as connected.
+- One listen refused by ListenBrainz or Last.fm no longer discards the others sent with it.
+- Web interface, player: a radio that stops shows an error instead of staying silent, an episode or
+  a radio starts again after a long pause, and a long queue is restored in full.
+- Web interface, library: during a scan, pages keep their scroll position, selection and open
+  groups. A list that could not be loaded says so instead of looking empty.
+- Web interface, menus: the arrow keys, Home and End move through an open menu; they used to change
+  the volume behind it.
+- Web interface: a playlist that no longer exists only shows its "not found" page, without an extra
+  error notice.
+- Web interface, settings: a change refused by the server is no longer shown as saved.
+- Web interface: two open tabs no longer sign each other out, and an expired session leads back to
+  the login page.
+- Web interface: switching profiles stops the music and reloads the page, so that the queue and
+  liked tracks of one profile no longer show up in the other.
+
+## [0.5.19] - 2026-12-25
+
+### Fixed
+
+- Pointing a library to its new folder (a network share mounted under another name) no longer
+  fails when some of its files had already been opened from there. Listening history and liked
+  tracks follow.
+- Library scan progress in the status bar covers the whole library and shows the current file,
+  instead of starting again from zero for each folder. A new scan no longer shows the progress of
+  the previous one while it starts.
+
+## [0.5.18] - 2026-12-24
+
+### Changed
+
+- CUE albums in DSD now reach the server's sound card as DSD. Each track used to be converted
+  to PCM. Tracks still follow each other without a gap, and seeking stays inside the track.
+- Radios: AAC+ streams no longer carry the "AAC+ sounds muffled" warning. The audio engine
+  decodes them in full, treble included. When a station has several streams, the highest
+  bitrate now comes first, AAC+ included.
+- Editing the tags of an MP3 keeps its ID3v2 version (2.3 or 2.4) instead of always writing
+  2.4. An MP3 without tags gets 2.3, which older players read.
+- The server's sound card stays open for a moment after a stop (5 s in exclusive mode, 30 s in
+  shared mode), so playback restarts at once. "Release the card while paused" is unchanged.
+- karbon-audio 0.3.7.
+
+### Fixed
+
+- DSD playback on the server's sound card: 20 s are now read ahead, so a slow disk or network
+  share no longer cuts the sound.
+- Tracks of a SACD image played by the server show their title and cover, in the server player
+  and on AirPlay devices, instead of the name of the image.
+- Raw AC-3 and E-AC-3 files added to the library now have a duration and a bitrate. Files
+  scanned by an earlier version are read again once they change on disk.
+- Quality labels: DTS and AC-3 tracks show their real bitrate ("DTS 768", "AC3 448") instead of
+  "320".
+
+## [0.5.17] - 2026-12-21
+
+### Added
+
+- Russian interface («Русский»), chosen in Settings or from the browser language. Counts
+  follow the three Russian plural forms (1 трек, 3 трека, 5 треков, 21 трек) and months take
+  the right case in dates. Russia joins the podcast countries. Thanks to @lsnsk for the
+  request.
+
+### Changed
+
+- Subsonic API: a song's `path` is now its path inside the library folder
+  (`Artist/Album/01.flac`) instead of the file name alone, so apps that browse by folder show
+  the real tree. Each CUE track appears in its album folder under its own name.
+- Sidebar tiles with a long label use a slightly smaller font so the label fits.
+
+### Fixed
+
+- Adding a selection to a playlist: a refused track no longer fails silently. The first error
+  is shown, and when nothing could be added the selection stays for another try.
+
 ## [0.5.16] - 2026-12-18
 
 ### Added
@@ -656,7 +785,12 @@ The version number follows the desktop app it grows out of.
 - Remote access guide (Tailscale, Cloudflare Tunnel, HTTPS reverse proxy with
   `TRUSTED_PROXIES`).
 
-[Unreleased]: https://github.com/larevuegeek/rustmusic-server/compare/v0.5.15...HEAD
+[Unreleased]: https://github.com/larevuegeek/rustmusic-server/compare/v0.5.20...HEAD
+[0.5.20]: https://github.com/larevuegeek/rustmusic-server/compare/v0.5.19...v0.5.20
+[0.5.19]: https://github.com/larevuegeek/rustmusic-server/compare/v0.5.18...v0.5.19
+[0.5.18]: https://github.com/larevuegeek/rustmusic-server/compare/v0.5.17...v0.5.18
+[0.5.17]: https://github.com/larevuegeek/rustmusic-server/compare/v0.5.16...v0.5.17
+[0.5.16]: https://github.com/larevuegeek/rustmusic-server/compare/v0.5.15...v0.5.16
 [0.5.15]: https://github.com/larevuegeek/rustmusic-server/compare/v0.5.14...v0.5.15
 [0.5.14]: https://github.com/larevuegeek/rustmusic-server/compare/v0.5.13...v0.5.14
 [0.5.13]: https://github.com/larevuegeek/rustmusic-server/compare/v0.5.12...v0.5.13

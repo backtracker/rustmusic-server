@@ -1,6 +1,14 @@
+<script lang="ts" module>
+  import { SvelteMap } from "svelte/reactivity";
+
+  // Notes données depuis l'ouverture de la page : une ligne qui défile hors de l'écran et revient
+  // repart des données d'origine, et la fiche du morceau de celles de la liste.
+  const given = new SvelteMap<string, number | null>();
+</script>
+
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import { t } from "$lib/i18n/i18n";
+  import { t, tc } from "$lib/i18n/i18n";
   import { sendJson } from "$lib/api/json";
   import { toastFailure } from "$lib/api/notify";
   import { versions } from "$lib/stores/library/versions.store";
@@ -34,7 +42,7 @@
   let hoverValue = $state<number | null>(null);
   const current = $derived(hoverValue ?? internalValue ?? 0);
 
-  $effect(() => { internalValue = value ?? null; });
+  $effect(() => { internalValue = (trackId && given.has(trackId) ? given.get(trackId) : value) ?? null; });
 
   /** 0 = vide, 1 = moitié, 2 = pleine, pour la n-ième étoile (1 à 5). */
   function fillOf(star: number): 0 | 1 | 2 {
@@ -54,6 +62,7 @@
       internalValue = previous;
       return;
     }
+    for (const id of $versions.twins(trackId)) given.set(id, newRating);
     onchange?.(newRating);
   }
 
@@ -61,10 +70,9 @@
   function label(stars: number): string {
     const n = Math.floor(stars);
     const demi = !Number.isInteger(stars);
-    const cle = n === 0 ? "actions.stars_half"
-      : n === 1 ? (demi ? "actions.stars_one_half" : "actions.stars_one")
-      : (demi ? "actions.stars_n_half" : "actions.stars_n");
-    return $t(cle, { n });
+    if (n === 0) return $t("actions.stars_half", { n });
+    if (demi) return $t(n === 1 ? "actions.stars_one_half" : "actions.stars_n_half", { n });
+    return $tc(n, "actions.stars_one", "actions.stars_n", { n });
   }
 </script>
 

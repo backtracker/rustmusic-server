@@ -3,6 +3,7 @@ import { invalidateAll } from "$app/navigation";
 
 import { t } from "$lib/i18n/i18n";
 import { sendJson } from "$lib/api/json";
+import { failureOf } from "$lib/api/notify";
 import { libraryStore } from "$lib/stores/library/library.store";
 import { popinStore } from "$lib/stores/ui/popin/popin.store";
 import ArtistCheckPopin from "$lib/components/library/common/popin/ArtistCheckPopin.svelte";
@@ -122,10 +123,11 @@ export const artistCheck = {
         doneAvant = JSON.stringify(get(libraryStore).tasks?.["artist-check-done"] ?? null);
         if (doneAvant === "null") doneAvant = null;
         state.set(freshState());
-        const { result, error } = await sendJson<boolean>("/api/libraries/artists/check-all", "POST");
+        const outcome = await sendJson<boolean>("/api/libraries/artists/check-all", "POST");
+        const error = failureOf(outcome);
         // Déjà en cours (`check`) : on suit celle-là.
-        if (!result?.valid && !result?.errors?.check) {
-            state.update((s) => ({ ...s, running: false, error: error ?? Object.values(result?.errors ?? {})[0] ?? "" }));
+        if (error && !outcome.result?.errors?.check) {
+            state.update((s) => ({ ...s, running: false, error }));
             return;
         }
         libraryStore.poke();
@@ -138,8 +140,7 @@ export const artistCheck = {
         silencieux = false;
         state.set(freshState({ total: 1, current: name }));
         openArtistReport({ one: name });
-        const { result, error } = await sendJson<number>("/api/libraries/artists/check", "POST", { name });
-        if (result?.valid && result.data != null) await finished(result.data, null);
-        else await finished(null, error ?? Object.values(result?.errors ?? {})[0] ?? "");
+        const outcome = await sendJson<number>("/api/libraries/artists/check", "POST", { name });
+        await finished(outcome.result?.valid ? outcome.result.data : null, failureOf(outcome));
     },
 };

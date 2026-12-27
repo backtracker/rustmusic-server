@@ -11,8 +11,9 @@
     import SettingsNotice from "$lib/components/settings/SettingsNotice.svelte";
     import AppPairing from "$lib/components/settings/AppPairing.svelte";
     import { sendJson } from "$lib/api/json";
-    import { sendOrToast } from "$lib/api/notify";
+    import { failureOf, sendOrToast, toastFailure } from "$lib/api/notify";
     import { activeProfil } from "$lib/stores/profil/profil.store";
+    import { copyText } from "$lib/utils/clipboard";
 
     // Applications compatibles Subsonic (DSub, Symfonium, play:Sub…) pour le profil actif.
     type Access = { login: string; created_at: string; last_used_at: string | null };
@@ -27,33 +28,36 @@
     // Adresse et identifiant à recopier dans l'application
     let copie = $state<"server" | "login" | null>(null);
     async function copier(quoi: "server" | "login", texte: string) {
-        try {
-            await navigator.clipboard.writeText(texte);
-            copie = quoi;
-            setTimeout(() => (copie = null), 1500);
-        } catch {
-            // presse-papiers refusé : le texte reste affiché
-        }
+        // Refusé par le navigateur : le texte reste affiché
+        if (!(await copyText(texte))) return;
+        copie = quoi;
+        setTimeout(() => (copie = null), 1500);
     }
 
+    // L'accès n'a pas pu être lu : en créer un remplacerait peut-être celui qui existe.
+    let unread = $state(false);
+
     async function load() {
-        const { result } = await sendJson<Access | null>("/api/account/subsonic");
-        access = result?.data ?? null;
+        const outcome = await sendJson<Access | null>("/api/account/subsonic");
+        unread = !toastFailure(outcome);
+        if (!unread) access = outcome.result?.data ?? null;
     }
 
     async function generate() {
-        if (access && !confirm($t("msg.un_nouveau_mot_de_passe_remplace_l_ancie"))) return;
+        if ((access || unread) && !confirm($t("msg.un_nouveau_mot_de_passe_remplace_l_ancie"))) return;
         busy = true;
-        const { result, error } = await sendJson<{ login: string; password: string }>("/api/account/subsonic", "POST");
+        const outcome = await sendJson<{ login: string; password: string }>("/api/account/subsonic", "POST");
         busy = false;
-        notice = error;
-        password = result?.data?.password ?? null;
+        notice = failureOf(outcome);
+        if (notice) return;
+        password = outcome.result?.data?.password ?? null;
         await load();
     }
 
     async function revoke() {
         if (!confirm($t("msg.deconnecter_toutes_les_applications_de_c"))) return;
-        await sendOrToast("/api/account/subsonic", "DELETE");
+        const { result } = await sendOrToast("/api/account/subsonic", "DELETE");
+        if (!result?.valid) return;
         password = null;
         await load();
     }

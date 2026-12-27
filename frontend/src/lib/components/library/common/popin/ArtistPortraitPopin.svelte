@@ -1,10 +1,11 @@
 <script lang="ts">
   // Portrait d'un artiste (0.4) : l'actuel en grand, une image envoyée, ou un choix parmi Deezer et
   // Wikipédia. Les portraits sont communs au serveur : routes /api/covers/artists/* (administrateurs).
+  import { onMount } from "svelte";
   import Icon from "@iconify/svelte";
   import { fade } from "svelte/transition";
   import { t, lang } from "$lib/i18n/i18n";
-  import { apiFetch } from "$lib/api/http";
+  import { toastFailure } from "$lib/api/notify";
   import { sendJson } from "$lib/api/json";
   import { popinStore } from "$lib/stores/ui/popin/popin.store";
   import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
@@ -38,9 +39,6 @@
   const shown = $derived(source === "all" ? results : results.filter((r) => r.source === source));
   const count = (s: string) => results.filter((r) => r.source === s).length;
 
-  const errorOf = (o: { result: { errors: Record<string, string> } | null; error: string | null }) =>
-    o.error ?? Object.values(o.result?.errors ?? {})[0] ?? "";
-
   // Seule la dernière recherche lancée s'affiche.
   let request = 0;
   async function search() {
@@ -57,9 +55,7 @@
     results = result?.data ?? [];
   }
   // Dès l'ouverture : le nom de l'artiste.
-  $effect(() => {
-    void search();
-  });
+  onMount(search);
 
   /** La boîte de fichier native de la 0.4 devient un envoi au serveur. */
   async function upload(event: Event) {
@@ -70,14 +66,13 @@
     busy = true;
     const body = new FormData();
     body.append("image", file);
-    const res = await apiFetch(`/api/covers/artists/${artistId}/upload`, { method: "POST", body });
+    const { result, error } = await sendJson<string | null>(`/api/covers/artists/${artistId}/upload`, "POST", body);
     busy = false;
-    const json = res.ok ? await res.json().catch(() => null) : null;
-    if (!json?.valid) {
-      toasts.push({ type: "error", title: $t("notify.error"), message: $t("notify.not_an_image") });
+    if (!result?.valid) {
+      toasts.push({ type: "error", title: $t("notify.error"), message: error ?? $t("notify.not_an_image") });
       return;
     }
-    current = (json.data as string | null) ?? current;
+    current = result.data ?? current;
     selected = null;
     onchange?.();
     toasts.push({ type: "success", title: name, message: $t("notify.portrait_updated") });
@@ -87,10 +82,7 @@
     busy = true;
     const outcome = await sendJson(`/api/covers/artists/${artistId}`, "DELETE");
     busy = false;
-    if (!outcome.result?.valid) {
-      toasts.push({ type: "error", title: $t("notify.error"), message: errorOf(outcome) });
-      return;
-    }
+    if (!toastFailure(outcome)) return;
     current = null;
     onchange?.();
     toasts.push({ type: "success", title: name, message: $t("notify.portrait_removed") });
@@ -101,10 +93,7 @@
     busy = true;
     const outcome = await sendJson<string>(`/api/covers/artists/${artistId}/url`, "POST", { url: selected.full });
     busy = false;
-    if (!outcome.result?.valid) {
-      toasts.push({ type: "error", title: $t("notify.error"), message: errorOf(outcome) });
-      return;
-    }
+    if (!toastFailure(outcome)) return;
     onchange?.();
     toasts.push({ type: "success", title: name, message: $t("notify.portrait_updated") });
     popinStore.close();

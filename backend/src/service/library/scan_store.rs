@@ -289,7 +289,8 @@ mod tests {
         assert_eq!(tracks, 0);
         let dirs = LibraryDirRepository::find_all_by_library_id(&pool, 1).await.unwrap();
         assert_eq!((dirs[0].total_files, dirs[0].total_size), (0, 0));
-        assert!(!LibraryAccessRepository::path_in_profile(&pool, folder.image(), 1).await.unwrap());
+        let image = crate::utils::string::string::json_list(&[folder.image()]);
+        assert_eq!(LibraryAccessRepository::count_paths_not_in_profile(&pool, &image, 1).await.unwrap(), 1);
 
         // Rescan, rien n'a bougé : sauté sans être relu.
         let (kind, stored) = scan(&pool).await;

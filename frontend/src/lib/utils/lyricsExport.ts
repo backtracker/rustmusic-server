@@ -1,4 +1,5 @@
 // Paroles hors de l'application : texte brut à télécharger, page à imprimer (karaoké…).
+import { downloadBlob, safeFileName } from "$lib/utils/download";
 import { parseLrc } from "$lib/utils/lrc";
 
 type LyricsSource = { plain: string | null; synced: string | null };
@@ -18,18 +19,12 @@ export function lyricsText(l: LyricsSource): string {
 /** « Artiste - Titre.txt », sans les caractères refusés par les systèmes de fichiers. */
 export function lyricsFileName(artist: string | null | undefined, title: string | null | undefined, ext = "txt"): string {
     const base = [artist, title].filter((s) => s?.trim()).join(" - ") || "lyrics";
-    // eslint-disable-next-line no-control-regex
-    return `${base.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").trim().slice(0, 180)}.${ext}`;
+    return `${safeFileName(base)}.${ext}`;
 }
 
 /** Enregistre le texte dans le dossier de téléchargement du navigateur. */
 export function downloadText(name: string, text: string): void {
-    const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: name });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBlob(new Blob([text], { type: "text/plain;charset=utf-8" }), name);
 }
 
 export type PrintOptions = {

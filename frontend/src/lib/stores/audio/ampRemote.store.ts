@@ -8,9 +8,8 @@
 import { get, writable } from "svelte/store";
 
 import { sendJson } from "$lib/api/json";
-import { sendOrToast } from "$lib/api/notify";
-import { outputStore } from "$lib/stores/audio/output.store";
-import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
+import { toastFailure } from "$lib/api/notify";
+import { outputStore, type NetworkFamilies } from "$lib/stores/audio/output.store";
 
 export type AmpBrand = "onkyo" | "denon" | "yamaha";
 export type AmpZone = "main" | "zone2";
@@ -69,8 +68,6 @@ export type AmpCommand =
   | { type: "net_select"; line: number }
   | { type: "transport"; action: AmpTransport };
 
-/** Familles d'appareils du réseau activées sur le serveur (GET/PUT /api/network/settings). */
-export type NetworkFamilies = { upnp: boolean; airplay: boolean; amp: boolean };
 
 type State = {
   /** Télécommande activée sur le serveur (famille `amp`). */
@@ -107,6 +104,7 @@ function createStore() {
     if (rev === coverRev) return;
     coverRev = rev;
     const cover = view ? (await sendJson<string | null>("/api/network/amp/cover")).result?.data ?? null : null;
+    if (coverRev !== rev) return; // pochette d'un morceau déjà passé
     update((s) => ({ ...s, cover }));
   }
 
@@ -150,27 +148,20 @@ function createStore() {
 
   async function discover(): Promise<void> {
     update((s) => ({ ...s, searching: true }));
-    const { result } = await sendJson<Amp[]>("/api/network/amps");
-    update((s) => ({ ...s, found: result?.data ?? s.found, searched: true, searching: false }));
+    const outcome = await sendJson<Amp[]>("/api/network/amps");
+    toastFailure(outcome);
+    update((s) => ({ ...s, found: outcome.result?.data ?? s.found, searched: true, searching: false }));
   }
 
   async function select(amp: Amp | null): Promise<void> {
-    const { result, error } = await sendJson<NetworkStatus>("/api/network/amp", "PUT", { amp });
-    if (error || !result?.valid) {
-      toasts.push({ type: "error", title: error ?? Object.values(result?.errors ?? {})[0] ?? "" });
-      return;
-    }
-    await applyView(result.data?.amp ?? null);
+    const outcome = await sendJson<NetworkStatus>("/api/network/amp", "PUT", { amp });
+    if (toastFailure(outcome)) await applyView(outcome.result?.data?.amp ?? null);
   }
 
   /** Commande envoyée à l'ampli ; le serveur répond avec l'état qui suit. */
   async function send(command: AmpCommand): Promise<void> {
-    const { result, error } = await sendJson<NetworkStatus>("/api/network/amp/command", "POST", command);
-    if (error) {
-      toasts.push({ type: "error", title: error });
-      return;
-    }
-    if (result?.valid) await applyView(result.data?.amp ?? null);
+    const outcome = await sendJson<NetworkStatus>("/api/network/amp/command", "POST", command);
+    if (toastFailure(outcome)) await applyView(outcome.result?.data?.amp ?? null);
   }
 
   /** Active ou coupe la télécommande sur le serveur, sans toucher aux lecteurs réseau. */
@@ -179,8 +170,10 @@ function createStore() {
     if (get(outputStore).families) {
       await outputStore.setFamily("amp", on);
     } else {
-      const { result } = await sendJson<NetworkFamilies>("/api/network/settings");
-      await sendOrToast("/api/network/settings", "PUT", { upnp: false, airplay: false, ...result?.data, amp: on });
+      // Réglages illisibles : les écrire éteindrait les lecteurs réseau
+      const lus = await sendJson<NetworkFamilies>("/api/network/settings");
+      if (!toastFailure(lus) || !lus.result?.data) return;
+      if (!toastFailure(await sendJson("/api/network/settings", "PUT", { ...lus.result.data, amp: on }))) return;
     }
     update((s) => ({ ...s, enabled: on, searched: false, found: on ? s.found : [] }));
     if (on) await refresh();

@@ -58,13 +58,18 @@
 
     let showTokenField = $state(tokenFromUrl === null && $installStore.token === "");
 
+    /** Le code manquant, faux ou invérifiable se dit sous son champ : il s'affiche alors, même quand le code venait de l'adresse. */
+    function tokenError(message: string) {
+        errors.install_token = message;
+        showTokenField = true;
+    }
+
     async function startInstall() {
         errors = {};
         serverError = null;
 
         if (!$installStore.token.trim()) {
-            errors.install_token = $t("server.install_token_required");
-            showTokenField = true;
+            tokenError($t("server.install_token_required"));
             return;
         }
 
@@ -76,25 +81,47 @@
             });
 
             if (!res.ok) {
-                errors.install_token = $t("msg.le_serveur_ne_repond_pas_reessayez_dans");
+                tokenError($t("msg.le_serveur_ne_repond_pas_reessayez_dans"));
                 return;
             }
 
             const valid: boolean = await res.json();
 
             if (!valid) {
-                errors.install_token = $t("server.install_token_invalid");
-                showTokenField = true;
+                tokenError($t("server.install_token_invalid"));
                 return;
             }
 
             $installStore.token = $installStore.token.trim();
             nextStep();
         } catch {
-            errors.install_token = $t("msg.impossible_de_contacter_le_serveur");
+            tokenError($t("msg.impossible_de_contacter_le_serveur"));
         } finally {
             submitting = false;
         }
+    }
+
+    /** Un envoi de l'assistant : la réponse du serveur, ou `null` si `serverError` dit ce qui a manqué. */
+    async function post<T>(path: string, body: unknown): Promise<HttpResponse<T> | null> {
+        try {
+            const res = await apiFetch(`/api/install/${path}`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-Install-Token": $installStore.token,
+                },
+                body: JSON.stringify(body),
+            });
+
+            if (res.ok) return localizeErrors((await res.json()) as HttpResponse<T>);
+
+            serverError = res.status === 401 || res.status === 403
+                ? $t("server.install_token_invalid_or_done")
+                : $t("msg.le_serveur_ne_repond_pas_reessayez_dans");
+        } catch {
+            serverError = $t("msg.impossible_de_contacter_le_serveur");
+        }
+        return null;
     }
 
     // ─── Validation du step 1 (Administrateur) ───
@@ -111,61 +138,38 @@
 
         submitting = true;
 
-        try {
-            const res = await apiFetch("/api/install/validate/admin", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-Install-Token": $installStore.token,
-                },
-                body: JSON.stringify({
-                    server_name: $installStore.form.server.name,
-                    username: $installStore.form.admin.username,
-                    email: $installStore.form.admin.email,
-                    password: $installStore.form.admin.password,
-                }),
-            });
+        const result = await post<AdminData>("validate/admin", {
+            server_name: $installStore.form.server.name,
+            username: $installStore.form.admin.username,
+            email: $installStore.form.admin.email,
+            password: $installStore.form.admin.password,
+        });
+        submitting = false;
+        if (!result) return;
 
-            if (res.status === 401 || res.status === 403) {
-                serverError = $t("server.install_token_invalid_or_done");
-                return;
-            }
-
-            if (!res.ok) {
-                serverError = $t("msg.le_serveur_ne_repond_pas_reessayez_dans");
-                return;
-            }
-
-            const result: HttpResponse<AdminData> = localizeErrors(await res.json());
-
-            if (!result.valid) {
-                // Les erreurs du serveur ont déjà la bonne forme
-                errors = result.errors;
-                return;
-            }
-
-            // On reprend les valeurs normalisées (trim) renvoyées par le serveur
-            if (result.data) {
-                $installStore.form.server.name = result.data.server_name;
-                $installStore.form.admin.username = result.data.username;
-                $installStore.form.admin.email = result.data.email;
-            }
-
-            // Étape suivante préremplie (modifiable) : le profil prend le nom du compte,
-            // la bibliothèque un nom simple. Ce qui a déjà été saisi est gardé.
-            if (!$installStore.form.profil.name.trim()) {
-                $installStore.form.profil.name = $installStore.form.admin.username;
-            }
-            if (!$installStore.form.library.name.trim()) {
-                $installStore.form.library.name = $t("msg.ma_musique");
-            }
-
-            nextStep();
-        } catch {
-            serverError = $t("msg.impossible_de_contacter_le_serveur");
-        } finally {
-            submitting = false;
+        if (!result.valid) {
+            // Les erreurs du serveur ont déjà la bonne forme
+            errors = result.errors;
+            return;
         }
+
+        // On reprend les valeurs normalisées (trim) renvoyées par le serveur
+        if (result.data) {
+            $installStore.form.server.name = result.data.server_name;
+            $installStore.form.admin.username = result.data.username;
+            $installStore.form.admin.email = result.data.email;
+        }
+
+        // Étape suivante préremplie (modifiable) : le profil prend le nom du compte,
+        // la bibliothèque un nom simple. Ce qui a déjà été saisi est gardé.
+        if (!$installStore.form.profil.name.trim()) {
+            $installStore.form.profil.name = $installStore.form.admin.username;
+        }
+        if (!$installStore.form.library.name.trim()) {
+            $installStore.form.library.name = $t("msg.ma_musique");
+        }
+
+        nextStep();
     }
 
     // ─── Validation du step 2 (Profil & bibliothèque) ───
@@ -179,50 +183,27 @@
 
         submitting = true;
 
-        try {
-            const res = await apiFetch("/api/install/validate/library", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-Install-Token": $installStore.token,
-                },
-                body: JSON.stringify({
-                    profil_name: $installStore.form.profil.name,
-                    library_name: $installStore.form.library.name,
-                    paths: $installStore.form.library.paths,
-                }),
-            });
+        const result = await post<LibraryData>("validate/library", {
+            profil_name: $installStore.form.profil.name,
+            library_name: $installStore.form.library.name,
+            paths: $installStore.form.library.paths,
+        });
+        submitting = false;
+        if (!result) return;
 
-            if (res.status === 401 || res.status === 403) {
-                serverError = $t("server.install_token_invalid_or_done");
-                return;
-            }
-
-            if (!res.ok) {
-                serverError = $t("msg.le_serveur_ne_repond_pas_reessayez_dans");
-                return;
-            }
-
-            const result: HttpResponse<LibraryData> = localizeErrors(await res.json());
-
-            if (!result.valid) {
-                errors = result.errors;
-                return;
-            }
-
-            // On reprend les valeurs normalisées renvoyées par le serveur
-            if (result.data) {
-                $installStore.form.profil.name = result.data.profil_name;
-                $installStore.form.library.name = result.data.library_name;
-                $installStore.form.library.paths = result.data.paths;
-            }
-
-            nextStep();
-        } catch {
-            serverError = $t("msg.impossible_de_contacter_le_serveur");
-        } finally {
-            submitting = false;
+        if (!result.valid) {
+            errors = result.errors;
+            return;
         }
+
+        // On reprend les valeurs normalisées renvoyées par le serveur
+        if (result.data) {
+            $installStore.form.profil.name = result.data.profil_name;
+            $installStore.form.library.name = result.data.library_name;
+            $installStore.form.library.paths = result.data.paths;
+        }
+
+        nextStep();
     }
 
     // ─── Finalisation (step 3) ───
@@ -261,7 +242,7 @@
         {
             icon: "lucide:library",
             label: $t("msg.bibliotheque"),
-            value: $installStore.form.library.name || "Aucune pour l'instant",
+            value: $installStore.form.library.name || $t("msg.aucune_pour_l_instant"),
             detail: $installStore.form.library.paths.length > 0
                 ? $t("msg.p0_dossier_s_le_scan_demarrera_depuis_le", { p0: $installStore.form.library.paths.length })
                 : $t("msg.vous_pourrez_la_creer_plus_tard_dans_les"),
@@ -274,54 +255,31 @@
 
         installing = true;
 
-        try {
-            const res = await apiFetch("/api/install/run", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-Install-Token": $installStore.token,
-                },
-                body: JSON.stringify({
-                    server_name: $installStore.form.server.name,
-                    username: $installStore.form.admin.username,
-                    email: $installStore.form.admin.email,
-                    password: $installStore.form.admin.password,
-                    profil_name: $installStore.form.profil.name,
-                    library_name: $installStore.form.library.name,
-                    paths: $installStore.form.library.paths,
-                }),
-            });
+        const result = await post<boolean>("run", {
+            server_name: $installStore.form.server.name,
+            username: $installStore.form.admin.username,
+            email: $installStore.form.admin.email,
+            password: $installStore.form.admin.password,
+            profil_name: $installStore.form.profil.name,
+            library_name: $installStore.form.library.name,
+            paths: $installStore.form.library.paths,
+        });
+        installing = false;
+        if (!result) return;
 
-            if (res.status === 401 || res.status === 403) {
-                serverError = $t("server.install_token_invalid_or_done");
-                return;
-            }
-
-            if (!res.ok) {
-                serverError = $t("msg.le_serveur_ne_repond_pas_reessayez_dans");
-                return;
-            }
-
-            const result: HttpResponse<boolean> = localizeErrors(await res.json());
-
-            if (!result.valid) {
-                //Les messages s'afficheront sous les champs en revenant en arrière
-                errors = result.errors;
-                serverError = $t("server.install_final_failed");
-                return;
-            }
-
-            //La session est posée en cookie par le serveur : on est connecté. L'écran de
-            //félicitations reste affiché jusqu'au clic sur « Ouvrir RustMusic »
-            installedLibrary = $installStore.form.library.paths.length > 0
-                ? $installStore.form.library.name || $t("msg.la_bibliotheque")
-                : null;
-            installDone = true;
-        } catch {
-            serverError = $t("msg.impossible_de_contacter_le_serveur");
-        } finally {
-            installing = false;
+        if (!result.valid) {
+            //Les messages s'afficheront sous les champs en revenant en arrière
+            errors = result.errors;
+            serverError = $t("server.install_final_failed");
+            return;
         }
+
+        //La session est posée en cookie par le serveur : on est connecté. L'écran de
+        //félicitations reste affiché jusqu'au clic sur « Ouvrir RustMusic »
+        installedLibrary = $installStore.form.library.paths.length > 0
+            ? $installStore.form.library.name || $t("msg.la_bibliotheque")
+            : null;
+        installDone = true;
     }
 
     // Passer cette étape : ni profil ni bibliothèque à l'installation,

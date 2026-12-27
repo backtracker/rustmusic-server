@@ -22,7 +22,7 @@ use crate::repository::settings::SettingsRepository;
 use crate::repository::user::UserRepository;
 use crate::repository::user_token::{INVITATION, PASSWORD_RESET, UserTokenRepository};
 use crate::request::client::ClientInfo;
-use crate::service::auth::TwoFactorService;
+use crate::service::auth::{ChallengeOutcome, TwoFactorService};
 use crate::service::mail::MailService;
 use crate::utils::date::sql_datetime::sql_datetime;
 
@@ -63,6 +63,15 @@ pub enum LoginOutcome {
     /// Mot de passe validé, double authentification active : le code TOTP
     /// est attendu avec ce défi.
     TwoFactorRequired { challenge: String },
+}
+
+/// Pourquoi l'étape « code » d'une connexion est refusée.
+#[derive(Debug, PartialEq, Eq)]
+pub enum CodeRefusal {
+    /// Code faux, ou étape expirée : tout reprendre si le problème persiste.
+    Invalid,
+    /// Code juste mais déjà utilisé : attendre le suivant.
+    AlreadyUsed,
 }
 
 pub struct AuthService;
@@ -135,23 +144,42 @@ impl AuthService {
     }
 
     /// Termine une connexion à double authentification : le code du défi.
-    /// `None` si le défi ou le code ne vaut rien.
+    /// Un code faux compte comme un mauvais
+    /// mot de passe : sans cela, qui connaît le mot de passe pourrait essayer tous les
+    /// codes en rouvrant un défi à chaque fois.
     pub async fn complete_two_factor(
         state: &AppState,
         challenge: &str,
         code: &str,
         client: &ClientInfo,
-    ) -> AppResult<Option<Session>> {
+    ) -> AppResult<Result<Session, CodeRefusal>> {
 
-        let Some(user_id) = TwoFactorService::complete_challenge(state, challenge, code).await? else {
-            return Ok(None);
+        let user_id = match TwoFactorService::complete_challenge(state, challenge, code).await? {
+            ChallengeOutcome::Passed { user_id } => user_id,
+            ChallengeOutcome::WrongCode { user_id } => {
+                UserRepository::register_failed_login(state, &user_id, MAX_FAILED_LOGINS, LOCK_MINUTES).await?;
+                Self::trace_code_refused(state, &user_id, "bad_code", client).await?;
+                return Ok(Err(CodeRefusal::Invalid));
+            }
+            //Le bon code, trop tôt : pas un essai au hasard, il ne verrouille pas le compte
+            ChallengeOutcome::UsedCode { user_id } => {
+                Self::trace_code_refused(state, &user_id, "used_code", client).await?;
+                return Ok(Err(CodeRefusal::AlreadyUsed));
+            }
+            ChallengeOutcome::Closed => return Ok(Err(CodeRefusal::Invalid)),
         };
 
         let Some(user) = UserRepository::find_identity_by_id(state, &user_id).await?.filter(|u| u.is_active) else {
-            return Ok(None);
+            return Ok(Err(CodeRefusal::Invalid));
         };
 
-        Ok(Some(Self::signed_in(state, &user.id, &user.username, &user.username, client).await?))
+        Ok(Ok(Self::signed_in(state, &user.id, &user.username, &user.username, client).await?))
+    }
+
+    async fn trace_code_refused(state: &AppState, user_id: &str, reason: &str, client: &ClientInfo) -> AppResult<()> {
+        let username = UserRepository::find_identity_by_id(state, user_id).await?.map(|u| u.username).unwrap_or_default();
+        Self::trace(state, Some(user_id), &username, status::FAILED, Some(reason), client).await;
+        Ok(())
     }
 
     /// Connexion réussie : échecs remis à zéro, session ouverte, trace.
@@ -230,6 +258,10 @@ impl AuthService {
             return Err(expired());
         }
 
+        //Avant la rotation : si l'access token ne peut pas être préparé, l'ancien
+        //refresh token reste valable et le client peut réessayer
+        let access_token = Self::access_token(state, &user.id, &user.username).await?;
+
         let refresh_token = Crypto::random_token(48);
         let refresh_expires_in = state.config.refresh_token_expiration;
 
@@ -250,7 +282,7 @@ impl AuthService {
 
         Ok(Session {
             id: session.id,
-            access_token: Self::access_token(state, &user.id, &user.username).await?,
+            access_token,
             expires_in: state.config.jwt_expiration,
             refresh_token,
             refresh_expires_in,
@@ -350,14 +382,16 @@ impl AuthService {
     // ─── Compte ───
 
     /// Change le mot de passe d'un compte connecté. Les autres appareils sont
-    /// déconnectés, celui qui fait la demande (`keep_refresh_token`) reste
-    /// connecté. `false` si le mot de passe actuel est faux.
+    /// déconnectés, celui qui fait la demande reste connecté : `keep_refresh_token`
+    /// (cookie d'un navigateur) ou `keep_session_id` (session nommée par une
+    /// application). `false` si le mot de passe actuel est faux.
     pub async fn change_password(
         state: &AppState,
         user_id: &str,
         current: &str,
         password: &str,
         keep_refresh_token: Option<&str>,
+        keep_session_id: Option<&str>,
     ) -> AppResult<bool> {
 
         let Some(stored) = UserRepository::find_password_hash(state, user_id).await? else {
@@ -379,7 +413,7 @@ impl AuthService {
 
         let mut tx = state.db.pool().begin().await?;
         UserRepository::update_password(&mut tx, user_id, &hash).await?;
-        SessionRepository::revoke_others(&mut tx, user_id, &keep).await?;
+        SessionRepository::revoke_others(&mut tx, user_id, &keep, keep_session_id.unwrap_or_default()).await?;
         tx.commit().await?;
 
         Ok(true)
@@ -521,6 +555,7 @@ pub(super) fn sql_datetime_in(seconds: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::repository::two_factor::TwoFactorRepository;
     use crate::service::auth::TwoFactorService;
     use crate::test_support::TestServer;
 
@@ -641,15 +676,98 @@ mod tests {
             panic!("le code aurait dû être demandé");
         };
 
-        assert!(AuthService::complete_two_factor(&state, &challenge, "000000", &client()).await.unwrap().is_none());
+        assert!(AuthService::complete_two_factor(&state, &challenge, "000000", &client()).await.unwrap().is_err());
         let session = AuthService::complete_two_factor(&state, &challenge, &codes[0].to_lowercase(), &client())
             .await
             .unwrap();
-        assert!(session.is_some());
+        assert!(session.is_ok());
 
         //Défi clos, code de secours consommé
-        assert!(AuthService::complete_two_factor(&state, &challenge, &codes[1], &client()).await.unwrap().is_none());
+        assert!(AuthService::complete_two_factor(&state, &challenge, &codes[1], &client()).await.unwrap().is_err());
         assert_eq!(TwoFactorService::status(&state, "user-1").await.unwrap().recovery_codes_left, 9);
+
+        server.cleanup().await;
+    }
+
+    /// Active la double authentification de `user-1` et rend ses codes de secours.
+    async fn enable_two_factor(state: &AppState) -> Vec<String> {
+        let setup = TwoFactorService::setup(state, "user-1", "david").await.unwrap();
+        let secret = crate::security::totp::base32_decode(&setup.secret).unwrap();
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+        TwoFactorService::enable(state, "user-1", &crate::security::totp::code_for(&secret, now)).await.unwrap().unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_new_setup_does_not_switch_two_factor_off() {
+        let server = TestServer::with_admin().await;
+        let state = &server.state;
+        enable_two_factor(state).await;
+
+        assert!(matches!(TwoFactorService::setup(state, "user-1", "david").await, Err(AppError::Conflict(_))));
+        assert!(TwoFactorService::is_enabled(state, "user-1").await.unwrap());
+
+        server.cleanup().await;
+    }
+
+    #[tokio::test]
+    async fn a_totp_code_works_only_once() {
+        let server = TestServer::with_admin().await;
+        let state = &server.state;
+        enable_two_factor(state).await;
+        let secret = crate::security::totp::base32_decode(&TwoFactorRepository::find(state, "user-1").await.unwrap().unwrap().secret).unwrap();
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+        let sign_in = async |code: String| {
+            let LoginOutcome::TwoFactorRequired { challenge } = AuthService::login(state, "david", "Corr3ct-Horse!", &client()).await.unwrap() else {
+                panic!("le code aurait dû être demandé");
+            };
+            AuthService::complete_two_factor(state, &challenge, &code, &client()).await.unwrap().map(|_| ())
+        };
+
+        // Le code qui a servi à l'activation, puis le suivant, une fois chacun.
+        let next = crate::security::totp::code_for(&secret, now + 30);
+        assert_eq!(sign_in(crate::security::totp::code_for(&secret, now)).await, Err(CodeRefusal::AlreadyUsed));
+        assert_eq!(sign_in(next.clone()).await, Ok(()));
+        for _ in 0..MAX_FAILED_LOGINS {
+            assert_eq!(sign_in(next.clone()).await, Err(CodeRefusal::AlreadyUsed), "un code déjà utilisé ne verrouille pas le compte");
+        }
+
+        server.cleanup().await;
+    }
+
+    #[tokio::test]
+    async fn wrong_codes_lock_the_account_across_challenges() {
+        let server = TestServer::with_admin().await;
+        let state = &server.state;
+        let codes = enable_two_factor(state).await;
+
+        // Un défi neuf à chaque essai : la limite par défaut du défi ne joue pas.
+        let mut last = String::new();
+        for _ in 0..MAX_FAILED_LOGINS {
+            let LoginOutcome::TwoFactorRequired { challenge } = AuthService::login(state, "david", "Corr3ct-Horse!", &client()).await.unwrap() else {
+                panic!("le code aurait dû être demandé");
+            };
+            assert!(AuthService::complete_two_factor(state, &challenge, "000000", &client()).await.unwrap().is_err());
+            last = challenge;
+        }
+
+        assert!(matches!(AuthService::login(state, "david", "Corr3ct-Horse!", &client()).await.unwrap(), LoginOutcome::Locked));
+        // Le défi encore ouvert est fermé lui aussi, même avec un bon code de secours.
+        assert!(AuthService::complete_two_factor(state, &last, &codes[0], &client()).await.unwrap().is_err());
+
+        server.cleanup().await;
+    }
+
+    #[tokio::test]
+    async fn changing_the_password_keeps_the_app_that_asked() {
+        let server = TestServer::with_admin().await;
+        let state = &server.state;
+        let asking = AuthService::open_session(state, "user-1", "david", &client()).await.unwrap();
+        let other = AuthService::open_session(state, "user-1", "david", &client()).await.unwrap();
+
+        assert!(AuthService::change_password(state, "user-1", "Corr3ct-Horse!", "N0uveau-Mdp!", None, Some(&asking.id)).await.unwrap());
+
+        assert!(AuthService::renew_session(state, &asking.refresh_token, &client()).await.is_ok());
+        assert!(AuthService::renew_session(state, &other.refresh_token, &client()).await.is_err());
 
         server.cleanup().await;
     }

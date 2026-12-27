@@ -5,7 +5,7 @@
 import { get, writable } from "svelte/store";
 
 import { sendJson } from "$lib/api/json";
-import { sendOrToast, toastFailure } from "$lib/api/notify";
+import { toastFailure } from "$lib/api/notify";
 import { player } from "$lib/stores/player/player.store";
 import { serverPanel } from "$lib/stores/ui/panels.store";
 
@@ -48,6 +48,12 @@ function remainingTrackIds(): string[] {
     return s.queue.slice(s.index).map((t) => t.id);
 }
 
+/** La sortie distante qu'on quitte se tait. */
+async function stopRemote(target: OutputTarget) {
+    if (target === "local") await sendJson("/api/local/stop", "POST");
+    if (target === "network") await sendJson("/api/network/stop", "POST");
+}
+
 export const outputStore = {
     subscribe: writer.subscribe,
 
@@ -69,16 +75,16 @@ export const outputStore = {
     /** Recherche des lecteurs du réseau (~3 s côté serveur). */
     async discover() {
         writer.update((s) => ({ ...s, searching: true }));
-        const { result } = await sendJson<NetworkRenderer[]>("/api/network/devices");
-        writer.update((s) => ({ ...s, searching: false, searched: true, renderers: result?.data ?? s.renderers }));
+        const outcome = await sendJson<NetworkRenderer[]>("/api/network/devices");
+        toastFailure(outcome);
+        writer.update((s) => ({ ...s, searching: false, searched: true, renderers: outcome.result?.data ?? s.renderers }));
     },
 
     /** Le son revient dans cet onglet ; la sortie distante s'arrête. */
     async useBrowser() {
-        const target = get(writer).target;
+        const previous = get(writer).target;
         writer.update((s) => ({ ...s, target: "browser" }));
-        if (target === "local") await sendJson("/api/local/stop", "POST");
-        if (target === "network") await sendJson("/api/network/stop", "POST");
+        await stopRemote(previous);
     },
 
     /** La carte son du serveur reprend la file à partir du titre en cours. */
@@ -88,8 +94,10 @@ export const outputStore = {
         const outcome = await sendJson("/api/local/play", "POST", { track_ids: ids });
         if (!toastFailure(outcome)) return false;
         if (get(player).playing) player.toggle();
+        const previous = get(writer).target;
         writer.update((s) => ({ ...s, target: "local" }));
         serverPanel.set("local");
+        if (previous !== "local") await stopRemote(previous);
         return true;
     },
 
@@ -101,11 +109,14 @@ export const outputStore = {
         writer.update((s) => ({ ...s, selected: result?.data?.player.device ?? renderer }));
         const ids = remainingTrackIds();
         if (ids.length > 0) {
-            await sendOrToast("/api/network/play", "POST", { track_ids: ids });
+            // Refus de l'appareil : le son reste où il est
+            if (!toastFailure(await sendJson("/api/network/play", "POST", { track_ids: ids }))) return false;
             if (get(player).playing) player.toggle();
         }
+        const previous = get(writer).target;
         writer.update((s) => ({ ...s, target: "network" }));
         serverPanel.set("network");
+        if (previous !== "network") await stopRemote(previous);
         return true;
     },
 

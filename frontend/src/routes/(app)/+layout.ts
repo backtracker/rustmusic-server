@@ -11,6 +11,7 @@ import type { HttpResponse } from "$lib/types/common/http-response";
 import type { MeData } from "$lib/types/response/account";
 import { versions } from "$lib/stores/library/versions.store";
 import { settingsStore } from "$lib/stores/settings/settings.store";
+import { activeProfil } from "$lib/stores/profil/profil.store";
 
 // Garde des pages account : pas de session valide → login.
 // Le cookie HttpOnly part tout seul avec le fetch (même origine).
@@ -42,6 +43,9 @@ export const load: LayoutLoad = async ({ fetch, parent, url, untrack, depends })
     if (!result.valid || !result.data) {
         error(503, get(t)("server.error_server_unavailable"));
     }
+
+    // Le profil retenu par cet appareil n'est plus à ce compte (supprimé ailleurs, autre compte)
+    if (!result.data.profils.some((p) => p.id === get(activeProfil))) activeProfil.set(null);
 
     // À l'ouverture ; ensuite, le layout de l'application garde la page (navigation interne).
     if (result.data.user.must_change_password && untrack(() => url.pathname) !== PASSWORD_PAGE) {

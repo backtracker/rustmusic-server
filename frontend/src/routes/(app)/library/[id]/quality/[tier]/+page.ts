@@ -2,6 +2,7 @@ import type { PageLoad } from "./$types";
 import { get } from "svelte/store";
 
 import { sendJson } from "$lib/api/json";
+import { fetchList } from "$lib/api/notify";
 import { versions } from "$lib/stores/library/versions.store";
 import { t } from "$lib/i18n/i18n";
 import { qualityLevels, soundsOf, tierByKey } from "$lib/utils/quality";
@@ -19,7 +20,7 @@ export const load: PageLoad = async ({ params, url, fetch }) => {
 
     const [albums, artists] = await Promise.all([
         versions.albums(`${base}/albums`, fetch),
-        sendJson<ArtistListRow[]>(`${base}/artists`, "GET", undefined, fetch),
+        fetchList<ArtistListRow>(`${base}/artists`, fetch),
     ]);
     const niveau = tier ? qualityLevels(albums, noFormat).find((n) => n.tier.key === tier.key) ?? null : null;
     const choisis = niveau ? (groupe == null ? niveau.albums : niveau.groups.find((g) => g.label === groupe)?.albums ?? null) : null;
@@ -35,7 +36,7 @@ export const load: PageLoad = async ({ params, url, fetch }) => {
         niveau,
         albums: choisis ?? [],
         sounds,
-        allArtists: artists.result?.data ?? [],
+        allArtists: artists,
         tracks: get(versions).onMain(tracks?.result?.data ?? []),
         erreur: !niveau || !choisis || (tracks !== null && !tracks.result?.valid),
     };

@@ -38,7 +38,9 @@
     import PlayerPlaylistButton from "$lib/components/player/PlayerPlaylistButton.svelte";
     import TrackFixPopin from "$lib/components/tags/TrackFixPopin.svelte";
     import { eventToBinding, findAction, resolveShortcuts, type ShortcutAction } from "$lib/config/shortcuts";
-    import { CHAINE, TEINTE, dsdLabel, isDsd, isTranscoded, minutesSeconds, pipelineMode, readableRate } from "$lib/utils/audioChain";
+    import { CHAINE, TEINTE, isTranscoded, minutesSeconds, pipelineMode, soundLabel } from "$lib/utils/audioChain";
+    import { copyText } from "$lib/utils/clipboard";
+    import { keyTaken } from "$lib/utils/keyboard";
     import { isCueTrack, splitPath } from "$lib/utils/trackPath";
     import { dateToYear } from "$lib/utils/date";
 
@@ -91,12 +93,9 @@
     }
 
     // ─── Ligne d'état ───
-    const dsd = $derived(isDsd(track?.audio_format));
+    const son = $derived(track ? soundLabel(track, $lang) : null);
     const transcode = $derived(track ? isTranscoded(track) : false);
-    const format = $derived(!track ? null : dsd ? dsdLabel(track.sample_rate) : ((track.audio_format ?? track.extension)?.toUpperCase() ?? null));
-    const frequence = $derived(track?.sample_rate ? readableRate(track.sample_rate, $lang) : null);
-    // « 16 bit · 44,1 kHz » ; le DSD n'a qu'une fréquence.
-    const qualite = $derived([track?.bits_per_sample && !dsd ? `${track.bits_per_sample} bit` : null, frequence].filter(Boolean).join(" · "));
+
     const debitTaille = $derived(
         [track?.bitrate ? `${track.bitrate} kbit/s` : null, track?.size ? $t("player.size_mb").replace("{n}", String(Math.round(track.size / 1024 / 1024))) : null]
             .filter(Boolean)
@@ -105,7 +104,7 @@
     // Économie de données (Réglages › Général) : le flux est de l'AAC à ce débit.
     const economie = $derived($settingsStore.stream_quality && track ? lossyBitrate() : 0);
     const chaine = $derived.by(() => {
-        const m = pipelineMode(track);
+        const m = pipelineMode(track, economie);
         return m ? CHAINE[m] : null;
     });
     let showPipelinePopover = $state(false);
@@ -125,13 +124,9 @@
     let copie = $state(false);
     async function copyPath() {
         if (!track) return;
-        try {
-            await navigator.clipboard.writeText(track.path);
-            copie = true;
-            setTimeout(() => (copie = false), 1500);
-        } catch {
-            // presse-papiers refusé (contexte non sécurisé) : rien à copier
-        }
+        if (!(await copyText(track.path))) return;
+        copie = true;
+        setTimeout(() => (copie = false), 1500);
     }
 
     const libelleRepetition = $derived(
@@ -139,23 +134,12 @@
     );
 
     // ─── Raccourcis clavier hors des champs de saisie (« ? » pour la liste) ───
-    let muted: number | null = null;
-    function toggleMute() {
-        if (muted === null) {
-            muted = $player.volume;
-            player.setVolume(0);
-        } else {
-            player.setVolume(muted || 0.8);
-            muted = null;
-        }
-    }
 
     // Touches réglables (Réglages › Raccourcis, 0.4) ; les autres restent fixes.
     const raccourcis = $derived(resolveShortcuts($settingsStore.shortcuts));
 
     function onKey(event: KeyboardEvent) {
-        const target = event.target as HTMLElement;
-        if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable || target.getAttribute?.("role") === "slider") return;
+        if (keyTaken(event)) return;
 
         const playing = !!(track || media);
         const reglables: Partial<Record<ShortcutAction, () => void>> = {
@@ -166,7 +150,7 @@
             previous: () => player.previous(),
             volumeUp: () => player.setVolume($player.volume + 0.05),
             volumeDown: () => player.setVolume($player.volume - 0.05),
-            mute: toggleMute,
+            mute: () => player.toggleMute(),
             toggleMini: () => toggleMiniPlayer(),
             openSettings: () => goto("/account/settings/general"),
         };
@@ -372,7 +356,7 @@
                     <div class="flex items-center gap-3 w-full font-mono text-[11px] tabular-nums text-(--lc-mu)">
                         <span class="min-w-9 text-right">{minutesSeconds(position)}</span>
                         <div class="flex-1 min-w-0">
-                            <PlayerProgressBar position={percent} marks={duration ? listeChapitres.map((c) => (c.start / duration) * 100) : []}
+                            <PlayerProgressBar position={percent} disabled={!duration} marks={duration ? listeChapitres.map((c) => (c.start / duration) * 100) : []}
                                                onseek={(p) => duration && player.seek((p / 100) * duration)} />
                         </div>
                         <span class="min-w-9">{minutesSeconds(duration)}</span>
@@ -420,7 +404,6 @@
                 <div class="shrink-0 flex items-center gap-2 whitespace-nowrap">
                     {#if st?.codec}<span class="h-5 px-1.5 flex items-center rounded-[5px] text-[10px] font-bold tracking-[0.06em] bg-(--lc-fmt-bg) text-(--lc-fmt-tx)">{st.codec}</span>{/if}
                     {#if st?.bitrate}<span class="font-mono font-medium text-(--lc-tx)">{st.bitrate} kbit/s</span>{/if}
-                    {#if st?.reduced_quality}<span class="text-amber-600 dark:text-amber-400" title={$t("radios.reduced_quality")}>{$t("radios.reduced_short")}</span>{/if}
                 </div>
                 {#if st}
                     <span class="w-px h-3.5 shrink-0 bg-(--lc-trait) max-md:hidden"></span>
@@ -436,10 +419,10 @@
                     onmouseenter={() => (showPipelinePopover = true)}
                     onmouseleave={() => (showPipelinePopover = false)}
                 >
-                    {#if format}
-                        <span class="h-5 px-1.5 flex items-center rounded-[5px] text-[10px] font-bold tracking-[0.06em] bg-(--lc-fmt-bg) text-(--lc-fmt-tx)">{format}</span>
+                    {#if son?.format}
+                        <span class="h-5 px-1.5 flex items-center rounded-[5px] text-[10px] font-bold tracking-[0.06em] bg-(--lc-fmt-bg) text-(--lc-fmt-tx)">{son.format}</span>
                     {/if}
-                    {#if qualite}<span class="font-mono font-medium text-(--lc-tx)">{qualite}</span>{/if}
+                    {#if son?.quality}<span class="font-mono font-medium text-(--lc-tx)">{son.quality}</span>{/if}
                     {#if economie}
                         <span class="font-mono text-amber-600 dark:text-amber-400" title={$t("server.stream_lossy").replace("{k}", String(economie))}>→ AAC {economie}</span>
                     {:else if transcode}<span class="font-mono text-amber-600 dark:text-amber-400">→ FLAC</span>{/if}
@@ -484,7 +467,7 @@
 
             <div class="min-w-0 ml-auto flex items-center gap-1.5">
                 {#if chaine && $outputStore.target === "browser" && !media}
-                    <span class="{pastille} {chaine.teinte} max-sm:hidden" title={$t(chaine.desc)}>
+                    <span class="{pastille} {chaine.teinte} max-sm:hidden" title={$t(chaine.desc).replace("{k}", String(economie))}>
                         <span class="w-1.5 h-1.5 rounded-full bg-current"></span>{$t(chaine.cle)}
                     </span>
                 {/if}
@@ -522,7 +505,7 @@
         <!-- Détail de la chaîne audio, posé sur le bord haut de la carte. -->
         {#if showPipelinePopover && track}
             <div class="absolute bottom-full left-2 mb-2 z-50 pointer-events-none">
-                <PipelineInfoPopover {track} />
+                <PipelineInfoPopover {track} lossy={economie} />
             </div>
         {/if}
 

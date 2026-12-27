@@ -11,10 +11,10 @@ use crate::app::platform::runtime::spawn_blocking;
 use crate::core::playlist::m3u::exact_key;
 use crate::repository::library::library_dirs_repository::LibraryDirRepository;
 use crate::repository::library::library_repository::LibraryRepository;
-use crate::repository::playlist::cover_repository::CoverRepository;
 use crate::repository::playlist::found_playlist_repository::{FoundPlaylistRepository, FoundPlaylistRow};
 use crate::repository::playlist::playlist_item_repository::PlaylistItemRepository;
 use crate::repository::playlist::playlist_repository::PlaylistRepository;
+use crate::service::playlist::sidebar_covers::covers_of_tracks;
 use crate::service::playlist::m3u_service::{self, LocalIndex, M3uImport, ReadList};
 use crate::utils::files::reader::Listing;
 
@@ -122,7 +122,7 @@ pub async fn load(pool: &SqlitePool, library_id: i64) -> Result<FoundLists, Stri
             file,
             total: list.total(),
             found: list.ids.len(),
-            covers: covers(pool, &list.ids).await,
+            covers: covers_of_tracks(pool, &list.ids).await.unwrap_or_default(),
             refused: row.status == "refused",
             name: list.name,
         });
@@ -146,7 +146,7 @@ pub async fn import(pool: &SqlitePool, library_id: i64, chosen: &[i64], refused:
         if refused.contains(&row.id) {
             FoundPlaylistRepository::set_status(pool, row.id, "refused").await.map_err(text)?;
         } else if chosen.contains(&row.id) {
-            let done = match std::fs::read(&row.path) {
+            let done = match tokio::fs::read(&row.path).await {
                 Ok(content) => m3u_service::create(pool, profile, m3u_service::read(&index, Path::new(&row.path), content)).await?,
                 Err(e) => {
                     tracing::warn!("Playlist illisible : {}: {e}", row.path);
@@ -163,19 +163,6 @@ pub async fn import(pool: &SqlitePool, library_id: i64, chosen: &[i64], refused:
         }
     }
     Ok(report)
-}
-
-/// Les premières pochettes d'une liste, une par album.
-async fn covers(pool: &SqlitePool, ids: &[String]) -> Vec<String> {
-    let ids = &ids[..ids.len().min(200)];
-    let found: HashMap<String, String> = CoverRepository::of_tracks(pool, ids).await.unwrap_or_default().into_iter().collect();
-    let mut covers: Vec<String> = Vec::new();
-    for cover in ids.iter().filter_map(|id| found.get(id)) {
-        if covers.len() < 4 && !covers.contains(cover) {
-            covers.push(cover.clone());
-        }
-    }
-    covers
 }
 
 fn text(error: sqlx::Error) -> String {

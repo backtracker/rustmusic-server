@@ -39,7 +39,11 @@ export function draw(libraryId: number, cle: string, source: SourceMix): Promise
     const k = `${libraryId}|${cle}|${day}`;
     let tirage = cache.get(k);
     if (!tirage) {
-        tirage = sendJson<TrackListRow[]>(mixUrl(libraryId, source)).then(({ result }) => result?.data ?? []);
+        tirage = sendJson<TrackListRow[]>(mixUrl(libraryId, source)).then(({ result }) => {
+            // Un échec ne vaut pas pour la journée : la prochaine demande retentera
+            if (!result?.valid) cache.delete(k);
+            return result?.data ?? [];
+        });
         cache.set(k, tirage);
     }
     return tirage;

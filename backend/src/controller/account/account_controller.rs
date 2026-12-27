@@ -20,17 +20,15 @@ use karbon::security::AuthGuard;
 use karbon::storage::{AllowedMimes, UploadConfig, handle_upload};
 
 use crate::controller::auth::user_id;
-use crate::repository::profil::ProfilRepository;
+use crate::repository::profil::{DEFAULT_PROFIL, ProfilRepository};
 use crate::repository::user::UserRepository;
 use crate::request::account::account::UpdateAccountRequest;
 use crate::request::account::profil::ProfilRequest;
 use crate::response::account::{MeResponse, ProfilData};
+use crate::service::user::RemovalService;
 use crate::utils::http::http_response::{FieldErrors, HttpResponse};
-use crate::utils::storage::data_path;
+use crate::utils::storage::avatar::{avatars_dir, remove_avatar_file};
 use crate::validator::{color, profil, string, user};
-
-/// Dossier des avatars, dans le dossier de données.
-const AVATARS: &str = "avatars";
 
 /// Taille maximale d'un avatar.
 const AVATAR_MAX_BYTES: u64 = 5 * 1024 * 1024;
@@ -73,7 +71,7 @@ impl AccountController {
 
         // Nom affiché (facultatif)
         if !display_name.is_empty()
-            && (!string::validate_length(display_name, 2, 128) || !string::validate_no_control_chars(display_name))
+            && !string::validate_label(display_name, 2, 128)
         {
             errors.add("display_name", "display_name_length", "Le nom affiché doit faire entre 2 et 128 caractères.");
         }
@@ -90,7 +88,7 @@ impl AccountController {
         }
 
         let display_name = (!display_name.is_empty()).then_some(display_name);
-        UserRepository::update_identity(&state, user_id, display_name, email).await?;
+        UserRepository::update_identity(state.db.pool(), user_id, display_name, email).await?;
 
         Ok(Json(HttpResponse::ok(true)))
     }
@@ -155,13 +153,12 @@ impl AccountController {
 
         let mut errors = FieldErrors::new();
 
-        if id == 1 || ProfilRepository::find_by_user(&state, user_id).await?.len() <= 1 {
+        if id == DEFAULT_PROFIL || ProfilRepository::find_by_user(&state, user_id).await?.len() <= 1 {
             errors.add("profil", "profile_not_deletable", "Ce profil ne peut pas être supprimé.");
             return Ok(Json(HttpResponse::invalid(errors)));
         }
 
-        ProfilRepository::delete(&state, id, user_id).await?;
-        remove_avatar_file(profil.avatar.as_deref());
+        RemovalService::delete_profil(&state, id, profil.avatar).await?;
 
         Ok(Json(HttpResponse::ok(true)))
     }
@@ -178,7 +175,7 @@ impl AccountController {
 
         let profil = owned_profil(&state, id, user_id(&auth)?).await?;
 
-        let config = UploadConfig::new(data_path(AVATARS))
+        let config = UploadConfig::new(avatars_dir())
             .max_file_size(AVATAR_MAX_BYTES)
             .max_files(1)
             .allowed_mimes(AllowedMimes::images());
@@ -223,7 +220,7 @@ impl AccountController {
 
         //Le nom vient de la base (posé par l'upload), jamais de la requête
         let name = profil.avatar.ok_or_else(missing)?;
-        let bytes = tokio::fs::read(data_path(AVATARS).join(&name)).await.map_err(|_| missing())?;
+        let bytes = tokio::fs::read(avatars_dir().join(&name)).await.map_err(|_| missing())?;
 
         Ok((
             [(CONTENT_TYPE, image_mime(&name)), (CACHE_CONTROL, "private, max-age=86400")],
@@ -240,16 +237,16 @@ async fn owned_profil(state: &AppState, id: i64, user_id: &str) -> AppResult<Pro
         .ok_or_else(|| AppError::NotFound("Ce profil n'existe pas.".into()))
 }
 
-/// Erreurs de validation d'un profil, `None` s'il est valide.
 /// L'icône demandée ; vide : aucune (l'initiale du nom).
 fn profil_icon(payload: &ProfilRequest) -> Option<&str> {
     payload.icon.as_deref().map(str::trim).filter(|i| !i.is_empty())
 }
 
+/// Erreurs de validation d'un profil, `None` s'il est valide.
 fn validate_profil(name: &str, color_value: &str, icon: Option<&str>) -> Option<FieldErrors> {
     let mut errors = FieldErrors::new();
 
-    if !string::validate_length(name, 2, 64) || !string::validate_no_control_chars(name) {
+    if !string::validate_label(name, 2, 64) {
         errors.add("name", "profile_name_length", "Le nom du profil doit faire entre 2 et 64 caractères.");
     }
 
@@ -262,13 +259,6 @@ fn validate_profil(name: &str, color_value: &str, icon: Option<&str>) -> Option<
     }
 
     (!errors.is_empty()).then_some(errors)
-}
-
-/// Supprime l'ancien fichier d'avatar (sans erreur s'il a déjà disparu).
-fn remove_avatar_file(avatar: Option<&str>) {
-    if let Some(name) = avatar {
-        let _ = std::fs::remove_file(data_path(AVATARS).join(name));
-    }
 }
 
 /// Type MIME d'une image d'après l'extension que l'upload lui a donnée.

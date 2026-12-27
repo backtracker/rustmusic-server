@@ -1,15 +1,13 @@
 <script lang="ts">
 // Page d'un compositeur (tag `composer`), 0.4 : ses albums, ses morceaux ou ses interprètes (`?vue=`), comme un genre.
 import Icon from "@iconify/svelte";
-import { goto } from "$app/navigation";
 import { page } from "$app/state";
-import { t, lang } from "$lib/i18n/i18n";
+import { t, tc } from "$lib/i18n/i18n";
 import { formatNumber } from "$lib/utils/format";
 import { sendJson } from "$lib/api/json";
 import { handleTracksPlay } from "$lib/actions/library/PlayAction";
-import { resetTagCache, sortTracks, type SortDir } from "$lib/config/trackColumns";
+import { sortTracks, type SortDir } from "$lib/config/trackColumns";
 import { listenDuration } from "$lib/utils/date";
-import { sortKey, comparerNaturel, compareYears } from "$lib/utils/sortKey";
 import { readLocal, writeLocal } from "$lib/utils/storage";
 import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
 import ArtistAvatar from "$lib/components/ui/image/ArtistAvatar.svelte";
@@ -21,9 +19,10 @@ import ChipLink from "$lib/components/ui/link/ChipLink.svelte";
 import ViewModeSwitch from "$lib/components/ui/input/ViewModeSwitch.svelte";
 import SelectionToggle from "$lib/components/ui/selection/SelectionToggle.svelte";
 import CollectionContextMenu from "$lib/components/ui/contextmenu/CollectionContextMenu.svelte";
-import CollectionBrowser, { type TriAlbums } from "$lib/components/library/common/CollectionBrowser.svelte";
+import CollectionBrowser from "$lib/components/library/common/CollectionBrowser.svelte";
 import { filterAlbums, filterTracks, readPageFilters, writePageFilters } from "$lib/utils/pageFilters";
-import type { ArtistListRow as Artist } from "$lib/types/response/library";
+import { setAddressParam } from "$lib/utils/address";
+import { byPresence, sortAlbums, type AlbumSort } from "$lib/utils/collection";
 
 let { data } = $props();
 
@@ -34,14 +33,12 @@ const filtres = $derived(readPageFilters(page.url.searchParams, []));
 const albumParId = $derived(new Map(data.albums.map((a) => [a.id, a])));
 const tracks = $derived(filterTracks(data.tracks, filtres, albumParId));
 const isAdmin = $derived(data.me?.user.role === "admin");
-const composerHref = (n: string) => `/library/${libraryId}/composers/${encodeURIComponent(n)}`;
 
 let defilement = $state<HTMLDivElement | null>(null);
 
-// Autre compositeur : le cache des tags et le défilement repartent de zéro.
+// Autre compositeur : retour en haut de page.
 $effect(() => {
-  void data.tracks;
-  resetTagCache();
+  void [libraryId, nom];
   defilement?.scrollTo({ top: 0 });
 });
 
@@ -49,56 +46,48 @@ $effect(() => {
 const commeArtiste = $derived(data.artists.find((a) => a.name.trim().toLowerCase() === nom.trim().toLowerCase()) ?? null);
 // Sinon sa photo de compositeur : connue, ou cherchée sur Deezer à la première visite
 // (les images de compositeurs sont communes au serveur : la recherche est réservée aux administrateurs).
+const photoConnue = $derived(commeArtiste?.thumbnail_path ?? data.composer?.thumbnail_path ?? null);
 let photoTrouvee = $state<string | null>(null);
 $effect(() => {
   const n = nom;
   photoTrouvee = null;
-  if (!n || !isAdmin || commeArtiste?.thumbnail_path || data.composer?.thumbnail_path) return;
+  if (!n || !isAdmin || photoConnue) return;
   let perime = false;
   sendJson<string | null>("/api/covers/composers/fetch", "POST", { name: n }).then(({ result }) => {
     if (!perime) photoTrouvee = result?.data ?? null;
   });
   return () => { perime = true; };
 });
-const photo = $derived(commeArtiste?.thumbnail_path ?? data.composer?.thumbnail_path ?? photoTrouvee);
+const photo = $derived(photoConnue ?? photoTrouvee);
 
 // ─── Albums et interprètes (tirés de ses morceaux) ───
-const byTitle = (x: string, y: string) => comparerNaturel.compare(sortKey(x), sortKey(y));
 // Le dernier tri des albums choisi sur une page de compositeur (#104).
-const TRIS_ALBUMS: TriAlbums[] = ["year", "title", "artist"];
+const TRIS_ALBUMS: AlbumSort[] = ["year", "title", "artist"];
 const triLu = readLocal("compositeur:triAlbums", "year");
-let triAlbums = $state<TriAlbums>(TRIS_ALBUMS.find((k) => k === triLu) ?? "year");
+let triAlbums = $state<AlbumSort>(TRIS_ALBUMS.find((k) => k === triLu) ?? "year");
 $effect(() => writeLocal("compositeur:triAlbums", triAlbums));
 const albumsCompositeur = $derived.by(() => {
   const ids = new Set(data.tracks.map((x) => x.album_id).filter(Boolean));
   return data.albums.filter((a) => ids.has(a.id));
 });
-const albums = $derived.by(() => {
-  return [...filterAlbums(albumsCompositeur, filtres)].sort((x, y) =>
-    triAlbums === "title" ? byTitle(x.title, y.title)
-    : triAlbums === "artist" ? byTitle(x.artist ?? "", y.artist ?? "") || compareYears(x.year, y.year, false)
-    : compareYears(x.year, y.year, false) || byTitle(x.title, y.title));
-});
+const albums = $derived(sortAlbums(filterAlbums(albumsCompositeur, filtres), triAlbums));
 type Vue = "albums" | "morceaux" | "interpretes";
 const vue = $derived.by((): Vue => {
   const v = page.url.searchParams.get("vue");
   return v === "morceaux" || v === "interpretes" || v === "albums" ? v : albums.length ? "albums" : "morceaux";
 });
-function setView(v: string) {
-  const url = new URL(page.url.href);
-  url.searchParams.set("vue", v);
-  goto(url.pathname + url.search, { replaceState: true, noScroll: true, keepFocus: true });
-}
+// La vue des interprètes, filtres gardés.
+const lienInterpretes = $derived.by(() => {
+  const p = new URLSearchParams(page.url.searchParams);
+  p.set("vue", "interpretes");
+  return `${page.url.pathname}?${p}`;
+});
+const setView = (v: string) => setAddressParam(page.url, "vue", v);
 
 // Les plus présents d'abord, sans le compositeur lui-même.
-const interpretes = $derived.by((): Artist[] => {
-  const n = new Map<string, number>();
-  for (const x of tracks) if (x.artist_id && x.artist_id !== commeArtiste?.id) n.set(x.artist_id, (n.get(x.artist_id) ?? 0) + 1);
-  const parId = new Map(data.artists.map((a) => [a.id, a]));
-  return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => parId.get(id)).filter((a): a is Artist => !!a);
-});
+const interpretes = $derived(byPresence(tracks.map((x) => (x.artist_id === commeArtiste?.id ? null : x.artist_id)), data.artists));
 
-const plural = (n: number, un: string, n_: string) => $t(n === 1 ? un : n_);
+const plural = (n: number, un: string, n_: string) => $tc(n, un, n_);
 const duree = $derived(tracks.reduce((s, x) => s + (x.duration ?? 0), 0));
 
 // ─── Tous les titres (affichés par lots de 200) ───
@@ -175,7 +164,7 @@ let menu = $state<{ x: number; y: number } | null>(null);
               <span class="mr-0.5 text-[12.5px] text-(--rg-mu)">{$t("composers_view.performed_by")}</span>
               {#each interpretes.slice(0, 3) as a (a.id)}<ChipLink href={`/library/${libraryId}/artists/${a.id}`} label={a.name} title={$t("composers_view.performer_title")} />{/each}
               {#if interpretes.length > 3}
-                <ChipLink href={`${composerHref(nom)}?vue=interpretes`} label={`+${formatNumber(interpretes.length - 3)}`} title={$t("composers_view.performers")} />
+                <ChipLink href={lienInterpretes} label={`+${formatNumber(interpretes.length - 3)}`} title={$t("composers_view.performers")} />
               {/if}
             </div>
           {/if}

@@ -22,10 +22,10 @@ pub const SERVICE: &str = "_rustmusic._tcp.local";
 /// Méta-requête DNS-SD : « quels types de services y a-t-il ? »
 const SERVICES_META: &str = "_services._dns-sd._udp.local";
 
-const TYPE_A: u16 = 1;
-const TYPE_PTR: u16 = 12;
-const TYPE_TXT: u16 = 16;
-const TYPE_SRV: u16 = 33;
+pub const TYPE_A: u16 = 1;
+pub const TYPE_PTR: u16 = 12;
+pub const TYPE_TXT: u16 = 16;
+pub const TYPE_SRV: u16 = 33;
 const TYPE_ANY: u16 = 255;
 
 const CLASS_IN: u16 = 1;
@@ -305,7 +305,7 @@ fn flush(unique: bool) -> u16 {
 }
 
 /// Un nom en étiquettes (sans compression). Une étiquette est bornée à 63 octets.
-fn write_name(out: &mut Vec<u8>, name: &str) {
+pub fn write_name(out: &mut Vec<u8>, name: &str) {
     for label in name.split('.').filter(|label| !label.is_empty()) {
         let label = truncate(label, 63);
         out.push(label.len() as u8);
@@ -328,9 +328,15 @@ fn truncate(text: &str, max: usize) -> &str {
 
 // ─── Lecture ───
 
-/// Un nom (pointeurs de compression suivis), en minuscules, et la position
-/// qui suit le nom dans le paquet.
-fn read_name(p: &[u8], mut pos: usize) -> Option<(String, usize)> {
+/// Un nom en minuscules, et la position qui suit le nom dans le paquet.
+fn read_name(p: &[u8], pos: usize) -> Option<(String, usize)> {
+    let (labels, end) = read_labels(p, pos)?;
+    Some((labels.join(".").to_ascii_lowercase(), end))
+}
+
+/// Les étiquettes d'un nom telles qu'elles sont écrites (pointeurs de compression suivis), et
+/// la position qui suit le nom dans le paquet.
+pub fn read_labels(p: &[u8], mut pos: usize) -> Option<(Vec<String>, usize)> {
     let mut labels: Vec<String> = Vec::new();
     let mut end = None;
     let mut jumps = 0;
@@ -360,11 +366,11 @@ fn read_name(p: &[u8], mut pos: usize) -> Option<(String, usize)> {
         }
 
         let label = p.get(pos + 1..pos + 1 + len)?;
-        labels.push(String::from_utf8_lossy(label).to_ascii_lowercase());
+        labels.push(String::from_utf8_lossy(label).into_owned());
         pos += 1 + len;
     }
 
-    Some((labels.join("."), end?))
+    Some((labels, end?))
 }
 
 #[cfg(test)]

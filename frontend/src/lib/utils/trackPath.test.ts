@@ -33,5 +33,7 @@ describe("chemin d'une piste dans un fichier plus long", () => {
         expect(pipelineMode(row("/m/a.opus", "OPUS"))).toBe("shared");
         expect(pipelineMode(row("/m/a.opus#cue/1", "OPUS"))).toBe("cue");
         expect(pipelineMode(row("/m/a.dsf#cue/1", "DSF"))).toBe("dsd");
+        // Économie de données : le flux est de l'AAC, même si le navigateur lit le fichier
+        expect(pipelineMode(row("/m/a.opus", "OPUS"), 160)).toBe("lossy");
     });
 });

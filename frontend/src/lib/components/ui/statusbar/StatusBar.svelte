@@ -19,15 +19,16 @@
         const tasks = $libraryStore.tasks;
         if (!tasks) return [] as Task[];
         const list: Task[] = [];
+        const cancelScan = tasks.can_cancel ? "/api/libraries/scan/cancel" : null;
 
         if (tasks.running && tasks["import-progress"]) {
             const p = tasks["import-progress"];
-            list.push({ id: "import", label: $t("msg.import"), icon: "lucide:folder-sync", total: p.total, percent: Math.round(p.percent), detail: p.file_name, cancel: "/api/libraries/scan/cancel" });
+            list.push({ id: "import", label: $t("msg.import"), icon: "lucide:folder-sync", total: p.total, percent: Math.round(p.percent), detail: p.file_name, cancel: cancelScan });
         } else if (tasks.running && tasks["rescan-progress"]) {
             const p = tasks["rescan-progress"];
-            list.push({ id: "rescan", label: $t("msg.analyse_de_p0", { p0: tasks["rescan-start"]?.library_name ?? $t("msg.la_bibliotheque") }), icon: "lucide:refresh-cw", total: p.total, percent: pct(p.current, p.total), detail: null, cancel: "/api/libraries/scan/cancel" });
+            list.push({ id: "rescan", label: $t("msg.analyse_de_p0", { p0: tasks["rescan-start"]?.library_name ?? $t("msg.la_bibliotheque") }), icon: "lucide:refresh-cw", total: p.total, percent: pct(p.current, p.total), detail: p.file_name || null, cancel: cancelScan });
         } else if (tasks.running) {
-            list.push({ id: "scan", label: $t("msg.recherche_des_fichiers"), icon: "lucide:folder-search", total: 0, percent: 0, detail: null, cancel: "/api/libraries/scan/cancel" });
+            list.push({ id: "scan", label: $t("msg.recherche_des_fichiers"), icon: "lucide:folder-search", total: 0, percent: 0, detail: null, cancel: cancelScan });
         }
 
         for (const [key, label, icon] of [["album-cover-progress", "server.task_covers", "lucide:image-down"], ["artist-image-progress", "server.task_portraits", "lucide:user-round"]] as const) {

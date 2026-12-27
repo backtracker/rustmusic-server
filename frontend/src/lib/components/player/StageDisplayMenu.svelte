@@ -5,6 +5,7 @@
 
     import { t } from "$lib/i18n/i18n";
     import { settingsStore } from "$lib/stores/settings/settings.store";
+    import { closeOnOutside } from "$lib/utils/portal";
     import { stageFade, stageOnCover } from "$lib/stores/ui/nowPlayingStage.store";
 
     let ouvert = $state(false);
@@ -31,18 +32,10 @@
         },
     ] as const);
 
-    function dehors(e: MouseEvent) {
-        if (ouvert && racine && !racine.contains(e.target as Node)) ouvert = false;
-    }
-    function touche(e: KeyboardEvent) {
-        if (ouvert && e.key === "Escape") {
-            e.stopPropagation();
-            ouvert = false;
-        }
-    }
+    $effect(() => {
+        if (ouvert) return closeOnOutside(() => [racine], () => (ouvert = false));
+    });
 </script>
-
-<svelte:window onclick={dehors} onkeydown={touche} />
 
 <div class="relative" bind:this={racine}>
     <button type="button" onclick={() => (ouvert = !ouvert)} aria-expanded={ouvert} aria-haspopup="dialog"

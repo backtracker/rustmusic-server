@@ -27,7 +27,7 @@ use karbon_audio::library::TrackRef;
 use karbon_audio::streaming::{ClientFormats, StreamFormat, StreamOptions};
 
 use crate::core::dlna_server::http::time_seek;
-use crate::core::dlna_server::library::sqlite_provider::guess_mime_from_extension;
+use crate::utils::files::audio_formats::mime_of_extension;
 use crate::utils::files::track_path::track_ref;
 use crate::utils::http::audio_response::audio_response;
 
@@ -138,7 +138,7 @@ pub async fn publish(
         Some(_) => ("flac".to_string(), "audio/flac".to_string()),
         None => {
             let ext = track.path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
-            let mime = guess_mime_from_extension(&ext);
+            let mime = mime_of_extension(&ext).to_string();
             (ext, mime)
         }
     };

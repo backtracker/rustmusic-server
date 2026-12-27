@@ -133,14 +133,17 @@
     const resizeMove = (ev: PointerEvent) => {
       tirage = { cle: col.key, largeur: Math.min(max, Math.max(min, initiale + ev.clientX - depart)) };
     };
-    const resizeEnd = () => {
+    const resizeEnd = (ev: PointerEvent) => {
       window.removeEventListener("pointermove", resizeMove);
       window.removeEventListener("pointerup", resizeEnd);
-      if (tirage) enregistrer(tirage.cle, tirage.largeur);
+      window.removeEventListener("pointercancel", resizeEnd);
+      // Un simple clic sur la poignée ne fige pas la colonne à sa largeur du moment
+      if (tirage && ev.type === "pointerup" && ev.clientX !== depart) enregistrer(tirage.cle, tirage.largeur);
       tirage = null;
     };
     window.addEventListener("pointermove", resizeMove);
     window.addEventListener("pointerup", resizeEnd);
+    window.addEventListener("pointercancel", resizeEnd);
   }
 
   // Double-clic : ajuste au contenu ; sur le titre, le rend à la largeur automatique.

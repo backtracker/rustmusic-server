@@ -12,13 +12,11 @@ export function toggleQueuePanel() {
     lyricsPanelOpened.set(false);
     queuePanelOpened.update((open) => !open);
 }
-export const closeQueuePanel = () => queuePanelOpened.set(false);
 
 export function toggleLyricsPanel() {
     queuePanelOpened.set(false);
     lyricsPanelOpened.update((open) => !open);
 }
-export const closeLyricsPanel = () => lyricsPanelOpened.set(false);
 
 /** Les deux sont les onglets d'un même panneau (#71) : passer de l'un à l'autre sans le fermer. */
 export type PanelTab = "queue" | "lyrics";

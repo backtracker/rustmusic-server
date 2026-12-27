@@ -172,7 +172,8 @@ pub trait Codec: Send {
     fn gap(&self) -> std::time::Duration {
         std::time::Duration::ZERO
     }
-    fn encode(&self, cmd: &Command, status: &Status) -> Vec<Vec<u8>>;
+    /// `status` suit ce que l'ampli n'annonce pas de lui-même (lecture ou pause d'un Denon).
+    fn encode(&self, cmd: &Command, status: &mut Status) -> Vec<Vec<u8>>;
     /// Lit les messages complets de `buf` ; rend le nombre d'octets consommés.
     fn feed(&mut self, buf: &[u8], status: &mut Status) -> usize;
 }

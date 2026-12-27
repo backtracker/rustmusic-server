@@ -2,14 +2,15 @@
 //!
 //! Spawns concurrent tasks once `start()` is called :
 //!   1. axum HTTP server (description + SOAP + media)
-//!   2. (later) SSDP advertiser
-//!   3. (later) SSDP listener
+//!   2. SSDP advertiser
+//!   3. SSDP listener
 //!
 //! All tasks watch a shared `tokio::sync::broadcast::Receiver<()>` so a
 //! single `stop()` call cleanly tears everything down.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Duration;
 
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
@@ -21,6 +22,9 @@ use crate::core::dlna_server::http::router::{build_router, AppState};
 use crate::core::dlna_server::library::provider::LibraryProvider;
 use crate::core::dlna_server::net::detect_local_ipv4;
 use crate::core::dlna_server::ssdp::{advertiser, listener};
+
+/// Attente de la fin des envois en cours, à l'arrêt.
+const STOP_TIMEOUT: Duration = Duration::from_secs(3);
 
 pub struct DlnaServer {
     config: Arc<DlnaConfig>,
@@ -113,9 +117,12 @@ impl DlnaServer {
         };
         // Notify all subsystems
         let _ = tx.send(());
-        // Wait for tasks to finish (with a generous timeout via just awaiting)
-        for handle in self.handles.drain(..) {
-            let _ = handle.await;
+        // Un lecteur en pause garde sa connexion ouverte sans fin : son flux s'éteindra tout seul,
+        // le port est déjà rendu.
+        for mut handle in self.handles.drain(..) {
+            if tokio::time::timeout(STOP_TIMEOUT, &mut handle).await.is_err() {
+                handle.abort();
+            }
         }
         tracing::info!("DLNA server stopped");
         Ok(())

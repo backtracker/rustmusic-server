@@ -3,6 +3,7 @@
   // annulables, noms à trancher). Même en-tête (tuiles de chiffres) pendant et après,
   // pour que rien ne saute. Bilan : GET /api/libraries/artists/check/report ;
   // décisions : POST /api/libraries/artists/rules (administrateurs).
+  import { onDestroy } from "svelte";
   import Icon from "@iconify/svelte";
   import { fade, fly } from "svelte/transition";
   import { Tween } from "svelte/motion";
@@ -10,6 +11,7 @@
   import { invalidateAll } from "$app/navigation";
   import { t, lang } from "$lib/i18n/i18n";
   import { sendJson } from "$lib/api/json";
+  import { failureOf } from "$lib/api/notify";
   import { popinStore } from "$lib/stores/ui/popin/popin.store";
   import { artistCheck, type CheckReport, type RuleView } from "$lib/stores/library/artistCheck.store";
   import PopinFooter from "$lib/components/ui/popin/PopinFooter.svelte";
@@ -33,9 +35,9 @@
     const run = etat.runId;
     if (charge === (run ?? 0)) return;
     charge = run ?? 0;
-    sendJson<CheckReport>(`/api/libraries/artists/check/report${run ? `?run_id=${run}` : ""}`).then(({ result, error }) => {
-      if (result?.valid && result.data) report = result.data;
-      else erreur = error ?? Object.values(result?.errors ?? {})[0] ?? "";
+    sendJson<CheckReport>(`/api/libraries/artists/check/report${run ? `?run_id=${run}` : ""}`).then((outcome) => {
+      if (outcome.result?.valid && outcome.result.data) report = outcome.result.data;
+      else erreur = failureOf(outcome) ?? $t("msg.operation_impossible");
     });
   });
 
@@ -51,12 +53,9 @@
   async function setRule(nom: string, decision: "split" | "whole", parts: string[] = []) {
     working = nom;
     erreur = null;
-    const { result, error } = await sendJson("/api/libraries/artists/rules", "POST", { name: nom, decision, parts });
+    erreur = failureOf(await sendJson("/api/libraries/artists/rules", "POST", { name: nom, decision, parts }));
     working = null;
-    if (!result?.valid) {
-      erreur = error ?? Object.values(result?.errors ?? {})[0] ?? "";
-      return false;
-    }
+    if (erreur) return false;
     touche = true;
     return true;
   }
@@ -78,11 +77,12 @@
     if (await setRule(v.name, d, d === "split" ? v.parts : [])) tranches = new Map(tranches).set(v.name, d);
   }
 
-  function close() {
-    popinStore.close();
-    // Décisions prises : les artistes des listes ouvertes changent.
+  const close = () => popinStore.close();
+  // Fermée d'une façon ou d'une autre (bouton, Échap, clic à côté), décisions prises : les
+  // artistes des listes ouvertes changent.
+  onDestroy(() => {
     if (touche) void invalidateAll();
-  }
+  });
   const scrollToSection = (id: string) => corps?.querySelector(`#${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const fmt = (n: number) => Math.round(n).toLocaleString($lang);
@@ -277,7 +277,7 @@
   </div>
 
   <div class="flex-1 min-h-0 overflow-y-auto scrollbar-app px-6 py-5" bind:this={corps}>
-    {#if erreur}
+    {#if erreur !== null}
       <p class="flex items-start gap-2 px-4 py-3 mb-3 rounded-xl border border-red-500/25 bg-red-500/8 text-sm text-red-600 dark:text-red-400">
         <Icon icon="material-symbols:warning-outline-rounded" width="17" class="shrink-0 mt-px" /><span class="min-w-0">{erreur}</span>
       </p>
@@ -400,7 +400,7 @@
         <Icon icon="material-symbols:info-outline-rounded" width="15" class="shrink-0 mt-px text-(--rg-mu2)" />
         {$t("artist_split.footnote")}
       </p>
-    {:else}
+    {:else if erreur === null}
       <div class="space-y-2">
         {#each [0, 1, 2] as i (i)}<div class="h-16 rounded-2xl animate-pulse bg-(--rg-creux)"></div>{/each}
       </div>

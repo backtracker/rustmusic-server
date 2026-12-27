@@ -1,6 +1,11 @@
 use axum::body::Bytes;
 use axum::extract::Multipart;
+use axum::http::StatusCode;
 use karbon::error::{AppError, AppResult};
+
+/// Corps le plus lourd accepté sur les routes d'envoi ; chacune a ensuite sa limite,
+/// 20 Mo pour une image au plus.
+pub const UPLOAD_MAX_BYTES: usize = 32 * 1024 * 1024;
 
 /// Le fichier d'un envoi `multipart/form-data`.
 pub enum Upload {
@@ -21,8 +26,13 @@ pub async fn named_file(mut multipart: Multipart, max_bytes: usize) -> AppResult
     while let Some(field) = multipart.next_field().await.map_err(|e| AppError::BadRequest(e.to_string()))? {
         if let Some(name) = field.file_name() {
             let name = name.rsplit(['/', '\\']).next().unwrap_or_default().to_string();
-            let bytes = field.bytes().await.map_err(|e| AppError::BadRequest(e.to_string()))?;
-            return Ok((name, if bytes.len() > max_bytes { Upload::TooLarge } else { Upload::File(bytes) }));
+            let upload = match field.bytes().await {
+                Ok(bytes) if bytes.len() <= max_bytes => Upload::File(bytes),
+                Ok(_) => Upload::TooLarge,
+                Err(e) if e.status() == StatusCode::PAYLOAD_TOO_LARGE => Upload::TooLarge,
+                Err(e) => return Err(AppError::BadRequest(e.to_string())),
+            };
+            return Ok((name, upload));
         }
     }
     Ok((String::new(), Upload::Missing))

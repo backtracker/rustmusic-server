@@ -4,8 +4,9 @@ use std::time::Duration;
 
 use reqwest::header::{HeaderMap, CONTENT_TYPE};
 
-use super::directory::{with_quality, RadioResult};
-use crate::core::podcast::fetch::{client, normalize_url};
+use super::directory::RadioResult;
+use crate::utils::http::public_client::{client, public_get};
+use crate::utils::http::public_url::normalize_url;
 
 /// Une liste de lecture tient en quelques lignes ; au-delà, c'est le flux lui-même.
 const MAX_PLAYLIST: usize = 64 * 1024;
@@ -50,8 +51,8 @@ pub async fn resolve(raw: &str) -> Result<RadioResult, String> {
 async fn probe(raw: &str) -> Result<RadioResult, String> {
     let mut url = normalize_url(raw).map_err(|_| "adresse de radio invalide".to_string())?;
     for _ in 0..4 {
-        let mut resp = client()
-            .get(&url)
+        // L'adresse suivante vient de la liste elle-même : vérifiée comme la première.
+        let mut resp = public_get(client(), &url)?
             .header("Icy-MetaData", "1")
             .timeout(Duration::from_secs(12))
             .send()
@@ -124,7 +125,7 @@ fn describe_hls(url: &str, text: &str, headers: &HeaderMap) -> RadioResult {
             r.bitrate = (v.bandwidth > 0).then_some((v.bandwidth / 1000) as u32);
         }
     }
-    with_quality(r)
+    r
 }
 
 fn describe(url: &str, headers: &HeaderMap, content_type: &str) -> RadioResult {
@@ -138,7 +139,7 @@ fn describe(url: &str, headers: &HeaderMap, content_type: &str) -> RadioResult {
         let n = n.to_ascii_lowercase();
         ![".mp3", ".aac", ".ogg", ".opus", ".m4a", ".flac"].iter().any(|e| n.ends_with(e))
     });
-    with_quality(RadioResult {
+    RadioResult {
         variants: Vec::new(),
         uuid: None,
         name: name.unwrap_or(host),
@@ -149,8 +150,7 @@ fn describe(url: &str, headers: &HeaderMap, content_type: &str) -> RadioResult {
         tags,
         codec: codec_of(content_type),
         bitrate,
-        reduced_quality: false,
-    })
+    }
 }
 
 #[cfg(test)]
@@ -185,7 +185,6 @@ mod tests {
         assert_eq!(r.tags, vec!["jazz", "soul"]);
         assert_eq!(r.bitrate, Some(128));
         assert_eq!(r.codec.as_deref(), Some("AAC+"));
-        assert!(r.reduced_quality);
         assert_eq!(describe("http://s.radio.test/live", &HeaderMap::new(), "audio/mpeg").name, "s.radio.test");
     }
 

@@ -17,7 +17,7 @@
     // Le store fait foi (0–1) : les raccourcis clavier le changent aussi. Affiché en %.
     const value = $derived(Math.round($player.volume * 100));
     const isMuted = $derived(value === 0);
-    let previousValue = 80;
+
 
     let showDevices = $state(false);
     let menuEl: HTMLElement | null = $state(null);
@@ -44,13 +44,6 @@
         player.setVolume(v / 100);
     }
 
-    function toggleMute() {
-        if (isMuted) setVolume(previousValue > 0 ? previousValue : 80);
-        else {
-            previousValue = value;
-            setVolume(0);
-        }
-    }
 
     async function choose(action: () => Promise<unknown>, key: string) {
         busy = key;
@@ -160,7 +153,7 @@
     class="{bouton} {isMuted ? 'text-red-500/85 dark:text-red-400/85 hover:bg-(--lc-survol)' : 'text-(--lc-ic) hover:text-(--lc-ic-fort) hover:bg-(--lc-survol)'}"
     title={isMuted ? $t("player.unmute") : $t("player.mute")}
     aria-label={isMuted ? $t("player.unmute") : $t("player.mute")}
-    onclick={toggleMute}
+    onclick={() => player.toggleMute()}
 >
     <Icon
         icon={isMuted ? "material-symbols-light:no-sound-outline-rounded" : value < 50 ? "material-symbols-light:volume-down-outline-rounded" : "material-symbols-light:volume-up-outline-rounded"}

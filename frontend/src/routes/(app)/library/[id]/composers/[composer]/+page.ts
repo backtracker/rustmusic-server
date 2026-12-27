@@ -2,6 +2,7 @@ import { get } from "svelte/store";
 import type { PageLoad } from "./$types";
 
 import { sendJson } from "$lib/api/json";
+import { fetchList } from "$lib/api/notify";
 import { versions } from "$lib/stores/library/versions.store";
 import type { ArtistListRow, ComposerView, TrackListRow } from "$lib/types/response/library";
 
@@ -13,9 +14,9 @@ export const load: PageLoad = async ({ params, fetch }) => {
     const name = params.composer;
     const [tracks, composers, albums, artists] = await Promise.all([
         sendJson<TrackListRow[]>(`${base}/composer-tracks?name=${encodeURIComponent(name)}`, "GET", undefined, fetch),
-        sendJson<ComposerView[]>(`${base}/composers`, "GET", undefined, fetch),
+        fetchList<ComposerView>(`${base}/composers`, fetch),
         versions.albums(`${base}/albums`, fetch),
-        sendJson<ArtistListRow[]>(`${base}/artists`, "GET", undefined, fetch),
+        fetchList<ArtistListRow>(`${base}/artists`, fetch),
     ]);
 
     const k = name.trim().toLowerCase();
@@ -23,8 +24,8 @@ export const load: PageLoad = async ({ params, fetch }) => {
         name,
         tracks: get(versions).onMain(tracks.result?.data ?? []),
         failed: !tracks.result?.valid,
-        composer: (composers.result?.data ?? []).find((c) => c.name.trim().toLowerCase() === k) ?? null,
+        composer: composers.find((c) => c.name.trim().toLowerCase() === k) ?? null,
         albums,
-        artists: artists.result?.data ?? [],
+        artists,
     };
 };

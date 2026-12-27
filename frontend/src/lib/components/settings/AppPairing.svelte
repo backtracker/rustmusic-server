@@ -12,6 +12,7 @@
     import SettingsButton from "$lib/components/settings/SettingsButton.svelte";
     import SettingsNotice from "$lib/components/settings/SettingsNotice.svelte";
     import { sendJson } from "$lib/api/json";
+    import { failureOf } from "$lib/api/notify";
 
     type Pairing = { id: string; code: string; expires_in: number; uri: string; qr_svg: string };
     type Etat = "pending" | "paired" | "expired";
@@ -28,7 +29,11 @@
     const adresse = typeof window !== "undefined" ? window.location.origin : "";
     const locale = typeof window !== "undefined" && ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
 
+    // Compte les ouvertures et les fermetures : une réponse d'avant ne relance pas le suivi.
+    let tour = 0;
+
     function arreter() {
+        tour++;
         if (minuteur) clearInterval(minuteur);
         minuteur = undefined;
     }
@@ -38,13 +43,13 @@
         arreter();
         busy = true;
         notice = null;
-        const { result, error } = await sendJson<Pairing>("/api/auth/pairing", "POST", { server_url: adresse });
+        const demande = tour;
+        const outcome = await sendJson<Pairing>("/api/auth/pairing", "POST", { server_url: adresse });
         busy = false;
-        if (!result?.valid || !result.data) {
-            notice = error ?? Object.values(result?.errors ?? {})[0] ?? null;
-            return;
-        }
-        pairing = result.data;
+        if (demande !== tour) return;
+        notice = failureOf(outcome);
+        if (notice || !outcome.result?.data) return;
+        pairing = outcome.result.data;
         etat = "pending";
         restant = pairing.expires_in;
         let tic = 0;
@@ -58,6 +63,7 @@
             // L'appareil s'est-il connecté ? (toutes les deux secondes)
             if (++tic % 2 === 0 && pairing) {
                 const { result } = await sendJson<{ status: Etat }>(`/api/auth/pairing/${pairing.id}`);
+                if (demande !== tour) return;
                 const statut = result?.data?.status;
                 if (statut === "paired" || statut === "expired") {
                     etat = statut;

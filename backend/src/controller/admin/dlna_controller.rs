@@ -11,7 +11,7 @@ use karbon::security::AuthGuard;
 use serde_json::{Value, json};
 
 use crate::service::dlna::dlna_service;
-use crate::core::dlna_server::library::sqlite_provider::SHARED_KEY;
+use crate::service::dlna::sqlite_provider::SHARED_KEY;
 use crate::repository::library::library_repository::LibraryRepository;
 use crate::repository::settings::settings_repository::SettingsRepository;
 use crate::utils::http::http_response::{FieldErrors, HttpResponse};
@@ -44,7 +44,7 @@ impl DlnaController {
     async fn update(State(state): State<AppState>, _auth: AuthGuard, Json(payload): Json<DlnaSettingsRequest>) -> Reply {
         let name = payload.friendly_name.trim();
         let mut errors = FieldErrors::new();
-        if !string::validate_length(name, 2, 64) || !string::validate_no_control_chars(name) {
+        if !string::validate_label(name, 2, 64) {
             errors.add("friendly_name", "name_length_2_64", "Le nom doit faire entre 2 et 64 caractères.");
         }
         if payload.port < 1024 {

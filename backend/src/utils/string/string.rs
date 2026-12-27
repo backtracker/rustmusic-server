@@ -19,11 +19,12 @@ pub fn normalize_name(name: &str) -> String {
         }
     }
     
-    // Retirer les accents
-    let normalized: String = unidecode(&normalized);
-    
-    // Enlever caractères spéciaux et normaliser espaces
-    normalized
+    plain_letters(&normalized)
+}
+
+/// Lettres et chiffres seulement, en minuscules et sans accents, mots séparés d'une espace.
+fn plain_letters(text: &str) -> String {
+    unidecode(&text.to_lowercase())
         .chars()
         .filter(|c| c.is_alphanumeric() || c.is_whitespace())
         .collect::<String>()
@@ -115,27 +116,13 @@ pub fn split_artists(raw: &str) -> Vec<String> {
     // (?i) = case insensitive, \s+ = whitespace obligatoire autour
     let feat_patterns = [" feat. ", " feat ", " ft. ", " ft ", " featuring "];
     for pat in feat_patterns {
-        if let Some(pos) = raw.to_lowercase().find(pat) {
-            let before = raw[..pos].trim().to_string();
-            let after = raw[pos + pat.len()..].trim().to_string();
-            let mut result = vec![];
-            if !before.is_empty() { result.push(before); }
-            if !after.is_empty() { result.push(after); }
-            if !result.is_empty() { return result; }
-        }
+        if let Some(result) = split_once_ignore_case(raw, pat) { return result; }
     }
 
     // 5. " vs " / " vs. "
     let vs_patterns = [" vs. ", " vs "];
     for pat in vs_patterns {
-        if let Some(pos) = raw.to_lowercase().find(pat) {
-            let before = raw[..pos].trim().to_string();
-            let after = raw[pos + pat.len()..].trim().to_string();
-            let mut result = vec![];
-            if !before.is_empty() { result.push(before); }
-            if !after.is_empty() { result.push(after); }
-            if !result.is_empty() { return result; }
-        }
+        if let Some(result) = split_once_ignore_case(raw, pat) { return result; }
     }
 
     // 6. Virgule — prudent
@@ -155,6 +142,26 @@ pub fn split_artists(raw: &str) -> Vec<String> {
     vec![raw.to_string()]
 }
 
+/// Ce qui précède et ce qui suit `pat` (en ASCII minuscule), les côtés vides retirés.
+///
+/// La casse est repliée en ASCII seulement : `to_lowercase` change la longueur de
+/// certaines lettres (« İ »), et la position trouvée ne tomberait plus au même endroit.
+fn split_once_ignore_case(raw: &str, pat: &str) -> Option<Vec<String>> {
+    let pos = raw.to_ascii_lowercase().find(pat)?;
+    let parts: Vec<String> = [&raw[..pos], &raw[pos + pat.len()..]]
+        .into_iter()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    (!parts.is_empty()).then_some(parts)
+}
+
+/// Une liste en JSON, à lier en une seule valeur derrière `IN (SELECT value FROM json_each(?))` :
+/// un « ? » par élément butait sur le nombre de variables qu'accepte SQLite.
+pub fn json_list<S: serde::Serialize>(items: &[S]) -> String {
+    serde_json::to_string(items).unwrap_or_else(|_| "[]".to_string())
+}
+
 /// Texte comparé par les recherches : minuscules, apostrophes courbes ramenées à « ' » (#95).
 pub fn search_fold(text: &str) -> String {
     text.to_lowercase().replace(['’', '‘', 'ʼ', '`', '´'], "'")
@@ -163,6 +170,33 @@ pub fn search_fold(text: &str) -> String {
 /// Motif LIKE `%texte%` : l'apostrophe y devient `_` (un caractère), pour trouver « ' » comme « ’ ».
 pub fn search_like(text: &str) -> String {
     format!("%{}%", search_fold(text.trim()).replace('\'', "_"))
+}
+
+/// Ce que cherche une requête. Le `LOWER` de SQLite ne connaît que l'ASCII : « édith » ne
+/// trouvait pas « Édith Piaf », ni « кино » « Кино ». Les colonnes `*_normalized`, déjà
+/// repliées par nous, comblent ce manque.
+pub struct SearchPattern {
+    /// `%texte%`, pour `LOWER(colonne)` et `library_tracks.title_normalized`.
+    pub text: String,
+    /// Le même sans accents, pour les noms passés par [`normalize_name`]. Sans aucune lettre
+    /// (« !!! »), `-` : ces noms n'en contiennent jamais, rien n'est trouvé par ce biais.
+    pub letters: String,
+}
+
+impl SearchPattern {
+    pub fn new(query: &str) -> Self {
+        let letters = plain_letters(query);
+        Self {
+            text: search_like(query),
+            letters: if letters.is_empty() { "-".to_string() } else { format!("%{letters}%") },
+        }
+    }
+}
+
+/// Vrai si `name` contient `query`, sans tenir compte de la casse, des accents ni du type d'apostrophe.
+pub fn search_matches(name: &str, query: &str) -> bool {
+    let letters = plain_letters(query);
+    search_fold(name).contains(&search_fold(query.trim())) || (!letters.is_empty() && plain_letters(name).contains(&letters))
 }
 
 #[cfg(test)]

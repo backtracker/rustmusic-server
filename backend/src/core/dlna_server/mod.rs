@@ -7,4 +7,3 @@ pub mod net;
 pub mod server;
 pub mod soap;
 pub mod ssdp;
-pub mod xml;

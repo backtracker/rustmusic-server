@@ -4,8 +4,9 @@
     // décode dans le navigateur et n'a pas ces réglages : ils valent pour « Carte son du serveur ».
     import Icon from "@iconify/svelte";
     import { untrack } from "svelte";
-    import { t } from "$lib/i18n/i18n";
+    import { t, lang } from "$lib/i18n/i18n";
     import { sendJson } from "$lib/api/json";
+    import { toastFailure } from "$lib/api/notify";
     import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
     import type { DeviceCapabilities, EqualizerSettings, LocalOutputSettings, ReplayGainMode } from "$lib/types/response/output";
     import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
@@ -20,6 +21,7 @@
     import SelectField from "$lib/components/ui/input/SelectField.svelte";
     import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
     import Badge from "$lib/components/ui/text/Badge.svelte";
+    import { inTurn } from "$lib/utils/inTurn";
 
     let { data } = $props();
 
@@ -39,19 +41,18 @@
     // Glissé du pré-ampli : affiché tout de suite, enregistré au relâché.
     let preampDraft = $state(untrack(() => data.settings?.replay_gain.preamp_db ?? 0));
 
+    const tour = inTurn();
     async function save(changes: Partial<LocalOutputSettings> = {}) {
         if (!settings) return;
-        saving = true;
-        const { result, error } = await sendJson<LocalOutputSettings>("/api/local/settings", "PUT", { ...settings, ...changes });
-        saving = false;
-        if (error || !result?.valid) {
-            toasts.push({ type: "error", title: error ?? Object.values(result?.errors ?? {})[0] ?? $t("msg.enregistrement_impossible") });
-            return;
-        }
-        if (result.data) {
-            settings = result.data;
-            preampDraft = result.data.replay_gain.preamp_db;
-        }
+        // Ils partent en bloc : l'un après l'autre, chacun avec ce que le précédent a enregistré.
+        await tour(async () => {
+            saving = true;
+            const outcome = await sendJson<LocalOutputSettings>("/api/local/settings", "PUT", { ...settings, ...changes });
+            saving = false;
+            if (!toastFailure(outcome, $t("msg.enregistrement_impossible")) || !outcome.result?.data) return;
+            settings = outcome.result.data;
+            preampDraft = outcome.result.data.replay_gain.preamp_db;
+        });
     }
 
     // ─── Capacités de la sortie choisie : sondées sans rien jouer, à chaque changement de sortie ───
@@ -67,7 +68,7 @@
         });
         return () => (annule = true);
     });
-    const khz = (hz: number) => (hz / 1000).toLocaleString();
+    const khz = (hz: number) => (hz / 1000).toLocaleString($lang);
     const capacitesVides = $derived(!capacites || (!capacites.exclusive_rates.length && !capacites.mix_rate));
 
     function choisirPreset(name: string | null) {
@@ -281,7 +282,7 @@
 
         {#if settings.equalizer}
             {#each settings.equalizer.bands as band, i (i)}
-                <OptionItem title="{FILTRES[band.filter] ?? band.filter} · {band.frequency.toLocaleString()} Hz" desc="Q {band.q.toFixed(2)}" keywords="bande fréquence gain">
+                <OptionItem title="{FILTRES[band.filter] ?? band.filter} · {band.frequency.toLocaleString($lang)} Hz" desc="Q {band.q.toFixed(2)}" keywords="bande fréquence gain">
                     <div class="flex items-center gap-2">
                         <TextField type="number" value={band.gain_db} label="{$t('msg.gain')} {band.frequency} Hz" min={-20} max={20} mono class="w-20"
                                    onchange={(v) => Number(v) !== band.gain_db && setBand(i, Number(v))} />

@@ -4,6 +4,7 @@
 use sqlx::SqlitePool;
 use serde::Serialize;
 
+use crate::core::smart_playlist::field;
 use crate::entity::library::library_track::TrackLocation;
 use crate::query::album::album_detail_row::AlbumDetailRow;
 use crate::query::album::album_list_row::AlbumListRow;
@@ -31,13 +32,14 @@ pub async fn get_track_artists(
 
 pub async fn get_track_locations(
     pool: &SqlitePool,
+    profile_id: i64,
     paths: Vec<String>,
 ) -> Result<Vec<TrackLocation>, String> {
     if paths.is_empty() {
         return Ok(Vec::new());
     }
 
-    LibraryTrackRepository::find_locations(pool, &paths)
+    LibraryTrackRepository::find_locations(pool, profile_id, &paths)
         .await
         .map_err(|e| format!("Localisation des morceaux impossible : {e}"))
 }
@@ -97,9 +99,10 @@ pub async fn set_track_rating(
 /// reviendrait à salir la console pendant tout un morceau.
 pub async fn mark_track_played(
     pool: &SqlitePool,
+    profile_id: i64,
     path: String,
 ) -> Result<Option<crate::repository::library::library_track_repository::PlayStats>, String> {
-    let touched = LibraryTrackRepository::mark_played(pool, &path)
+    let touched = LibraryTrackRepository::mark_played(pool, profile_id, &path)
         .await
         .map_err(|e| format!("Compteur d'écoutes : {e}"))?;
 
@@ -116,7 +119,7 @@ pub async fn mark_track_played(
         tracing::info!("♪ Écoute comptée : {path}");
     }
     // Les nouvelles valeurs, pour que les listes ouvertes se mettent à jour sans rechargement.
-    Ok(LibraryTrackRepository::find_play_stats(pool, &path).await.ok().flatten())
+    Ok(LibraryTrackRepository::find_play_stats(pool, profile_id, &path).await.ok().flatten())
 }
 
 #[derive(Serialize)]
@@ -145,23 +148,9 @@ pub struct PaginatedTracks {
 /// mémoire n'aurait rangé que les cent lignes déjà chargées, en donnant au
 /// résultat l'apparence d'un tri complet.
 fn resolve_sort(sort_by: Option<&str>) -> (String, Option<String>) {
-    // Tag libre : la valeur se cherche dans la liste de paires.
-    if let Some(name) = sort_by.and_then(|s| s.strip_prefix("tag:custom:")) {
-        return (
-            "(SELECT json_extract(je.value, '$[1]') \
-              FROM json_each(json_extract(lt.tags, '$.custom_tags')) je \
-              WHERE json_extract(je.value, '$[0]') = ? LIMIT 1) COLLATE NOCASE"
-                .to_string(),
-            Some(name.to_string()),
-        );
-    }
-
-    // Champ nommé de la structure de tags.
-    if let Some(field) = sort_by.and_then(|s| s.strip_prefix("tag:")) {
-        return (
-            "json_extract(lt.tags, ?) COLLATE NOCASE".to_string(),
-            Some(format!("$.{field}")),
-        );
+    // Un tag, libre ou nommé : la même expression que dans les règles d'une playlist.
+    if let Some(expr) = sort_by.filter(|s| s.starts_with("tag:")).and_then(field::resolve) {
+        return (format!("{} COLLATE NOCASE", expr.sql), expr.bind);
     }
 
     // Colonnes de la bibliothèque. La liste est close : tout ce qui n'y figure
@@ -246,7 +235,7 @@ pub async fn get_tracks_paginated(
 
     let order = track_order(&sort_col, dir);
     let (tracks, total) = LibraryTrackRepository::find_tracks_paginated(
-        pool, library_id, offset, limit, &order, sort_bind.as_deref(), "",
+        pool, library_id, offset, limit, &order, sort_bind.as_deref(),
         q.filter.as_deref(), q.missing_cover.unwrap_or(false), &extra,
     ).await.map_err(|e| format!("Lecture des morceaux impossible : {}", e))?;
 
@@ -334,11 +323,13 @@ pub async fn get_albums(
         .map_err(|e| format!("Lecture des albums impossible : {}", e))
 }
 
+/// Fiche d'un artiste ; ses totaux et sa pochette de secours ne viennent que de `libraries`.
 pub async fn get_artist(
     pool: &SqlitePool,
-    library_artist_id: String
+    library_artist_id: String,
+    libraries: &[i64],
 ) -> Result<ArtistDetailRow, String> {
-    LibraryArtistRepository::find_artist_by_id(pool, library_artist_id)
+    LibraryArtistRepository::find_artist_by_id(pool, library_artist_id, Some(libraries))
         .await
         .map_err(|e| format!("Lecture de l'artiste impossible : {}", e))
 }

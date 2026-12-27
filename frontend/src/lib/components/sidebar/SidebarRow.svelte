@@ -2,6 +2,7 @@
     // Une ligne de la barre : vignette, titre, sous-titre et menu « … » (repris de la 0.4).
     import Icon from "@iconify/svelte";
     import type { Snippet } from "svelte";
+    import { t } from "$lib/i18n/i18n";
 
     let { titre, sousTitre = "", actif = false, enLecture = false, replie = false, onclick, onmenu, vignette }: {
         titre: string;
@@ -57,7 +58,7 @@
             class="absolute right-1 top-1/2 -translate-y-1/2 w-7.5 h-7.5 rounded-lg flex items-center justify-center cursor-pointer transition-opacity
                    opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-(--sb-mu) hover:text-(--sb-tx) hover:bg-(--sb-s2)"
             onclick={openMenu}
-            aria-label={titre}
+            aria-label="{$t('common.menu')} · {titre}"
             title={titre}
         >
             <Icon icon="material-symbols:more-horiz" width="20" />

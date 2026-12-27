@@ -2,6 +2,7 @@
   // Choix et ordre des colonnes du tableau des morceaux (0.4) : champs de la
   // bibliothèque et tags recensés dans les fichiers (GET /api/libraries/{id}/tag-keys).
   // Rien n'est écrit avant « Appliquer » : on édite une copie.
+  import { onMount } from "svelte";
   import Icon from "@iconify/svelte";
   import ClearButton from "$lib/components/ui/input/ClearButton.svelte";
   import { fade, scale } from "svelte/transition";
@@ -9,6 +10,7 @@
   import { sendJson } from "$lib/api/json";
   import { portal } from "$lib/utils/portal";
   import { COLONNES_FIXES, COLONNES_PAR_DEFAUT, tagTitle, columnLabel, isOfferableTag, type TrackColumn } from "$lib/config/trackColumns";
+  import { dialogFocus } from "$lib/utils/dialogFocus";
 
   type TagCandidate = { key: string; filled: number };
 
@@ -35,11 +37,9 @@
   let recherche = $state("");
 
   // Le recensement lit toute la bibliothèque : seulement à l'ouverture, jamais au montage de la page.
-  $effect(() => {
-    if (open) {
-      choix = [...colonnes];
-      load();
-    }
+  onMount(() => {
+    choix = [...colonnes];
+    load();
   });
 
   async function load() {
@@ -93,7 +93,7 @@
 <div use:portal class="biblio-maquette fixed inset-0 z-50 flex items-center justify-center" transition:fade={{ duration: 150 }}>
   <button type="button" class="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-default" onclick={() => (open = false)} aria-label={$t("common.close")}></button>
 
-  <div role="dialog" aria-modal="true" aria-label={$t("columns.popin_title")}
+  <div use:dialogFocus role="dialog" aria-modal="true" aria-label={$t("columns.popin_title")}
        class="relative w-full max-w-3xl mx-4 max-h-[80vh] flex flex-col rounded-2xl overflow-hidden text-(--rg-tx)
               bg-(--rg-carte) border border-(--rg-bd) dark:border-[#2a312d]
               shadow-[0_24px_60px_-12px_rgba(0,0,0,0.25)] dark:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]"

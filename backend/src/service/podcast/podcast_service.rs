@@ -11,6 +11,9 @@ use sqlx::SqlitePool;
 use crate::core::podcast::chapters::{self, Chapter};
 use crate::core::podcast::download;
 use crate::core::podcast::fetch::{self, Outcome};
+use crate::utils::http::public_client::{client, public_get};
+use crate::utils::http::public_url::normalize_url;
+use crate::utils::http::remote_body::read_limited;
 use crate::repository::settings::settings_repository::SettingsRepository;
 use crate::core::podcast::feed;
 use crate::utils::library::{image_fetch, thumbnail_helper};
@@ -23,10 +26,15 @@ use crate::entity::podcast::podcast::{DownloadView, EpisodeView, LatestEpisode, 
 pub const ENABLED_KEY: &str = "podcasts";
 /// Vitesse de lecture des émissions qui n'en ont pas encore de propre.
 pub const SPEED_KEY: &str = "podcast_speed";
-/// Délai entre deux vérifications de fond de tous les flux.
 /// Réglage de la vérification de fond : `never`, `1h`, `6h` (défaut), `24h`.
 pub const REFRESH_KEY: &str = "podcast_refresh";
+/// Épisodes téléchargés d'office par visite, au plus : un flux qui change tous ses
+/// identifiants présente ses archives entières comme nouvelles.
+const AUTO_DOWNLOAD_MAX: usize = 10;
+/// Un fichier de chapitres pèse quelques kilo-octets.
+const CHAPTERS_MAX_BYTES: usize = 2 * 1024 * 1024;
 
+/// Délai entre deux vérifications de fond de tous les flux.
 fn refresh_every(setting: Option<&str>) -> Option<Duration> {
     let hours = match setting.unwrap_or("6h") {
         "never" => return None,
@@ -58,7 +66,7 @@ pub fn ensure_enabled() -> Result<(), String> {
 /// S'abonne au flux (ou retrouve l'abonnement existant) ; renvoie l'id du podcast.
 pub async fn subscribe(pool: &SqlitePool, profile_id: i64, raw_url: &str) -> Result<i64, String> {
     ensure_enabled()?;
-    let url = fetch::normalize_url(raw_url)?;
+    let url = normalize_url(raw_url)?;
     if let Some(id) = PodcastRepository::find_id_by_url(pool, profile_id, &url).await.map_err(|e| e.to_string())? {
         return Ok(id);
     }
@@ -90,7 +98,7 @@ pub async fn import_opml(pool: &SqlitePool, profile_id: i64, xml: &str) -> Resul
     let mut summary = OpmlImport::default();
     let mut todo = Vec::new();
     for o in crate::core::podcast::opml::parse(xml) {
-        let known = match fetch::normalize_url(&o.feed_url) {
+        let known = match normalize_url(&o.feed_url) {
             Ok(url) => PodcastRepository::find_id_by_url(pool, profile_id, &url).await.ok().flatten().is_some(),
             Err(_) => false,
         };
@@ -130,7 +138,7 @@ pub async fn export_opml(pool: &SqlitePool, profile_id: i64) -> Result<(String, 
 pub async fn preview(raw_url: &str) -> Result<crate::entity::podcast::podcast::PodcastPreview, String> {
     use crate::entity::podcast::podcast::{PodcastPreview, PreviewEpisode};
     ensure_enabled()?;
-    let url = fetch::normalize_url(raw_url)?;
+    let url = normalize_url(raw_url)?;
     let Outcome::Fresh(got) = fetch::fetch(&url, None, None).await? else {
         return Err("flux vide".into());
     };
@@ -191,7 +199,7 @@ pub async fn refresh_one(pool: &SqlitePool, podcast_id: i64) -> Result<usize, St
 
 /// Podcast en téléchargement automatique : ses nouveaux épisodes (ceux parus à l'instant) se téléchargent.
 async fn auto_download(pool: &SqlitePool, podcast_id: i64, added: usize) {
-    let ids = PodcastRepository::auto_download_candidates(pool, podcast_id, added as i64).await.unwrap_or_default();
+    let ids = PodcastRepository::auto_download_candidates(pool, podcast_id, added.min(AUTO_DOWNLOAD_MAX) as i64).await.unwrap_or_default();
     for id in ids {
         match download_episode(pool, id).await {
             Ok(()) => tracing::info!("🎙️  Téléchargement automatique de l'épisode {id}"),
@@ -229,15 +237,12 @@ pub async fn cleanup_played(pool: &SqlitePool) -> u64 {
 
 /// Pochettes : `covers/podcasts/{full,1x,2x}/<id>.jpg`, rangées comme les portraits d'artistes.
 fn covers_dir() -> PathBuf {
-    let mut dir = crate::app::platform::paths::app_data_dir();
-    dir.push("covers");
-    dir.push("podcasts");
-    dir
+    crate::app::platform::paths::covers_dir().join("podcasts")
 }
 
 /// Télécharge et range la pochette ; un échec laisse simplement le podcast sans image.
 async fn fetch_cover(pool: &SqlitePool, id: i64, url: &str) {
-    let download = image_fetch::download(fetch::client(), url);
+    let download = image_fetch::download(client(), url);
     let Ok(Some(bytes)) = tokio::time::timeout(Duration::from_secs(15), download).await else {
         tracing::warn!("[podcasts] pochette injoignable : {url}");
         return;
@@ -246,7 +251,10 @@ async fn fetch_cover(pool: &SqlitePool, id: i64, url: &str) {
         tracing::warn!("[podcasts] pochette illisible : {url}");
         return;
     }
-    match thumbnail_helper::save_artist_image(&covers_dir(), &format!("{id}.jpg"), &bytes) {
+    let saved = tokio::task::spawn_blocking(move || thumbnail_helper::save_artist_image(&covers_dir(), &format!("{id}.jpg"), &bytes))
+        .await
+        .unwrap_or_else(|e| Err(e.to_string()));
+    match saved {
         Ok(path) => {
             if let Err(e) = PodcastRepository::set_cover(pool, id, &path).await {
                 tracing::warn!("[podcasts] pochette du podcast {id} non retenue en base : {e}");
@@ -257,7 +265,7 @@ async fn fetch_cover(pool: &SqlitePool, id: i64, url: &str) {
 }
 
 /// Retire la pochette d'un podcast quitté, miniatures comprises.
-pub fn remove_cover(id: i64) {
+fn remove_cover(id: i64) {
     for size in ["full", "1x", "2x"] {
         let _ = std::fs::remove_file(covers_dir().join(size).join(format!("{id}.jpg")));
     }
@@ -360,13 +368,16 @@ pub async fn chapters(pool: &SqlitePool, path: &Path) -> Vec<Chapter> {
     if let Some(json) = known {
         return serde_json::from_str(&json).unwrap_or_default();
     }
-    let mut found = match url {
+    let listed = match url {
         Some(url) => json_chapters(&url).await,
-        None => None,
+        None => Some(Vec::new()),
     };
-    if found.as_ref().is_none_or(|c| c.is_empty()) {
-        found = id3_chapters(path).await.or(found);
-    }
+    // Fichier de chapitres injoignable : l'absence de trames ID3 ne prouve pas qu'il n'y en a pas.
+    let unreachable = listed.is_none();
+    let found = match listed {
+        Some(list) if !list.is_empty() => Some(list),
+        _ => id3_chapters(path).await.filter(|list| !(unreachable && list.is_empty())),
+    };
     let Some(list) = found else { return Vec::new() };
     if let Err(e) = PodcastRepository::set_chapters(pool, id, &serde_json::to_string(&list).unwrap_or_else(|_| "[]".into())).await {
         tracing::warn!("[podcasts] chapitres de l'épisode {id} non retenus : {e}");
@@ -374,12 +385,19 @@ pub async fn chapters(pool: &SqlitePool, path: &Path) -> Vec<Chapter> {
     list
 }
 
+/// Chapitres du fichier JSON annoncé par le flux ; `None` : panne passagère, à redemander.
 async fn json_chapters(url: &str) -> Option<Vec<Chapter>> {
-    let res = fetch::client().get(url).timeout(Duration::from_secs(15)).send().await.ok()?;
-    if !res.status().is_success() {
+    let Ok(request) = public_get(client(), url) else { return Some(Vec::new()) };
+    let response = request.timeout(Duration::from_secs(15)).send().await.ok()?;
+    let status = response.status();
+    if status.is_client_error() && status != reqwest::StatusCode::TOO_MANY_REQUESTS {
+        return Some(Vec::new());
+    }
+    if !status.is_success() {
         return None;
     }
-    Some(chapters::parse_json(&res.text().await.ok()?))
+    let body = read_limited(response, CHAPTERS_MAX_BYTES).await.ok()?;
+    Some(chapters::parse_json(&String::from_utf8_lossy(&body)))
 }
 
 /// Tag ID3 en tête du fichier, pendant le téléchargement (attend les octets manquants) ou une fois en place.
@@ -416,19 +434,40 @@ pub async fn set_speed(pool: &SqlitePool, path: &Path, speed: f32) -> Result<(),
     Ok(())
 }
 
-/// Fichiers d'un podcast quitté : à lister avant de l'effacer de la base, à supprimer après.
-pub async fn files_of(pool: &SqlitePool, podcast_id: i64) -> Vec<String> {
-    PodcastRepository::files_of(pool, podcast_id).await.unwrap_or_default()
+/// Ce que des podcasts quittés laissent sur le disque : à lister avant de les effacer de la
+/// base, à supprimer après.
+#[derive(Default)]
+pub struct LeftFiles {
+    podcasts: Vec<i64>,
+    episodes: Vec<String>,
 }
 
-/// Téléchargements en cours arrêtés : sinon ils finiraient après coup, en orphelins.
-pub fn remove_files(files: &[String]) {
-    for f in files {
-        download::cancel(Path::new(f));
-        let _ = std::fs::remove_file(f);
-        if let Some(dir) = Path::new(f).parent() {
-            // Retiré seulement s'il est vide.
-            let _ = std::fs::remove_dir(dir);
+impl LeftFiles {
+    /// Fichiers de tous les podcasts d'un profil, avant sa suppression.
+    pub async fn of_profile(pool: &SqlitePool, profile_id: i64) -> Result<Self, sqlx::Error> {
+        let mut left = Self::default();
+        for podcast in PodcastRepository::find_by_profile(pool, profile_id).await? {
+            left.add(pool, podcast.id).await?;
+        }
+        Ok(left)
+    }
+
+    async fn add(&mut self, pool: &SqlitePool, podcast_id: i64) -> Result<(), sqlx::Error> {
+        self.episodes.extend(PodcastRepository::files_of(pool, podcast_id).await?);
+        self.podcasts.push(podcast_id);
+        Ok(())
+    }
+
+    /// Téléchargements en cours arrêtés : sinon ils finiraient après coup, en orphelins.
+    pub fn remove(self) {
+        self.podcasts.into_iter().for_each(remove_cover);
+        for file in &self.episodes {
+            download::cancel(Path::new(file));
+            let _ = std::fs::remove_file(file);
+            if let Some(dir) = Path::new(file).parent() {
+                // Retiré seulement s'il est vide.
+                let _ = std::fs::remove_dir(dir);
+            }
         }
     }
 }
@@ -523,10 +562,10 @@ pub async fn podcast_subscribe(pool: &SqlitePool, profile_id: i64, url: String) 
 }
 
 pub async fn podcast_unsubscribe(pool: &SqlitePool, podcast_id: i64) -> Result<(), String> {
-    let files = files_of(pool, podcast_id).await;
+    let mut left = LeftFiles::default();
+    left.add(pool, podcast_id).await.map_err(db)?;
     PodcastRepository::delete(pool, podcast_id).await.map_err(db)?;
-    remove_cover(podcast_id);
-    remove_files(&files);
+    left.remove();
     Ok(())
 }
 
@@ -625,9 +664,16 @@ pub async fn get_podcast_downloads(pool: &SqlitePool, profile_id: i64) -> Result
 
 /// Au lancement : lit le réglage et démarre la vérification de fond.
 pub async fn init(pool: &SqlitePool) {
+    reload_enabled(pool).await;
+    // Avant le premier téléchargement : les `.part` présents datent d'un arrêt en cours de route.
+    let _ = tokio::task::spawn_blocking(|| download::drop_unfinished(&download::episodes_dir())).await;
+    start_background(pool.clone());
+}
+
+/// Relit l'interrupteur, au lancement ou après un import de réglages.
+pub async fn reload_enabled(pool: &SqlitePool) {
     let on = SettingsRepository::get(pool, ENABLED_KEY).await.ok().flatten().as_deref() == Some("true");
     set_enabled(on);
-    start_background(pool.clone());
 }
 
 #[cfg(test)]
@@ -649,6 +695,32 @@ mod tests {
         assert_eq!(cleanup_hours(Some("never")), None);
         assert_eq!(cleanup_hours(Some("now")), Some(0));
         assert_eq!(cleanup_hours(Some("7d")), Some(168));
+    }
+
+    #[tokio::test]
+    async fn the_downloads_of_a_removed_profile_leave_the_disk() {
+        let pool = SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        sqlx::migrate!("./SQL/").run(&pool).await.unwrap();
+        let podcasts = std::env::temp_dir().join(format!("rustmusic-podcasts-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(podcasts.join("Émission")).unwrap();
+        let (kept, part) = (podcasts.join("Émission/1.mp3"), podcasts.join("Émission/2.mp3.part"));
+        std::fs::write(&kept, b"son").unwrap();
+        std::fs::write(&part, b"so").unwrap();
+        download::drop_unfinished(&podcasts);
+        assert!(kept.exists() && !part.exists(), "seul le téléchargement inachevé part");
+
+        sqlx::query("INSERT INTO profil (id, name) VALUES (7, 'Quitté')").execute(&pool).await.unwrap();
+        sqlx::query("INSERT INTO podcasts (id, profil_id, feed_url, title) VALUES (987001, 7, 'http://f', 'Émission')").execute(&pool).await.unwrap();
+        sqlx::query("INSERT INTO podcast_episodes (podcast_id, guid, title, audio_url, file_path) VALUES (987001, 'g', 't', 'http://a', ?)")
+            .bind(kept.to_string_lossy().into_owned())
+            .execute(&pool)
+            .await
+            .unwrap();
+        // Un profil sans compte n'est plus rafraîchi
+        assert!(PodcastRepository::all_feed_states(&pool).await.unwrap().is_empty());
+        LeftFiles::of_profile(&pool, 7).await.unwrap().remove();
+        assert!(!podcasts.join("Émission").exists());
+        let _ = std::fs::remove_dir_all(&podcasts);
     }
 
     #[tokio::test]

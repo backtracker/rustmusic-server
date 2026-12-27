@@ -18,6 +18,7 @@
     let now = $state(Date.now());
     $effect(() => {
         if (typeof $player.sleepAt !== "number") return;
+        now = Date.now();
         const timer = setInterval(() => (now = Date.now()), 1000);
         return () => clearInterval(timer);
     });

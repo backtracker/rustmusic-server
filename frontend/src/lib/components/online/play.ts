@@ -2,6 +2,7 @@
 
 import { sendJson } from "$lib/api/json";
 import { toastFailure } from "$lib/api/notify";
+import { t } from "$lib/i18n/i18n";
 import { outputStore } from "$lib/stores/audio/output.store";
 import { serverPanel } from "$lib/stores/ui/panels.store";
 import { player, type Media } from "$lib/stores/player/player.store";
@@ -14,6 +15,8 @@ import { coverUrl } from "$lib/utils/cover";
 // L'élément audio n'envoie pas l'en-tête X-Profil-Id : le profil va dans l'adresse
 const profil = () => (get(activeProfil) ? `profil=${get(activeProfil)}` : "");
 
+/** Deux clics rapprochés : seule la dernière demande arrive au lecteur, dans quelque ordre que le serveur réponde. */
+let asked = 0;
 
 const episodeMedia = (episode: Episode, podcastTitle: string, coverPath: string | null, rate: number): Media => ({
     kind: "episode",
@@ -29,8 +32,9 @@ const episodeMedia = (episode: Episode, podcastTitle: string, coverPath: string 
 
 /** Un épisode : reprise à sa position, à la vitesse retenue pour son émission. */
 export async function playEpisode(episode: Episode, podcastTitle: string, coverPath: string | null) {
+    const turn = ++asked;
     const { result } = await sendJson<number | null>(`/api/podcasts/episodes/${episode.id}/speed`);
-    player.playMedia(episodeMedia(episode, podcastTitle, coverPath, result?.data ?? 1));
+    if (turn === asked) player.playMedia(episodeMedia(episode, podcastTitle, coverPath, result?.data ?? 1));
 }
 
 /** Une favorite ou une récente, au format de l'annuaire. */
@@ -45,7 +49,6 @@ export function asStation(radio: SavedRadio): RadioStation {
         tags: radio.tags ? radio.tags.split(",").map((t) => t.trim()).filter(Boolean) : [],
         codec: radio.codec,
         bitrate: radio.bitrate,
-        reduced_quality: radio.reduced_quality,
         variants: [],
     };
 }
@@ -105,8 +108,9 @@ export async function restoreMedia() {
     });
 }
 
-/** Une station : notée côté serveur, puis lue par son relais. */
+/** Une station : notée côté serveur, puis lue par son relais. Un refus s'affiche ; rend vrai si elle part. */
 export async function playRadio(chosen: RadioStation, radioId: number | null = null, logoPath: string | null = null) {
+    const turn = ++asked;
     const station = forBrowser(chosen);
     // Sortie « carte son du serveur » : le serveur lit lui-même le flux.
     if (get(outputStore).target === "local") {
@@ -116,8 +120,8 @@ export async function playRadio(chosen: RadioStation, radioId: number | null = n
         serverPanel.set("local");
         return true;
     }
-    const { result, error } = await sendJson("/api/radios/play", "POST", { station, radio_id: radioId });
-    if (error || !result?.valid) return false;
+    const noted = await sendJson("/api/radios/play", "POST", { station, radio_id: radioId });
+    if (!toastFailure(noted, get(t)("radios.error_play")) || turn !== asked) return false;
     // Sortie « appareil du réseau » : le lecteur UPnP lit le flux, ou le serveur l'envoie en AirPlay.
     if (get(outputStore).target === "network") {
         const outcome = await sendJson("/api/network/radio", "POST", {

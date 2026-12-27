@@ -1,10 +1,11 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import { t, lang } from "$lib/i18n/i18n";
+  import { t, tc, lang } from "$lib/i18n/i18n";
   import { parseServerDate } from "$lib/utils/date";
   import { fade, scale } from "svelte/transition";
   import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
   import PopinFooter from "$lib/components/ui/popin/PopinFooter.svelte";
+  import { dialogFocus } from "$lib/utils/dialogFocus";
 
   /**
    * Ce qu'un import ferait, montré avant qu'il ne le fasse.
@@ -36,13 +37,16 @@
   let {
     report,
     busy = false,
-    replaceExisting = $bindable(false),
+    replaceExisting = false,
+    onreplace,
     onconfirm,
     onclose,
   }: {
     report: ImportReport;
     busy?: boolean;
     replaceExisting: boolean;
+    /** Le choix change ce que ferait l'import : l'appelant refait l'aperçu. */
+    onreplace: (replace: boolean) => void;
     onconfirm: () => void;
     onclose: () => void;
   } = $props();
@@ -71,6 +75,7 @@
   ></button>
 
   <div
+    use:dialogFocus
     role="dialog"
     aria-modal="true"
     aria-label={$t("settings.import_preview_title")}
@@ -173,7 +178,7 @@
         <div class="p-4 rounded-2xl space-y-2 bg-(--rg-ambg) border border-(--rg-ambd)">
           <p class="flex items-start gap-2 text-sm font-semibold text-(--rg-amtx)">
             <Icon icon="material-symbols:warning-outline-rounded" width="17" class="shrink-0 mt-px text-(--rg-am)" />
-            {$t(report.tracks_missing === 1 ? "settings.import_preview_missing_one" : "settings.import_preview_missing_n").replace("{n}", report.tracks_missing.toLocaleString($lang))}
+            {$tc(report.tracks_missing, "settings.import_preview_missing_one", "settings.import_preview_missing_n").replace("{n}", report.tracks_missing.toLocaleString($lang))}
           </p>
           <ul class="space-y-0.5 pl-6">
             {#each report.missing_samples as chemin}
@@ -198,7 +203,8 @@
         </span>
         <ToggleSwitch
           checked={replaceExisting}
-          onclick={() => (replaceExisting = !replaceExisting)}
+          disabled={busy}
+          onclick={() => onreplace(!replaceExisting)}
           label={$t("settings.import_preview_replace")}
           color="amber"
         />

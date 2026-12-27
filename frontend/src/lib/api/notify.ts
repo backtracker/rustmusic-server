@@ -5,21 +5,29 @@
 import { get } from "svelte/store";
 
 import { t } from "$lib/i18n/i18n";
+import { isSignedIn } from "$lib/api/http";
 import { sendJson, type JsonOutcome } from "$lib/api/json";
 import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
 
-/** Le message d'un échec (erreur générale, sinon première erreur de validation) ; `null` si l'appel a réussi. */
-export function failureOf<T>(outcome: JsonOutcome<T>): string | null {
+/**
+ * Le message d'un échec (erreur générale, sinon première erreur de validation) ; `null` si l'appel
+ * a réussi. `fallback` : ce qui est dit d'un refus sans message.
+ */
+export function failureOf<T>(outcome: JsonOutcome<T>, fallback?: string): string | null {
     if (outcome.error !== null) return outcome.error;
     if (outcome.result.valid) return null;
-    return Object.values(outcome.result.errors ?? {})[0] ?? get(t)("msg.operation_impossible");
+    return Object.values(outcome.result.errors ?? {})[0] ?? fallback ?? get(t)("msg.operation_impossible");
 }
 
 /** Notification d'erreur pour un appel qui a échoué ; rend `true` si l'appel a réussi. */
 export function toastFailure<T>(outcome: JsonOutcome<T>, title?: string): boolean {
     const message = failureOf(outcome);
     if (message === null) return true;
-    toasts.push({ type: "error", title: title ?? get(t)("notify.error"), message });
+    const heading = title ?? get(t)("notify.error");
+    // Plusieurs appels d'un même écran échouent ensemble (serveur coupé) : un seul avis.
+    if (!get(toasts).some((x) => x.type === "error" && x.title === heading && x.message === message)) {
+        toasts.push({ type: "error", title: heading, message });
+    }
     return false;
 }
 
@@ -36,4 +44,18 @@ export async function sendOrToast<T>(
     const outcome = await sendJson<T>(url, method, body);
     toastFailure(outcome, title);
     return outcome;
+}
+
+/**
+ * Une liste à afficher : vide si l'appel échoue, mais l'échec est annoncé (sinon une panne
+ * passe pour une bibliothèque vide). Avec `body`, la demande part en POST.
+ */
+export async function fetchList<T>(url: string, fetchFn: typeof fetch = fetch, body?: unknown): Promise<T[]> {
+    return listOf(await sendJson<T[]>(url, body === undefined ? "GET" : "POST", body, fetchFn));
+}
+
+/** La liste d'un appel déjà fait : vide s'il a échoué, et l'échec est annoncé. */
+export function listOf<T>(outcome: JsonOutcome<T[]>): T[] {
+    if (isSignedIn()) toastFailure(outcome);
+    return outcome.result?.data ?? [];
 }

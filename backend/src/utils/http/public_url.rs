@@ -46,6 +46,34 @@ pub fn is_public_literal(value: &str) -> bool {
     }
 }
 
+/// Adresse saisie ou collée : schémas des applis de podcasts (`feed://`, `itpc://`…) ramenés à HTTPS.
+pub fn normalize_url(raw: &str) -> Result<String, String> {
+    let raw = raw.trim();
+    // `feed:https://…` : l'adresse réelle suit le préfixe.
+    let raw = raw.strip_prefix("feed:").filter(|r| r.starts_with("http")).unwrap_or(raw);
+    let lower = raw.to_ascii_lowercase();
+    let url = if lower.starts_with("http://") || lower.starts_with("https://") {
+        raw.to_string()
+    } else if let Some(rest) = ["feed://", "itpc://", "pcast://", "podcast://"].iter().find_map(|s| {
+        lower.starts_with(s).then(|| &raw[s.len()..])
+    }) {
+        let rest = rest.trim_start_matches("http://").trim_start_matches("https://");
+        format!("https://{rest}")
+    } else if !raw.contains("://") && raw.contains('.') && !raw.contains(' ') {
+        format!("https://{raw}")
+    } else {
+        return Err("adresse de flux invalide".into());
+    };
+    reqwest::Url::parse(&url).map_err(|_| "adresse de flux invalide".to_string())?;
+    Ok(url)
+}
+
+/// L'adresse saisie, prête à être lue ; `None` si elle est invalide, injoignable ou locale.
+pub async fn typed_public_url(raw: &str) -> Option<String> {
+    let url = normalize_url(raw).ok()?;
+    is_public_url(&url).await.then_some(url)
+}
+
 /// Résolveur DNS du client HTTP partagé : seules les adresses publiques d'un
 /// nom sont retenues. Un flux ou une image qui pointe vers le réseau local
 /// (directement ou par un nom qui y mène) échoue à la connexion.
@@ -144,20 +172,22 @@ mod tests {
         assert!(is_public_literal("https://exemple.com/x.jpg"));
         assert!(is_public_literal("https://8.8.8.8/x.jpg"));
     }
-}
 
-/// Client des relais (radios, épisodes) : adresses publiques seulement, et pas de durée
-/// totale (un flux dure) ; seule l'attente entre deux morceaux de données est bornée.
-pub fn relay_client() -> &'static reqwest::Client {
-    static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
-    CLIENT.get_or_init(|| {
-        reqwest::Client::builder()
-            .user_agent(concat!("RustMusic/", env!("CARGO_PKG_VERSION")))
-            .connect_timeout(std::time::Duration::from_secs(10))
-            .read_timeout(std::time::Duration::from_secs(30))
-            .dns_resolver(PublicResolver)
-            .redirect(public_redirects())
-            .build()
-            .unwrap_or_default()
-    })
+    #[test]
+    fn normalizes_podcast_app_schemes() {
+        assert_eq!(normalize_url(" https://ex.com/feed ").unwrap(), "https://ex.com/feed");
+        assert_eq!(normalize_url("http://ex.com/feed").unwrap(), "http://ex.com/feed");
+        assert_eq!(normalize_url("feed://ex.com/rss").unwrap(), "https://ex.com/rss");
+        assert_eq!(normalize_url("itpc://ex.com/rss").unwrap(), "https://ex.com/rss");
+        assert_eq!(normalize_url("feed:https://ex.com/rss").unwrap(), "https://ex.com/rss");
+        assert_eq!(normalize_url("ex.com/rss.xml").unwrap(), "https://ex.com/rss.xml");
+        assert!(normalize_url("pas une adresse").is_err());
+        assert!(normalize_url("ftp://ex.com/rss").is_err());
+    }
+
+    #[tokio::test]
+    async fn a_podcast_app_address_is_accepted_once_normalized() {
+        assert_eq!(typed_public_url("feed://1.1.1.1/rss").await.as_deref(), Some("https://1.1.1.1/rss"));
+        assert_eq!(typed_public_url("feed://192.168.1.1/rss").await, None);
+    }
 }

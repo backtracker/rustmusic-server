@@ -4,13 +4,12 @@
 // resserre albums et chiffres, et la page d'une période s'ouvre avec les mêmes filtres.
 import { onDestroy } from "svelte";
 import { page } from "$app/state";
-import { goto } from "$app/navigation";
 import FilterBar from "$lib/components/library/filters/FilterBar.svelte";
 import EmptyResult from "$lib/components/ui/feedback/EmptyResult.svelte";
 import AlbumFilterPanel from "$lib/components/library/album/AlbumFilterPanel.svelte";
 import { albumMatches, countFilters, listPills, readListFilters, writeListFilters, type ListFilters } from "$lib/utils/listFilters";
 import Icon from "@iconify/svelte";
-import { t, lang } from "$lib/i18n/i18n";
+import { t, tc } from "$lib/i18n/i18n";
 import { formatNumber } from "$lib/utils/format";
 import { libraryHeader } from "$lib/stores/library/libraryHeader";
 import { handlePeriodMix, handleRandomMix } from "$lib/actions/library/PlayAction";
@@ -22,6 +21,7 @@ import MenuSelect from "$lib/components/ui/menu/MenuSelect.svelte";
 import YearChips from "$lib/components/ui/input/YearChips.svelte";
 import SelectionToggle from "$lib/components/ui/selection/SelectionToggle.svelte";
 import type { AlbumListRow } from "$lib/types/response/library";
+import { replaceAddress } from "$lib/utils/address";
 
 let { data } = $props();
 
@@ -42,11 +42,11 @@ const filtres = $derived(readListFilters(page.url.searchParams));
 function appliquer(f: ListFilters) {
   const url = new URL(page.url.href);
   writeListFilters(url.searchParams, f);
-  goto(url.pathname + url.search, { replaceState: true, noScroll: true, keepFocus: true });
+  replaceAddress(url);
 }
 let panneau = $state(false);
 const nbFiltres = $derived(countFilters(filtres));
-const pastilles = $derived(listPills(filtres, appliquer, $t, (d) => String(d)));
+const pastilles = $derived(listPills(filtres, appliquer, $t));
 // La page d'une période reçoit les filtres (et l'année choisie).
 function lienPeriode(d: number, annee: number | null): string {
   const p = writeListFilters(new URLSearchParams(), filtres);
@@ -97,7 +97,7 @@ function selection(dec: Decennie): AlbumListRow[] {
     || comparer.compare(x.title, y.title));
 }
 
-const plural = (n: number, un: string, n_: string) => $t(n === 1 ? un : n_);
+const plural = (n: number, un: string, n_: string) => $tc(n, un, n_);
 
 // ─── En-tête : chiffres et mix au hasard ───
 $effect(() => {

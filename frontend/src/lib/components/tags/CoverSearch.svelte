@@ -5,6 +5,7 @@
     import { untrack } from "svelte";
 
     import { sendJson } from "$lib/api/json";
+    import { failureOf } from "$lib/api/notify";
 
     // Recherche de pochettes sur Deezer ; un clic choisit la grande version.
     let { query, onpick }: { query: string; onpick: (url: string) => void } = $props();
@@ -15,12 +16,18 @@
     let hits = $state<Hit[]>([]);
     let loading = $state(false);
 
+    let error = $state<string | null>(null);
+    let turn = 0; // seule la dernière recherche s'affiche
+
     async function search(event?: SubmitEvent) {
         event?.preventDefault();
         if (!text.trim()) return;
+        const n = ++turn;
         loading = true;
-        const { result } = await sendJson<Hit[]>(`/api/covers/deezer?q=${encodeURIComponent(text.trim())}&limit=12`);
-        hits = result?.data ?? [];
+        const outcome = await sendJson<Hit[]>(`/api/covers/deezer?q=${encodeURIComponent(text.trim())}&limit=12`);
+        if (n !== turn) return;
+        error = failureOf(outcome);
+        hits = outcome.result?.data ?? [];
         loading = false;
     }
 
@@ -40,12 +47,12 @@
         </button>
     </form>
     <div class="grid grid-cols-4 sm:grid-cols-6 gap-2">
-        {#each hits as hit (hit.cover_xl)}
+        {#each hits as hit, i (i)}
             <button type="button" title="{hit.artist} — {hit.title}" onclick={() => onpick(hit.cover_xl)} class="aspect-square rounded-lg overflow-hidden cursor-pointer hover:ring-2 hover:ring-emerald-500">
                 <img src={hit.cover_small} alt={hit.title} class="w-full h-full object-cover" loading="lazy" />
             </button>
         {:else}
-            {#if !loading}<p class="col-span-full text-xs text-neutral-500">{$t("ui.aucune_pochette_trouvee")}</p>{/if}
+            {#if !loading}<p class="col-span-full text-xs {error ? 'text-red-500' : 'text-neutral-500'}">{error ?? $t("ui.aucune_pochette_trouvee")}</p>{/if}
         {/each}
     </div>
 </div>

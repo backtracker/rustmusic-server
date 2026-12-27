@@ -1,9 +1,11 @@
 <script lang="ts">
     import { t } from "$lib/i18n/i18n";
     import Icon from "@iconify/svelte";
+    import { untrack } from "svelte";
 
     import Button from "$lib/components/ui/button/Button.svelte";
     import { sendJson } from "$lib/api/json";
+    import { failureOf } from "$lib/api/notify";
     import type { MoveOutcome, RenamePreview } from "$lib/types/response/tags";
 
     // Renomme (ou range dans des dossiers) les fichiers selon un motif de tags.
@@ -43,7 +45,19 @@
     // Un « / » dans le motif range les fichiers dans des dossiers
     const restructure = $derived(pattern.includes("/"));
 
+    // L'aperçu et ses noms valent pour le motif et les fichiers d'alors : changés, il se refait
+    const demande = $derived(pattern + JSON.stringify(files)); // `files` est refait à chaque relecture de la page
+    $effect(() => {
+        void demande;
+        untrack(() => {
+            turn++;
+            preview = null;
+        });
+    });
+    let turn = 0;
+
     async function check() {
+        const n = ++turn;
         error = null;
         done = null;
         preview = null;
@@ -55,16 +69,17 @@
             return;
         }
         const res = await sendJson<RenamePreview>("/api/tags/rename/preview", "POST", { library_id: libraryId, files, pattern, restructure });
+        busy = false;
+        if (n !== turn) return;
         preview = res.result?.data ?? null;
         error = res.error;
-        busy = false;
     }
 
     async function apply() {
         if (!preview) return;
         busy = true;
         const moves = preview.moves.filter((m) => !m.blocked && !m.unchanged).map((m) => [m.from, m.to]);
-        const { result, error: e } = await sendJson<MoveOutcome>("/api/tags/rename", "POST", {
+        const outcome = await sendJson<MoveOutcome>("/api/tags/rename", "POST", {
             library_id: libraryId,
             pattern,
             restructure,
@@ -72,11 +87,10 @@
             options: { satellites, cleanup_empty: cleanup },
         });
         busy = false;
-        if (e || !result?.valid || !result.data) {
-            error = e ?? Object.values(result?.errors ?? {})[0] ?? $t("msg.renommage_impossible");
-            return;
-        }
-        done = `${result.data.succeeded} fichier(s) renommé(s)${result.data.failed.length ? $t("msg.p0_echec_s", { p0: result.data.failed.length }) : ""}. Annulable depuis le journal.`;
+        error = failureOf(outcome, $t("msg.renommage_impossible"));
+        const result = outcome.result;
+        if (error || !result?.data) return;
+        done = $t("msg.fichiers_renommes", { p0: result.data.succeeded, p1: result.data.failed.length ? $t("msg.p0_echec_s", { p0: result.data.failed.length }) : "" });
         preview = null;
         ondone();
     }

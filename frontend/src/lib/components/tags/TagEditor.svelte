@@ -7,10 +7,12 @@
     import Button from "$lib/components/ui/button/Button.svelte";
     import Notice from "$lib/components/ui/alert/Notice.svelte";
     import CoverSearch from "$lib/components/tags/CoverSearch.svelte";
-    import { sendJson } from "$lib/api/json";
+    import { sendJson, type JsonOutcome } from "$lib/api/json";
     import { popinStore } from "$lib/stores/ui/popin/popin.store";
     import { runBatch } from "$lib/components/tags/batch";
     import type { EditableTags, EmbeddedImage, StagedImage, TagEditPayload, TagField, WorkshopTrack } from "$lib/types/response/tags";
+    import { player } from "$lib/stores/player/player.store";
+    import { failureOf } from "$lib/api/notify";
 
     // Modifier les tags d'un fichier, ou les champs communs de plusieurs.
     let { paths, onsaved = null }: { paths: string[]; onsaved?: (() => void) | null } = $props();
@@ -68,27 +70,23 @@
         loading = false;
     });
 
+    /** L'image reçue par le serveur devient la nouvelle pochette, ou son refus s'affiche. */
+    function stage(outcome: JsonOutcome<StagedImage>) {
+        notice = failureOf(outcome, $t("msg.image_refusee"));
+        if (!notice) newCover = outcome.result?.data ?? newCover;
+    }
+
     async function upload(event: Event) {
         const file = (event.target as HTMLInputElement).files?.[0];
         if (!file) return;
         const body = new FormData();
         body.append("file", file);
-        const { result, error } = await sendJson<StagedImage>("/api/tags/image", "POST", body);
-        if (error || !result?.valid || !result.data) {
-            notice = error ?? Object.values(result?.errors ?? {})[0] ?? $t("msg.image_refusee");
-            return;
-        }
-        newCover = result.data;
+        stage(await sendJson<StagedImage>("/api/tags/image", "POST", body));
     }
 
     async function pick(url: string) {
         searching = false;
-        const { result, error } = await sendJson<StagedImage>("/api/tags/image/url", "POST", { url });
-        if (error || !result?.valid || !result.data) {
-            notice = error ?? Object.values(result?.errors ?? {})[0] ?? $t("msg.image_refusee");
-            return;
-        }
-        newCover = result.data;
+        stage(await sendJson<StagedImage>("/api/tags/image/url", "POST", { url }));
     }
 
     // Seuls les champs modifiés partent : absent = inchangé, vide = effacé
@@ -124,11 +122,14 @@
             progress = null;
             if (!report || report.failures.length) {
                 notice = report ? $t("msg.p0_fichier_s_non_modifie_s_p1", { p0: report.failures.length, p1: report.failures[0].error }) : $t("msg.ecriture_impossible");
+                void player.refreshTracks(paths);
                 onsaved?.();
                 return;
             }
         }
 
+        // La file du lecteur montre les nouveaux titres
+        void player.refreshTracks(paths);
         popinStore.close();
         onsaved?.();
     }

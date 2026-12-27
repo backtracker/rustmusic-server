@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde::Serialize;
 use sqlx::SqlitePool;
 
@@ -47,19 +49,16 @@ async fn smart_covers(pool: &SqlitePool, playlist_id: i64, json: &str) -> Result
     let rules: crate::core::smart_playlist::rules::SmartRules =
         serde_json::from_str(json).map_err(|e| format!("Règles illisibles : {e}"))?;
     let tracks_list = crate::core::smart_playlist::engine::evaluate(pool, playlist_id, &rules, crate::core::smart_playlist::engine::Scope::Playlist(playlist_id)).await?;
-    let ids: Vec<String> = tracks_list.into_iter().take(TRACKS_READ as usize).map(|t| t.library_track_id).collect();
-    if ids.is_empty() {
-        return Ok(Vec::new());
-    }
+    let ids: Vec<String> = tracks_list.into_iter().map(|t| t.library_track_id).collect();
 
-    let found_items: std::collections::HashMap<String, String> = CoverRepository::of_tracks(pool, &ids)
-        .await
-        .map_err(|e| format!("Pochettes : {e}"))?
-        .into_iter()
-        .collect();
+    covers_of_tracks(pool, &ids).await.map_err(|e| format!("Pochettes : {e}"))
+}
 
-    // Dans l'ordre de la playlist, pas dans celui de la base.
-    Ok(distinct(ids.iter().filter_map(|id| found_items.get(id).cloned()).collect()))
+/// Les premières pochettes différentes de ces pistes, dans leur ordre.
+pub(super) async fn covers_of_tracks(pool: &SqlitePool, ids: &[String]) -> Result<Vec<String>, sqlx::Error> {
+    let ids = &ids[..ids.len().min(TRACKS_READ as usize)];
+    let found: HashMap<String, String> = CoverRepository::of_tracks(pool, ids).await?.into_iter().collect();
+    Ok(distinct(ids.iter().filter_map(|id| found.get(id).cloned()).collect()))
 }
 
 fn distinct(lines: Vec<String>) -> Vec<String> {

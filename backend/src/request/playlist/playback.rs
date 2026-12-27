@@ -33,7 +33,6 @@ pub struct MediaRequest {
 pub struct PositionRequest {
     pub path: String,
     pub position: f64,
-    pub duration: Option<f64>,
 }
 
 /// Une liste de morceaux désignés par leur chemin.

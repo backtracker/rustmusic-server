@@ -7,9 +7,9 @@
   import { onMount } from "svelte";
   import { page } from "$app/state";
   import { invalidateAll } from "$app/navigation";
-  import { t, lang } from "$lib/i18n/i18n";
+  import { t, tc, lang } from "$lib/i18n/i18n";
   import { sendJson } from "$lib/api/json";
-  import { sendOrToast } from "$lib/api/notify";
+  import { failureOf, sendOrToast, toastFailure } from "$lib/api/notify";
   import { apiFetch } from "$lib/api/http";
   import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
   import { libraryStore } from "$lib/stores/library/library.store";
@@ -27,14 +27,16 @@
   import TextField from "$lib/components/ui/input/TextField.svelte";
   import FormInput from "$lib/components/ui/input/FormInput.svelte";
   import ImportPreviewPopin, { type ImportReport } from "$lib/components/settings/ImportPreviewPopin.svelte";
+  import { copyText } from "$lib/utils/clipboard";
+  import { downloadBlob } from "$lib/utils/download";
+  import { inTurn } from "$lib/utils/inTurn";
 
   const admin = $derived(page.data.me?.user.role === "admin");
   const libraries = $derived((page.data.libraries ?? []) as Library[]);
   const playlists = $derived((page.data.playlists ?? []) as Playlist[]);
 
   /** « 3 playlists » : clé `_one` ou `_n` selon le nombre. */
-  const nb = (n: number, cle: string) => $t(n === 1 ? `${cle}_one` : `${cle}_n`).replace("{n}", n.toLocaleString($lang));
-  const premiereErreur = (r: { errors?: Record<string, string> } | null | undefined, e: string | null) => e ?? Object.values(r?.errors ?? {})[0] ?? $t("msg.operation_impossible");
+  const nb = (n: number, cle: string) => $tc(n, `${cle}_one`, `${cle}_n`);
 
   // ─── Bibliothèques ───
   let rescanning = $state(false);
@@ -47,11 +49,7 @@
   async function handleRescan() {
     rescanning = true;
     for (const lib of libraries) {
-      const { result, error } = await sendJson<boolean>(`/api/libraries/${lib.id}/scan`, "POST");
-      if (error || !result?.valid) {
-        toasts.push({ type: "error", title: $t("settings.rescan_library"), message: premiereErreur(result, error) });
-        break;
-      }
+      if (!toastFailure(await sendJson<boolean>(`/api/libraries/${lib.id}/scan`, "POST"), $t("settings.rescan_library"))) break;
       // Suivi de près ; on attend la fin de celui-ci avant le suivant
       libraryStore.refresh();
       await new Promise<void>((resolve) => {
@@ -66,31 +64,30 @@
   // En tâche de fond côté serveur : la barre d'état suit la progression.
   async function lancer(url: string, titre: string, etat: (v: boolean) => void) {
     etat(true);
-    const { result, error } = await sendJson(url, "POST");
+    const ok = toastFailure(await sendJson(url, "POST"), titre);
     etat(false);
-    if (error || !result?.valid) toasts.push({ type: "error", title: titre, message: premiereErreur(result, error) });
-    else {
-      toasts.push({ type: "success", title: titre, message: $t("server.settings_task_started") });
-      libraryStore.poke();
-    }
+    if (!ok) return;
+    toasts.push({ type: "success", title: titre, message: $t("server.settings_task_started") });
+    libraryStore.poke();
   }
 
   const handleFetchArtistImages = () => lancer("/api/covers/artists/fetch-all", $t("settings.storage_artist_images"), (v) => (fetchingImages = v));
 
   async function handleFetchAlbumCovers() {
     fetchingCovers = true;
-    for (const lib of libraries) await sendJson(`/api/covers/libraries/${lib.id}/fetch-all`, "POST");
+    let parties = 0;
+    for (const lib of libraries) if (toastFailure(await sendJson(`/api/covers/libraries/${lib.id}/fetch-all`, "POST"), $t("settings.album_covers"))) parties++;
     fetchingCovers = false;
+    if (!parties) return;
     libraryStore.poke();
     toasts.push({ type: "success", title: $t("settings.album_covers"), message: $t("server.settings_task_started") });
   }
 
   async function handleCleanImages() {
     cleaningImages = true;
-    const { result, error } = await sendJson<{ removed?: number; freed?: number } | number>("/api/covers/clean", "POST");
+    const ok = toastFailure(await sendJson("/api/covers/clean", "POST"), $t("settings.clean_images"));
     cleaningImages = false;
-    if (error || !result?.valid) toasts.push({ type: "error", title: $t("settings.clean_images"), message: premiereErreur(result, error) });
-    else toasts.push({ type: "success", title: $t("settings.clean_images"), message: $t("server.settings_clean_done") });
+    if (ok) toasts.push({ type: "success", title: $t("settings.clean_images"), message: $t("server.settings_clean_done") });
   }
 
   /** Aucun fichier relu : le tag est déjà en base. */
@@ -99,12 +96,10 @@
     const total = { tracks_multi: 0, links_created: 0, artists_created: 0, main_artist_fixed: 0 };
     let erreur: string | null = null;
     for (const lib of libraries) {
-      const { result, error } = await sendJson<typeof total>(`/api/libraries/${lib.id}/repair-artists`, "POST");
-      if (error || !result?.valid || !result.data) {
-        erreur = premiereErreur(result, error);
-        break;
-      }
-      for (const k of Object.keys(total) as (keyof typeof total)[]) total[k] += result.data[k] ?? 0;
+      const outcome = await sendJson<typeof total>(`/api/libraries/${lib.id}/repair-artists`, "POST");
+      erreur = failureOf(outcome);
+      if (erreur) break;
+      for (const k of Object.keys(total) as (keyof typeof total)[]) total[k] += outcome.result?.data?.[k] ?? 0;
     }
     repairingLinks = false;
     if (erreur) {
@@ -149,28 +144,30 @@
   // Celles qui peuvent l'être : hors mix du jour.
   const exportable = $derived(playlists.filter((p) => !p.is_mix));
 
+  const tour = inTurn();
   async function saveExport(changes: Partial<ExportSettings>) {
     if (!exportSettings) return;
-    const next = { ...exportSettings, ...changes };
-    const { result } = await sendJson<ExportSettings>("/api/admin/settings/playlist-export", "PUT", next);
-    exportErreur = result && !result.valid ? (Object.values(result.errors)[0] ?? null) : null;
-    if (result?.valid) {
-      exportSettings = result.data ?? next;
-      // Format ou dossier changés : les fichiers suivent aussitôt.
-      if (exported.length && exportSettings.dir) void exportNow();
-    }
+    // Ils partent en bloc : l'un après l'autre, chacun avec ce que le précédent a enregistré.
+    await tour(async () => {
+      const next = { ...exportSettings!, ...changes };
+      const outcome = await sendJson<ExportSettings>("/api/admin/settings/playlist-export", "PUT", next);
+      exportErreur = failureOf(outcome);
+      if (!exportErreur) exportSettings = outcome.result?.data ?? next;
+    });
+    // Format ou dossier changés : les fichiers suivent aussitôt.
+    if (!exportErreur && exported.length && exportSettings.dir) void exportNow();
   }
 
   async function exportNow() {
     exportingPlaylists = true;
-    const { result } = await sendJson<ExportReport>("/api/admin/settings/playlist-export/run", "POST");
+    const outcome = await sendJson<ExportReport>("/api/admin/settings/playlist-export/run", "POST");
     exportingPlaylists = false;
-    lastExport = result?.data ?? null;
+    toastFailure(outcome, $t("playlist_export.title"));
+    lastExport = outcome.result?.data ?? null;
   }
 
   async function setAutoExport(pl: Playlist, enabled: boolean) {
-    const { result, error } = await sendJson(`/api/playlists/${pl.id}/auto-export`, "PUT", { enabled });
-    if (error || !result?.valid) toasts.push({ type: "error", title: pl.name, message: premiereErreur(result, error) });
+    toastFailure(await sendJson(`/api/playlists/${pl.id}/auto-export`, "PUT", { enabled }), pl.name);
     await invalidateAll();
   }
 
@@ -197,10 +194,7 @@
     try {
       const res = await apiFetch("/api/admin/export");
       if (!res.ok) throw new Error();
-      const url = URL.createObjectURL(await res.blob());
-      const a = Object.assign(document.createElement("a"), { href: url, download: `rustmusic-${new Date().toISOString().slice(0, 10)}.json` });
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(await res.blob(), `rustmusic-${new Date().toISOString().slice(0, 10)}.json`);
       toasts.push({ type: "success", title: $t("settings.export_done") });
     } catch {
       toasts.push({ type: "error", title: $t("settings.export_failed") });
@@ -214,12 +208,19 @@
     const body = new FormData();
     body.append("options", JSON.stringify({ settings: true, playlists: true, liked: true, replace_existing: replaceExisting }));
     body.append("file", importFile);
-    const { result, error } = await sendJson<ImportReport>(`/api/admin/export/${step}`, "POST", body);
-    if (error || !result?.valid || !result.data) {
-      toasts.push({ type: "error", title: step === "preview" ? $t("settings.import_rejected") : $t("settings.import_failed"), message: premiereErreur(result, error) });
-      return null;
-    }
-    return result.data;
+    const outcome = await sendJson<ImportReport>(`/api/admin/export/${step}`, "POST", body);
+    if (!toastFailure(outcome, $t(step === "preview" ? "settings.import_rejected" : "settings.import_failed"))) return null;
+    return outcome.result?.data ?? null;
+  }
+
+  /** « Remplacer » change ce que ferait l'import : l'aperçu se refait avec ce choix. */
+  async function changeReplace(replace: boolean) {
+    replaceExisting = replace;
+    importing = true;
+    const apercu = await sendImport("preview");
+    importing = false;
+    if (apercu) importReport = apercu;
+    else replaceExisting = !replace;
   }
 
   /** L'aperçu et l'import passent par le même code côté serveur, une fois à blanc puis pour de bon. */
@@ -265,32 +266,24 @@
   let resetErreur = $state<string | null>(null);
 
   async function copierDossier() {
-    if (!serveur?.data_dir) return;
-    try {
-      await navigator.clipboard.writeText(serveur.data_dir);
-      copie = true;
-      setTimeout(() => (copie = false), 1500);
-    } catch {
-      // presse-papiers refusé : le chemin reste affiché
-    }
+    if (!serveur?.data_dir || !(await copyText(serveur.data_dir))) return;
+    copie = true;
+    setTimeout(() => (copie = false), 1500);
   }
 
   async function reset() {
     if (!resetPassword) return;
-    resetErreur = null;
-    const { result, error } = await sendJson<{ backup: string }>("/api/admin/server/reset", "POST", { password: resetPassword });
+    resetErreur = failureOf(await sendJson<{ backup: string }>("/api/admin/server/reset", "POST", { password: resetPassword }));
     resetPassword = "";
-    if (error || !result?.valid) {
-      resetErreur = premiereErreur(result, error);
-      return;
-    }
+    if (resetErreur) return;
     resetOuvert = false;
     if (serveur) serveur = { ...serveur, pending_reset: true };
   }
 
   async function cancelReset() {
-    await sendOrToast("/api/admin/server/reset", "DELETE");
-    if (serveur) serveur = { ...serveur, pending_reset: false };
+    const { result } = await sendOrToast("/api/admin/server/reset", "DELETE");
+    // Refusé, le serveur s'effacera bien au prochain démarrage : l'avertissement reste.
+    if (result?.valid && serveur) serveur = { ...serveur, pending_reset: false };
   }
 
   onMount(async () => {
@@ -302,7 +295,8 @@
       sendJson<ServerInfo>("/api/admin/server"),
     ]);
     artistAuto = artist.result?.valid ? !!artist.result.data?.auto : null;
-    exportSettings = exp.result?.data ?? { dir: "", format: "m3u8", relative: true };
+    // Illisibles, ils ne s'affichent pas : le premier clic enregistrerait un dossier vide à leur place.
+    if (toastFailure(exp, $t("playlist_export.title"))) exportSettings = exp.result?.data ?? { dir: "", format: "m3u8", relative: true };
     serveur = info.result?.data ?? null;
   });
 </script>
@@ -453,7 +447,8 @@
   <ImportPreviewPopin
     report={importReport}
     busy={importing}
-    bind:replaceExisting
+    {replaceExisting}
+    onreplace={changeReplace}
     onconfirm={handleImportConfirm}
     onclose={() => { importReport = null; importFile = null; }}
   />

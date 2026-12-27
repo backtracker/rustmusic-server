@@ -172,7 +172,10 @@ pub fn plan(
     let mut moves: Vec<PlannedMove> = Vec::with_capacity(files.len());
 
     for file in files {
-        let rendered = render(tokens, &file.values);
+        // Une barre venue d'un tag — « AC/DC » — ne doit pas créer de dossier.
+        let values: HashMap<String, String> =
+            file.values.iter().map(|(name, v)| (name.clone(), sanitize::value(v))).collect();
+        let rendered = render(tokens, &values);
         let mut issues = Vec::new();
 
         if !rendered.missing.is_empty() {
@@ -181,9 +184,8 @@ pub fn plan(
 
         // L'assainissement diffère selon le mode, et c'est essentiel : en
         // renommage tout le rendu est **un seul nom**, donc une barre oblique
-        // venue d'un tag — « AC/DC » — doit être neutralisée. En
-        // restructuration, ce sont les barres du motif qui découpent
-        // l'arborescence, et seules celles venues des tags sont neutralisées.
+        // du motif est neutralisée aussi. En restructuration, ce sont les
+        // barres du motif qui découpent l'arborescence.
         let relative = match mode {
             Mode::Rename => sanitize::component(&rendered.text),
             Mode::Restructure => sanitize::relative_path(&rendered.text),
@@ -224,31 +226,42 @@ pub fn plan(
         }
     }
 
-    // ─── Cibles occupées ───
-    let sources: HashSet<String> = moves
-        .iter()
-        .map(|m| key(&m.from, case_insensitive))
-        .collect();
-
     for m in moves.iter_mut() {
-        if m.unchanged {
-            continue;
-        }
-        let k = key(&m.to, case_insensitive);
-        if colliding.contains(&k) {
+        if !m.unchanged && colliding.contains(&key(&m.to, case_insensitive)) {
             m.issues.push(PlanIssue::Collision);
-            continue;
-        }
-        if sources.contains(&k) {
-            // La cible appartient au lot : elle va se libérer, à condition de
-            // déplacer dans le bon ordre.
-            m.issues.push(PlanIssue::Chain);
-        } else if exists(&m.to) {
-            m.issues.push(PlanIssue::Occupied);
         }
     }
 
-    MovePlan { moves }
+    // ─── Cibles occupées ───
+    // Seul un fichier qui bougera vraiment libère sa place : s'il est lui-même
+    // bloqué, celui qui la visait l'est à son tour, et ainsi de suite.
+    let mut occupied: HashMap<String, bool> = HashMap::new();
+    loop {
+        let leaving = leaving_sources(&moves, case_insensitive);
+        let mut stuck = false;
+        for m in moves.iter_mut().filter(|m| m.ready()) {
+            let k = key(&m.to, case_insensitive);
+            if !leaving.contains(&k) && *occupied.entry(k).or_insert_with(|| exists(&m.to)) {
+                m.issues.push(PlanIssue::Occupied);
+                stuck = true;
+            }
+        }
+        if !stuck {
+            // Ce qui vise encore une place du lot la trouvera libre, à condition de
+            // déplacer dans le bon ordre.
+            for m in moves.iter_mut().filter(|m| m.ready()) {
+                if leaving.contains(&key(&m.to, case_insensitive)) {
+                    m.issues.push(PlanIssue::Chain);
+                }
+            }
+            return MovePlan { moves };
+        }
+    }
+}
+
+/// Les places que le lot va libérer.
+fn leaving_sources(moves: &[PlannedMove], case_insensitive: bool) -> HashSet<String> {
+    moves.iter().filter(|m| m.ready()).map(|m| key(&m.from, case_insensitive)).collect()
 }
 
 /// Ordonne les déplacements pour que les chaînes se résolvent.
@@ -396,6 +409,28 @@ mod tests {
         // b → c d'abord, pour libérer la place de a → b.
         assert_eq!(ordered, vec![1, 0]);
         assert!(cycles.is_empty());
+    }
+
+    #[test]
+    fn a_chain_ends_blocked_when_its_last_target_is_taken() {
+        // a → b et b → c, mais c existe hors du lot : b ne libère rien, et a ne doit
+        // pas être annoncé prêt.
+        let tokens = parse("{title}.{ext}").unwrap();
+        let files = vec![
+            file("/m/a.flac", &[("title", "b"), ("ext", "flac")]),
+            file("/m/b.flac", &[("title", "c"), ("ext", "flac")]),
+        ];
+        let plan = plan(&files, &tokens, Mode::Rename, "/m", false, |p| p != "/m/a.flac");
+        assert_eq!(plan.ready(), 0);
+        assert!(plan.moves.iter().all(|m| m.issues == [PlanIssue::Occupied]));
+    }
+
+    #[test]
+    fn a_tag_cannot_create_a_folder_when_restructuring() {
+        let tokens = parse("{artist}/{title}.{ext}").unwrap();
+        let files = vec![file("/m/a.flac", &[("artist", "AC/DC"), ("title", "T.N.T."), ("ext", "flac")])];
+        let plan = plan(&files, &tokens, Mode::Restructure, "/m", false, none);
+        assert_eq!(plan.moves[0].to, "/m/AC - DC/T.N.T..flac");
     }
 
     #[test]

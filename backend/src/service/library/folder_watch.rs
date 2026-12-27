@@ -63,7 +63,9 @@ pub fn start(pool: SqlitePool) {
 
         let mut dirs: Vec<WatchedDir> = Vec::new();
         let mut dirty: HashMap<String, Instant> = HashMap::new();
-        let mut last_refresh = Instant::now() - REFRESH;
+        // Aucune lecture encore : `Instant::now() - REFRESH` paniquait sur une machine allumée depuis
+        // moins de cinq minutes (sous Windows, l'horloge part du démarrage), et la surveillance avec.
+        let mut last_refresh: Option<Instant> = None;
         let mut last_full_scan = Instant::now();
         let mut tick = tokio::time::interval(Duration::from_secs(5));
 
@@ -75,8 +77,8 @@ pub fn start(pool: SqlitePool) {
                     }
                 }
                 _ = tick.tick() => {
-                    if last_refresh.elapsed() >= REFRESH {
-                        last_refresh = Instant::now();
+                    if last_refresh.is_none_or(|at| at.elapsed() >= REFRESH) {
+                        last_refresh = Some(Instant::now());
                         dirs = rewatch(&pool, &mut watcher, &dirs).await;
                     }
 

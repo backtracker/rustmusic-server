@@ -11,6 +11,7 @@
   import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
   import RadioLogo from "./RadioLogo.svelte";
   import type { RadioTitle } from "$lib/types/response/online";
+  import { copyText } from "$lib/utils/clipboard";
 
   const SHOWN = 12;
   /** Une radio joue : la liste se relit à ce rythme (millisecondes). */
@@ -43,13 +44,9 @@
   }
 
   async function copy(r: RadioTitle) {
-    try {
-      await navigator.clipboard.writeText(r.title);
-      copied = r.id;
-      setTimeout(() => (copied = null), 1500);
-    } catch {
-      /* presse-papiers indisponible (page non sécurisée) : rien à faire */
-    }
+    if (!(await copyText(r.title))) return;
+    copied = r.id;
+    setTimeout(() => (copied = null), 1500);
   }
 
   const shown = $derived(all ? titles : titles.slice(0, SHOWN));

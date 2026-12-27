@@ -7,6 +7,7 @@
 
     import { t } from "$lib/i18n/i18n";
     import { sendJson } from "$lib/api/json";
+    import { failureOf } from "$lib/api/notify";
     import { formatSize } from "$lib/utils/format";
     import { formatDateTime } from "$lib/utils/date";
     import { popinStore } from "$lib/stores/ui/popin/popin.store";
@@ -28,13 +29,10 @@
     async function run(key: string, url: string, method: "POST" | "DELETE") {
         busy = key;
         notice = null;
-        const { result, error } = await sendJson<Backups>(url, method);
+        const outcome = await sendJson<Backups>(url, method);
         busy = null;
-        if (error || !result?.valid || !result.data) {
-            notice = error ?? Object.values(result?.errors ?? {})[0] ?? $t("msg.operation_impossible");
-            return;
-        }
-        listing = result.data;
+        notice = failureOf(outcome);
+        if (!notice && outcome.result?.data) listing = outcome.result.data;
     }
 
     function restore(name: string) {

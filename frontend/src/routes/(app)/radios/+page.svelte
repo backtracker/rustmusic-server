@@ -3,7 +3,7 @@
   // les titres passés à l'antenne, les plus écoutées du pays par genre.
   import Icon from "@iconify/svelte";
   import { page } from "$app/state";
-  import { lang, t } from "$lib/i18n/i18n";
+  import { lang, t, tc } from "$lib/i18n/i18n";
   import { formatNumber } from "$lib/utils/format";
   import { settingsStore } from "$lib/stores/settings/settings.store";
   import { radioStore } from "$lib/stores/radio/radio.store";
@@ -35,11 +35,7 @@
 
   /** Une station part : notée par le serveur (« Dernières écoutées »), puis lue par son relais. */
   async function play(station: RadioStation, radioId: number | null = null, logoPath: string | null = null) {
-    if (!(await playRadio(station, radioId, logoPath))) {
-      toasts.push({ type: "error", title: $t("radios.error_play") });
-      return;
-    }
-    radioStore.refresh();
+    if (await playRadio(station, radioId, logoPath)) radioStore.refresh();
   }
   const playSaved = (r: SavedRadio, favorite: boolean) => play(asStation(r), favorite ? r.id : null, r.logo_path);
 
@@ -47,18 +43,25 @@
   let saisie = $state("");
   let resultats = $state<RadioStation[] | null>(null);
   let cherche = $state(false);
+  // Une recherche effacée ou relancée pendant l'attente : la réponse d'avant ne compte plus.
+  let tour = 0;
   $effect(() => {
-    if (!saisie.trim()) resultats = null;
+    if (saisie.trim()) return;
+    tour++;
+    resultats = null;
+    cherche = false;
   });
 
   async function submit(s: string, adresse: boolean) {
+    const moi = ++tour;
     cherche = true;
     try {
-      resultats = adresse ? [await radioStore.resolve(s)] : await radioStore.search(s, null, null);
+      const trouvees = adresse ? [await radioStore.resolve(s)] : await radioStore.search(s, null, null);
+      if (moi === tour) resultats = trouvees;
     } catch (err) {
-      toasts.push({ type: "error", title: $t(adresse ? "radios.error_resolve" : "radios.error_search"), message: (err as Error).message });
+      if (moi === tour) toasts.push({ type: "error", title: $t(adresse ? "radios.error_resolve" : "radios.error_search"), message: (err as Error).message });
     } finally {
-      cherche = false;
+      if (moi === tour) cherche = false;
     }
   }
 
@@ -98,7 +101,7 @@
       <h1 class="mt-1.5 text-[44px] max-sm:text-3xl font-extrabold tracking-[-0.03em] leading-none text-(--rg-tx)">{$t("radios.title")}</h1>
       <p class="mt-2.5 text-[15px] text-(--rg-tx2)">
         {#if favoris.length > 0}
-          <b class="font-bold text-(--rg-tx)">{formatNumber(favoris.length)}</b> {$t(favoris.length === 1 ? "radios.favorites_one" : "radios.favorites_n")}
+          <b class="font-bold text-(--rg-tx)">{formatNumber(favoris.length)}</b> {$tc(favoris.length, "radios.favorites_one", "radios.favorites_n")}
         {:else}
           {$t("radios.tagline")}
         {/if}

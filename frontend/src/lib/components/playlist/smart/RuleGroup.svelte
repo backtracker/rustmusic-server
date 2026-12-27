@@ -66,6 +66,14 @@
       value: garde ? n.value : null,
     };
   }
+
+  /** Change l'opérateur ; « entre » a deux bornes, les autres une valeur : l'une ne vaut pas l'autre. */
+  function changeOperator(i: number, op: string) {
+    const n = group.rules[i];
+    if (isGroup(n)) return;
+    const bornes = arityOf(operatorsFor(vocabulary, fields, n.field), op) === 2;
+    group.rules[i] = { ...n, op, value: bornes === Array.isArray(n.value) ? n.value : null };
+  }
 </script>
 
 <div class="rounded-lg border {depth > 0
@@ -122,7 +130,8 @@
 
           <!-- Opérateur -->
           <select
-            bind:value={noeud.op}
+            value={noeud.op}
+            onchange={(e) => changeOperator(i, e.currentTarget.value)}
             class="h-9 px-2.5 rounded-lg text-[13px] cursor-pointer w-40 shrink-0 bg-(--rg-champ) border border-(--rg-bd) text-(--rg-tx)"
           >
             {#each ops as o (o.key)}

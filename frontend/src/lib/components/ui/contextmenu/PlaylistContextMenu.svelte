@@ -14,12 +14,16 @@
   import SmartPlaylistPopin from "$lib/components/playlist/smart/SmartPlaylistPopin.svelte";
   import type { Playlist } from "$lib/types/response/playlist";
 
-  let { x, y, playlist, onclose }: {
+  let { x, y, playlist: cible, onclose }: {
     x: number;
     y: number;
     playlist: Playlist;
     onclose: () => void;
   } = $props();
+
+  // Figé à l'ouverture : en fermant le menu, l'appelant peut vider l'état d'où il vient.
+  // svelte-ignore state_referenced_locally
+  const playlist = cible;
 
   async function play() {
     onclose();

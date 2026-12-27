@@ -4,6 +4,7 @@
   import Icon from "@iconify/svelte";
   import { t } from "$lib/i18n/i18n";
   import { PLAYLIST_COLORS, PLAYLIST_ICONS } from "../playlistConfig";
+  import PlaylistLook from "./PlaylistLook.svelte";
 
   let {
     name = $bindable(""),
@@ -35,8 +36,6 @@
 
   const color = $derived(PLAYLIST_COLORS[colorIndex]);
   const icon = $derived(PLAYLIST_ICONS[iconIndex]);
-  // Libellé traduit d'une icône, d'après son id (« mynaui:heart » → heart).
-  const iconLabel = (id: string) => $t(`playlist_icons.${id.split(":")[1]}`);
 
   const champ = "w-full px-4 rounded-xl text-sm outline-none transition-colors disabled:opacity-60 bg-(--rg-champ) text-(--rg-tx) placeholder:text-(--rg-ph) border";
   const bordNormal = "border-(--rg-bd) hover:border-(--rg-bd2) rg-field";
@@ -77,26 +76,5 @@
               class="{champ} {bordNormal} py-3 resize-none"></textarea>
   </div>
 
-  <div class="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-3.5">
-    <span class={etiquette}>{$t("forms.color")}</span>
-    <div class="flex flex-wrap gap-2">
-      {#each PLAYLIST_COLORS as c, i (c)}
-        <button type="button" aria-label={$t("forms.color_aria").replace("{color}", c)} aria-pressed={colorIndex === i}
-                class="w-6 h-6 rounded-full cursor-pointer transition-transform hover:scale-110
-                       {colorIndex === i ? 'ring-2 ring-offset-2 ring-(--rg-tx) ring-offset-(--rg-carte) scale-110' : ''}"
-                style="background: {c}" onclick={() => (colorIndex = i)}></button>
-      {/each}
-    </div>
-    <span class={etiquette}>{$t("forms.icon")}</span>
-    <div class="flex flex-wrap gap-1">
-      {#each PLAYLIST_ICONS as ic, i (ic.id)}
-        <button type="button" title={iconLabel(ic.id)} aria-label={iconLabel(ic.id)} aria-pressed={iconIndex === i}
-                class="w-9 h-9 flex items-center justify-center rounded-xl cursor-pointer transition-colors
-                       {iconIndex === i ? 'text-white' : 'text-(--rg-mu) hover:bg-(--rg-hover) hover:text-(--rg-tx)'}"
-                style={iconIndex === i ? `background: ${color}` : ""} onclick={() => (iconIndex = i)}>
-          <Icon icon={ic.id} width="18" />
-        </button>
-      {/each}
-    </div>
-  </div>
+  <PlaylistLook bind:colorIndex bind:iconIndex />
 </div>

@@ -9,7 +9,7 @@
   import { page } from "$app/state";
   import { goto, invalidateAll } from "$app/navigation";
   import { t } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
+  import { addToPlaylist } from "$lib/actions/playlist/PlaylistAction";
   import { sendOrToast } from "$lib/api/notify";
   import { player } from "$lib/stores/player/player.store";
   import { liked } from "$lib/stores/playlist/like.store";
@@ -22,7 +22,7 @@
   import type { Playlist } from "$lib/types/response/playlist";
 
   let {
-    track,
+    track: cible,
     x,
     y,
     onclose,
@@ -43,6 +43,10 @@
     libraryId?: number | null;
     showNavigation?: boolean;
   } = $props();
+
+  // Figé à l'ouverture : en fermant le menu, l'appelant peut vider l'état d'où il vient.
+  // svelte-ignore state_referenced_locally
+  const track = cible;
 
   let showPlaylistSub = $state(false);
   const isLiked = $derived($liked.paths.has(track.path));
@@ -83,27 +87,23 @@
 
   async function handleAddToPlaylist(pl: Playlist) {
     onclose();
-    const { result, error } = await sendJson(`/api/playlists/${pl.id}/tracks`, "POST", { track_id: track.id });
-    if (!result?.valid) {
-      toasts.push({ type: "error", title: $t("notify.error"), message: error ?? Object.values(result?.errors ?? {})[0] ?? "" });
-      return;
-    }
-    // Compteurs de la barre latérale
-    await invalidateAll();
-    toasts.push({ type: "success", title: $t("notify.added"), message: $t("notify.added_to", { name: pl.name }) });
+    await addToPlaylist(pl, [track]);
   }
 
   function handleEditTags() {
     onclose();
     popinStore.open($t("tags.edit"), TagEditor, {
       paths: [track.path],
-      onsaved: () => toasts.push({ type: "success", title: $t("tags.saved"), message: "" }),
+      onsaved: () => {
+        toasts.push({ type: "success", title: $t("tags.saved"), message: "" });
+        void invalidateAll();
+      },
     }, { size: "xl", icon: "lucide:tags" });
   }
 
-  function handleNavigate(cible: string) {
+  function handleNavigate(href: string) {
     onclose();
-    goto(cible);
+    goto(href);
   }
 
   /** La carte son du serveur : tout de suite, ou à la suite de sa file ; ou l'appareil réseau choisi. */

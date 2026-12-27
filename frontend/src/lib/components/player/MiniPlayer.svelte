@@ -6,7 +6,7 @@
     import { tick } from "svelte";
     import { fade } from "svelte/transition";
 
-    import { lang, t } from "$lib/i18n/i18n";
+    import { lang, t, tc } from "$lib/i18n/i18n";
     import { sendJson } from "$lib/api/json";
     import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
     import LoadingRing from "$lib/components/ui/loader/LoadingRing.svelte";
@@ -15,16 +15,20 @@
     import MicroPlayer from "./MicroPlayer.svelte";
     import MiniVolume from "./MiniVolume.svelte";
     import PlayerProgressBar from "./PlayerProgressBar.svelte";
-    import { player, playerTime } from "$lib/stores/player/player.store";
+    import { lossyBitrate, player, playerTime } from "$lib/stores/player/player.store";
     import { liked } from "$lib/stores/playlist/like.store";
     import { couleurMorceau } from "$lib/stores/player/trackColor.store";
     import { enterMicroPlayer, exitMiniPlayer, microPlayerActive, reportCollapsedHeight, setMiniExpanded } from "$lib/stores/ui/miniPlayer.store";
+    import { settingsStore } from "$lib/stores/settings/settings.store";
     import { queuePastOpen, toggleQueuePast } from "$lib/stores/ui/queuePast.store";
+    import type { TrackListRow } from "$lib/types/response/library";
     import type { Lyrics } from "$lib/types/response/tags";
     import { autosaveLyrics, shownLyrics } from "$lib/api/lyrics";
     import { CHAINE, dsdLabel, isDsd, minutesSeconds, pipelineMode } from "$lib/utils/audioChain";
     import { activeLine, LYRICS_SOURCES, lyricsFileShown, parseLrc } from "$lib/utils/lrc";
     import { FollowCurrent } from "$lib/utils/followCurrent.svelte";
+    import { keyTaken } from "$lib/utils/keyboard";
+    import { QueueDrag } from "$lib/utils/queueDrag.svelte";
     import { motion } from "$lib/utils/motion";
 
     let {
@@ -60,7 +64,7 @@
         return track?.bits_per_sample ? `${track.bits_per_sample}/${khz}` : `${khz} kHz`;
     });
     const chaine = $derived.by(() => {
-        const m = pipelineMode(track);
+        const m = pipelineMode(track, $settingsStore.stream_quality && track ? lossyBitrate() : 0);
         return m ? CHAINE[m] : null;
     });
 
@@ -97,30 +101,17 @@
     }
 
     // Glisser-déposer par la poignée (elle capture le pointeur), comme dans la file complète.
-    let depart = $state<number | null>(null);
-    let survol = $state<number | null>(null);
-    function grab(e: PointerEvent, i: number) {
-        if (e.button !== 0) return;
-        e.preventDefault();
-        e.stopPropagation();
-        depart = i;
-        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    }
-    function drag(e: PointerEvent) {
-        if (depart === null) return;
-        const doc = (e.currentTarget as HTMLElement).ownerDocument;
-        const ligne = doc.elementFromPoint(e.clientX, e.clientY)?.closest("[data-qi]") as HTMLElement | null;
-        if (ligne) survol = Number(ligne.dataset.qi);
-    }
-    function drop() {
-        if (depart !== null && survol !== null && depart !== survol) player.move(absoluteIndex(depart), absoluteIndex(survol));
-        depart = null;
-        survol = null;
-    }
+    const dragging = new QueueDrag((from, to) => player.move(absoluteIndex(from), absoluteIndex(to)));
+
+    // Une file de milliers de titres : un lot à la fois, comme la file complète.
+    const LOT = 150;
+    let affiches = $state(LOT);
+    let affichesAvant = $state(LOT);
+    const premier = $derived(Math.max(0, precedents.length - affichesAvant));
 
     // ─── Paroles synchronisées ───
     let lyrics = $state<Lyrics | null>(null);
-    let etat = $state<"idle" | "loading" | "ready" | "empty">("idle");
+    let etat = $state<"idle" | "loading" | "ready" | "empty" | "error">("idle");
     let parolesDe = "";
     let boite = $state<HTMLDivElement | null>(null);
     const elLignes: Record<number, HTMLElement> = {};
@@ -133,6 +124,10 @@
         parolesDe = path;
         const { result } = await sendJson<Lyrics | null>(`/api/tags/lyrics?path=${encodeURIComponent(path)}`);
         if (parolesDe !== path) return;
+        if (!result?.valid) {
+            etat = "error";
+            return;
+        }
         lyrics = shownLyrics(result?.data ?? null);
         etat = lyrics && (lyrics.synced || lyrics.plain) ? "ready" : "empty";
         void autosaveLyrics(path, lyrics);
@@ -160,6 +155,8 @@
 
     // ─── Fenêtre : la partie repliée, mesurée ; la fenêtre d'incrustation s'y ajuste ───
     let entete = $state<HTMLDivElement | null>(null);
+    // Présent dans les deux formes (mini et micro) : c'est lui qui dit dans quelle fenêtre on est
+    let racine = $state<HTMLDivElement | null>(null);
     $effect(() => {
         const el = entete;
         if (!el || !fenetre) return;
@@ -177,10 +174,10 @@
 
     // Espace : lecture / pause, dans la fenêtre du mini-lecteur aussi
     $effect(() => {
-        const doc = entete?.ownerDocument;
+        const doc = racine?.ownerDocument;
         if (!doc || doc === document) return;
         const onKey = (e: KeyboardEvent) => {
-            if (e.code === "Space" && (e.target as HTMLElement).tagName !== "INPUT") {
+            if (e.code === "Space" && !keyTaken(e)) {
                 e.preventDefault();
                 player.toggle();
             }
@@ -196,12 +193,38 @@
     const entetePanneau = "flex items-center justify-between px-4 pt-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-(--lc-mu)";
 </script>
 
-{#snippet vignette(path: string | null | undefined)}
+{#snippet titres(item: TrackListRow, actif = false)}
     <span class="w-10 h-10 shrink-0 rounded-md overflow-hidden bg-(--lc-survol)">
-        <CoverImg {path} alt="" class="w-full h-full" />
+        <CoverImg path={item.thumbnail_path} alt="" class="w-full h-full" />
+    </span>
+    <span class="min-w-0 flex-1">
+        <span class="block truncate text-sm font-semibold {actif ? 'text-(--lc-acc)' : 'text-(--lc-tx)'}">{item.title}</span>
+        <span class="block truncate text-xs text-(--lc-mu)">{item.artist ?? ""}</span>
     </span>
 {/snippet}
 
+<!-- Durée ; au survol (ou au clavier), le bouton qui retire le titre prend sa place. -->
+{#snippet finDeRang(item: TrackListRow, index: number)}
+    <span class="relative shrink-0 flex items-center justify-end min-w-6.5 h-6.5">
+        {#if item.duration}
+            <span class="font-mono text-[11px] tabular-nums text-(--lc-mu) group-hover:invisible group-has-[:focus-visible]:invisible">{minutesSeconds(item.duration)}</span>
+        {/if}
+        <button type="button" class="absolute right-0 top-0 flex w-6.5 h-6.5 items-center justify-center rounded-md cursor-pointer text-(--lc-mu) hover:bg-(--lc-survol) hover:text-(--lc-tx)
+                                     opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                title={$t("mini.remove")} aria-label={$t("mini.remove")} onclick={(e) => { e.stopPropagation(); player.remove(index); }}>
+            <Icon icon="material-symbols-light:close-rounded" width="16" />
+        </button>
+    </span>
+{/snippet}
+
+<!-- Longue file : la suite à la demande. -->
+{#snippet lot(reste: number, montrer: () => void)}
+    <button type="button" class="mx-1.5 w-[calc(100%-0.75rem)] rounded-[10px] py-2 text-xs font-semibold cursor-pointer text-(--lc-mu) hover:text-(--lc-tx) hover:bg-(--lc-survol) transition-colors" onclick={montrer}>
+        {$t("server.show_more").replace("{n}", Math.min(LOT, reste).toLocaleString($lang))}
+    </button>
+{/snippet}
+
+<div class="contents" bind:this={racine}>
 {#if $microPlayerActive}
     <MicroPlayer {fenetre} onclose={fermer} />
 {:else}
@@ -300,7 +323,7 @@
                     </div>
                 {:else}
                     <div class="flex-1 min-w-0 flex flex-col gap-0.5">
-                        <PlayerProgressBar position={percent} onseek={(p) => duration && player.seek((p / 100) * duration)} />
+                        <PlayerProgressBar position={percent} disabled={!duration} onseek={(p) => duration && player.seek((p / 100) * duration)} />
                         <div class="flex justify-between font-mono text-[10px] tabular-nums text-(--lc-mu)">
                             <span>{minutesSeconds(position)}</span><span>{minutesSeconds(duration)}</span>
                         </div>
@@ -334,32 +357,23 @@
                     {#if precedents.length > 0}
                         <button type="button" aria-expanded={$queuePastOpen} onclick={toggleQueuePast}
                                 class="shrink-0 w-full h-9.5 px-4 flex items-center justify-between cursor-pointer border-b border-(--lc-trait) text-(--lc-mu) hover:bg-(--lc-survol) transition-colors">
-                            <span class="text-[10px] font-bold uppercase tracking-[0.12em]">{precedents.length === 1 ? $t("mini.past_one") : $t("mini.past_count").replace("{n}", precedents.length.toLocaleString($lang))}</span>
+                            <span class="text-[10px] font-bold uppercase tracking-[0.12em]">{$tc(precedents.length, "mini.past_one", "mini.past_count", { n: precedents.length.toLocaleString($lang) })}</span>
                             <Icon icon="lucide:chevron-down" width="14" class="transition-transform duration-200 {$queuePastOpen ? 'rotate-180' : ''}" />
                         </button>
                     {/if}
                     <div bind:this={suivi.box} onscroll={suivi.scrolled} class="relative flex-1 min-h-0 overflow-y-auto scrollbar-app pb-2">
                         {#if deplie}
                             <div class="pt-1">
-                                {#each precedents as item, i (i + ":" + item.id)}
+                                {#if premier > 0}
+                                    {@render lot(premier, () => (affichesAvant += LOT))}
+                                {/if}
+                                {#each precedents.slice(premier) as item, j (premier + j + ":" + item.id)}
+                                    {@const i = premier + j}
                                     <div class="group relative flex items-center gap-3 mx-1.5 py-1.5 pl-2 pr-2.5 rounded-[10px] opacity-60 hover:opacity-100 focus-within:opacity-100 transition-[background-color,opacity] hover:bg-(--lc-survol)">
                                         <button type="button" class="absolute inset-0 rounded-[10px] cursor-pointer" aria-label={item.title} onclick={() => lireRang(i)}></button>
                                         <span class="w-3.5 shrink-0"></span>
-                                        {@render vignette(item.thumbnail_path)}
-                                        <span class="min-w-0 flex-1">
-                                            <span class="block truncate text-sm font-semibold text-(--lc-tx)">{item.title}</span>
-                                            <span class="block truncate text-xs text-(--lc-mu)">{item.artist ?? ""}</span>
-                                        </span>
-                                        <span class="relative shrink-0 flex items-center justify-end min-w-6.5 h-6.5">
-                                            {#if item.duration}
-                                                <span class="font-mono text-[11px] tabular-nums text-(--lc-mu) group-hover:invisible group-has-[:focus-visible]:invisible">{minutesSeconds(item.duration)}</span>
-                                            {/if}
-                                            <button type="button" class="absolute right-0 top-0 flex w-6.5 h-6.5 items-center justify-center rounded-md cursor-pointer text-(--lc-mu) hover:bg-(--lc-survol) hover:text-(--lc-tx)
-                                                                         opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                                                    title={$t("mini.remove")} aria-label={$t("mini.remove")} onclick={() => player.remove(i)}>
-                                                <Icon icon="material-symbols-light:close-rounded" width="16" />
-                                            </button>
-                                        </span>
+                                        {@render titres(item)}
+                                        {@render finDeRang(item, i)}
                                     </div>
                                 {/each}
                             </div>
@@ -368,17 +382,13 @@
                             <p bind:this={suivi.card} class={entetePanneau}>{$t("mini.now_playing")}</p>
                             <div class="flex items-center gap-3 mx-1.5 py-1.5 pl-2 pr-2.5 rounded-[10px] bg-(--lc-encours)">
                                 <span class="w-3.5 shrink-0"></span>
-                                {@render vignette(enCours.thumbnail_path)}
-                                <span class="min-w-0 flex-1">
-                                    <span class="block truncate text-sm font-semibold text-(--lc-acc)">{enCours.title}</span>
-                                    <span class="block truncate text-xs text-(--lc-mu)">{enCours.artist ?? ""}</span>
-                                </span>
+                                {@render titres(enCours, true)}
                                 <span class="mini-eq flex items-end gap-0.5 h-3 shrink-0" data-pause={isPlaying && !media ? undefined : ""}><i></i><i></i><i></i></span>
                             </div>
                         {/if}
 
                         <div class={entetePanneau}>
-                            <span>{suite.length === 1 ? $t("mini.next_one") : $t("mini.next_count").replace("{n}", String(suite.length))}</span>
+                            <span>{$tc(suite.length, "mini.next_one", "mini.next_count", { n: String(suite.length) })}</span>
                             {#if suite.length > 0 && enCours}
                                 <button type="button" class="normal-case tracking-normal text-[11px] font-semibold cursor-pointer text-(--lc-mu) hover:text-(--lc-tx)"
                                         title={$t("mini.clear_next_hint")} onclick={() => player.clearUpcoming()}>{$t("mini.clear_next")}</button>
@@ -388,45 +398,40 @@
                         {#if suite.length === 0}
                             <p class="px-4 py-4 text-xs text-(--lc-mu)">{$t("mini.queue_empty")}</p>
                         {:else}
-                            {#each suite as item, i (absoluteIndex(i) + ":" + item.id)}
+                            {#each suite.slice(0, affiches) as item, i (absoluteIndex(i) + ":" + item.id)}
+                                {@const mark = dragging.mark(i)}
                                 <div
                                     data-qi={i}
                                     role="button"
                                     tabindex="0"
                                     class="group flex items-center gap-3 mx-1.5 py-1.5 pl-2 pr-2.5 rounded-[10px] cursor-pointer transition-colors hover:bg-(--lc-survol)
-                                           {depart === i ? 'opacity-50' : ''} {depart !== null && survol === i && depart !== i ? 'shadow-[inset_0_2px_0_var(--lc-acc)]' : ''}"
+                                           {dragging.from === i ? 'opacity-50' : ''} {mark === 'above' ? 'shadow-[inset_0_2px_0_var(--lc-acc)]' : mark === 'below' ? 'shadow-[inset_0_-2px_0_var(--lc-acc)]' : ''}"
                                     onclick={() => lireRang(absoluteIndex(i))}
-                                    onkeydown={(e) => { if (e.key === "Enter") lireRang(absoluteIndex(i)); }}
+                                    onkeydown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) lireRang(absoluteIndex(i)); }}
                                 >
                                     <span class="w-3.5 shrink-0 flex justify-center text-(--lc-mu2) opacity-0 group-hover:opacity-100 cursor-grab active:cursor-grabbing touch-none"
-                                          title={$t("mini.move")} role="presentation" onpointerdown={(e) => grab(e, i)} onpointermove={drag} onpointerup={drop}
+                                          title={$t("mini.move")} role="presentation" onpointerdown={(e) => dragging.grab(e, i)} onpointermove={dragging.drag} onpointerup={dragging.drop} onpointercancel={dragging.cancel}
                                           onclick={(e) => e.stopPropagation()}>
                                         <Icon icon="material-symbols-light:drag-indicator" width="16" />
                                     </span>
-                                    {@render vignette(item.thumbnail_path)}
-                                    <span class="min-w-0 flex-1">
-                                        <span class="block truncate text-sm font-semibold text-(--lc-tx)">{item.title}</span>
-                                        <span class="block truncate text-xs text-(--lc-mu)">{item.artist ?? ""}</span>
-                                    </span>
-                                    <!-- Durée ; au survol (ou au clavier), le bouton qui retire le titre prend sa place. -->
-                                    <span class="relative shrink-0 flex items-center justify-end min-w-6.5 h-6.5">
-                                        {#if item.duration}
-                                            <span class="font-mono text-[11px] tabular-nums text-(--lc-mu) group-hover:invisible group-has-[:focus-visible]:invisible">{minutesSeconds(item.duration)}</span>
-                                        {/if}
-                                        <button type="button" class="absolute right-0 top-0 flex w-6.5 h-6.5 items-center justify-center rounded-md cursor-pointer text-(--lc-mu) hover:bg-(--lc-survol) hover:text-(--lc-tx)
-                                                                     opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                                                title={$t("mini.remove")} aria-label={$t("mini.remove")} onclick={(e) => { e.stopPropagation(); player.remove(absoluteIndex(i)); }}>
-                                            <Icon icon="material-symbols-light:close-rounded" width="16" />
-                                        </button>
-                                    </span>
+                                    {@render titres(item)}
+                                    {@render finDeRang(item, absoluteIndex(i))}
                                 </div>
                             {/each}
+                            {#if suite.length > affiches}
+                                {@render lot(suite.length - affiches, () => (affiches += LOT))}
+                            {/if}
                         {/if}
                     </div>
                 {:else}
                     <div bind:this={boite} class="mini-paroles relative flex-1 min-h-0 overflow-y-auto scrollbar-app">
                         {#if !track}
                             <p class="py-24 text-center text-xs text-(--lc-mu)">{$t("lyrics.no_track")}</p>
+                        {:else if etat === "error"}
+                            <div class="py-20 px-5 flex flex-col items-center gap-2 text-center text-xs text-(--lc-mu)">
+                                {$t("msg.le_serveur_ne_repond_pas_reessayez_dans")}
+                                <button type="button" class="font-semibold cursor-pointer text-(--lc-acc)" onclick={() => track && loadLyrics(track.path)}>{$t("common.retry")}</button>
+                            </div>
                         {:else if etat === "loading"}
                             <p class="py-24 text-center text-xs text-(--lc-mu)">{$t("mini.lyrics_loading")}</p>
                         {:else if lignes.length > 0}
@@ -459,3 +464,4 @@
         {/if}
     </div>
 {/if}
+</div>

@@ -4,7 +4,7 @@
   import Icon from "@iconify/svelte";
   import { goto } from "$app/navigation";
   import { fade, scale } from "svelte/transition";
-  import { lang, t } from "$lib/i18n/i18n";
+  import { lang, t, tc } from "$lib/i18n/i18n";
   import { formatNumber } from "$lib/utils/format";
   import { podcastStore } from "$lib/stores/podcast/podcast.store";
   import { podcastPreview } from "$lib/stores/podcast/podcastPreview.store";
@@ -16,9 +16,12 @@
   import SafeHtml from "$lib/components/ui/text/SafeHtml.svelte";
   import PodcastCover from "./PodcastCover.svelte";
   import type { PodcastPreview } from "$lib/types/response/online";
+  import { dialogFocus } from "$lib/utils/dialogFocus";
 
   const podcast = $derived($podcastPreview);
   const close = () => podcastPreview.set(null);
+  // Un texte sélectionné jusque dehors finit par un clic sur le fond : il ne ferme pas
+  let surLeFond = false;
 
   let apercu = $state<PodcastPreview | null>(null);
   let erreur = $state(false);
@@ -63,8 +66,10 @@
 
   // La page de l'émission : ses épisodes et la lecture (abonnement à la clé, comme un clic sur la carte).
   async function openPage() {
+    const url = podcast?.feed_url;
     const id = await follow();
-    if (id == null) return;
+    // Fenêtre fermée pendant l'abonnement : on ne quitte pas la page en cours
+    if (id == null || podcast?.feed_url !== url) return;
     close();
     goto(`/podcasts/${id}`);
   }
@@ -76,8 +81,8 @@
 
 {#if podcast}
   <div use:portal class="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/60 backdrop-blur-sm" transition:fade={{ duration: 150 }}
-       role="presentation" onclick={(e) => e.target === e.currentTarget && close()}>
-    <div role="dialog" aria-modal="true" aria-label={podcast.title} transition:scale={{ duration: 180, start: 0.96 }}
+       role="presentation" onpointerdown={(e) => (surLeFond = e.target === e.currentTarget)} onclick={(e) => surLeFond && e.target === e.currentTarget && close()}>
+    <div use:dialogFocus role="dialog" aria-modal="true" aria-label={podcast.title} transition:scale={{ duration: 180, start: 0.96 }}
          class="en-ligne relative w-full max-w-4xl rounded-2xl overflow-hidden bg-(--rg-carte) text-(--rg-tx) ring-1 ring-black/5 dark:ring-white/10
                 shadow-2xl shadow-black/20 dark:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
       <div class="relative grid grid-cols-[minmax(0,19rem)_minmax(0,1fr)] md:h-[min(84vh,640px)] max-md:grid-cols-1 max-md:max-h-[86vh] max-md:overflow-y-auto">
@@ -113,7 +118,7 @@
 
             <div class="mt-3 flex flex-wrap gap-1.5">
               {#if apercu}
-                <span class={pastille}><Icon icon="material-symbols:podcasts-rounded" width="14" />{formatNumber(apercu.episode_count)} {$t(apercu.episode_count === 1 ? "podcasts.episodes_one" : "podcasts.episodes_n")}</span>
+                <span class={pastille}><Icon icon="material-symbols:podcasts-rounded" width="14" />{formatNumber(apercu.episode_count)} {$tc(apercu.episode_count, "podcasts.episodes_one", "podcasts.episodes_n")}</span>
               {/if}
               {#if derniere}
                 <span class={pastille}><Icon icon="material-symbols:schedule-outline-rounded" width="14" />{episodeDate(derniere, $lang)}</span>

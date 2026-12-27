@@ -134,10 +134,16 @@ pub fn component(name: &str) -> String {
     out
 }
 
+/// Neutralise les barres obliques d'une valeur de tag, avant qu'elle rejoigne un motif
+/// dont les barres séparent les dossiers. Le reste s'assainit avec le composant entier.
+pub fn value(text: &str) -> String {
+    text.replace(['/', '\\'], " - ")
+}
+
 /// Assainit un chemin relatif produit par un motif.
 ///
 /// Les barres obliques du **motif** séparent les dossiers ; celles venues des
-/// tags ont déjà été neutralisées composant par composant.
+/// tags doivent avoir été neutralisées par [`value`].
 pub fn relative_path(path: &str) -> String {
     path.split(['/', '\\'])
         .map(str::trim)

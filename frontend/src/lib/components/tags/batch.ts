@@ -3,6 +3,11 @@
 import { sendJson } from "$lib/api/json";
 import type { BatchProgress, BatchReport, BatchState } from "$lib/types/response/tags";
 
+const POLL = 400;
+/** Relevés sans nouvelle du lot avant d'abandonner (30 s) : une coupure passagère ne vaut pas un échec. */
+const MAX_SILENT = 75;
+
+/** `null` : le lot n'est pas parti, ou le serveur ne le connaît plus (redémarré, autre lot en cours). */
 export async function runBatch(
     url: string,
     body: unknown,
@@ -12,11 +17,13 @@ export async function runBatch(
     const jobId = result?.data;
     if (!jobId) return null;
 
-    for (;;) {
-        await new Promise((resolve) => setTimeout(resolve, 400));
-        const { result: state, error } = await sendJson<BatchState>(`/api/tags/batch/${jobId}`);
-        if (error) return null;
+    for (let silent = 0; silent < MAX_SILENT; silent++) {
+        await new Promise((resolve) => setTimeout(resolve, POLL));
+        const { result: state } = await sendJson<BatchState>(`/api/tags/batch/${jobId}`);
         if (state?.data?.done) return state.data.done;
-        if (state?.data?.progress) onprogress(state.data.progress);
+        if (!state?.data?.progress) continue;
+        silent = 0;
+        onprogress(state.data.progress);
     }
+    return null;
 }

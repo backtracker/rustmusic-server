@@ -7,6 +7,7 @@
   import { page } from "$app/state";
   import { t } from "$lib/i18n/i18n";
   import { sendJson } from "$lib/api/json";
+  import { failureOf } from "$lib/api/notify";
   import { outputStore, type NetworkRenderer } from "$lib/stores/audio/output.store";
   import { settingsStore } from "$lib/stores/settings/settings.store";
   import OptionGroup from "$lib/components/ui/input/OptionGroup.svelte";
@@ -16,6 +17,9 @@
   import ToggleSwitch from "$lib/components/ui/input/ToggleSwitch.svelte";
   import GhostButton from "$lib/components/ui/button/GhostButton.svelte";
   import Badge from "$lib/components/ui/text/Badge.svelte";
+  import { copyText } from "$lib/utils/clipboard";
+  import { formatNumber } from "$lib/utils/format";
+  import { inTurn } from "$lib/utils/inTurn";
 
   const admin = $derived(page.data.me?.user.role === "admin");
 
@@ -26,8 +30,7 @@
 
   async function choisir(renderer: NetworkRenderer | null) {
     erreurAppareil = null;
-    const { result, error } = await sendJson("/api/network/device", "PUT", { id: renderer?.id ?? null });
-    if (error || !result?.valid) erreurAppareil = error ?? $t("msg.appareil_injoignable");
+    erreurAppareil = failureOf(await sendJson("/api/network/device", "PUT", { id: renderer?.id ?? null }), $t("msg.appareil_injoignable"));
     await outputStore.init(true);
   }
 
@@ -44,12 +47,14 @@
   let copie = $state(false);
   const enLigne = $derived(dlna?.status.running ?? false);
 
+  const tour = inTurn();
   async function dlnaCall(url: string, method: "GET" | "PUT" | "POST", body?: unknown) {
     dlnaBusy = true;
     dlnaErreurs = {};
     const { result, error } = await sendJson<Dlna>(url, method, body);
     dlnaBusy = false;
-    dlnaNotice = error;
+    // Un refus qui ne vise pas un champ affiché s'écrit sous le groupe, comme une panne.
+    dlnaNotice = error ?? (result && !result.valid && !result.errors.friendly_name && !result.errors.port ? failureOf({ result, error }) : null);
     if (result && !result.valid) dlnaErreurs = result.errors;
     if (result?.data) dlna = result.data;
     // Le menu des sorties du lecteur montre aussi l'état du partage
@@ -60,12 +65,16 @@
     if (admin) void dlnaCall("/api/admin/dlna", "GET");
   });
 
-  const saveDlna = (changes: Partial<{ friendly_name: string; port: number; library_ids: number[] }>) =>
-    dlna && dlnaCall("/api/admin/dlna", "PUT", {
-      friendly_name: dlna.status.friendly_name,
-      port: dlna.status.port,
-      library_ids: dlna.shared,
-      ...changes,
+  // Ils partent en bloc : l'un après l'autre, chacun avec ce que le précédent a enregistré.
+  const saveDlna = (changes: (d: Dlna) => Partial<{ friendly_name: string; port: number; library_ids: number[] }>) =>
+    tour(async () => {
+      if (!dlna) return;
+      await dlnaCall("/api/admin/dlna", "PUT", {
+        friendly_name: dlna.status.friendly_name,
+        port: dlna.status.port,
+        library_ids: dlna.shared,
+        ...changes(dlna),
+      });
     });
 
   function toggleDlna() {
@@ -74,20 +83,13 @@
   }
 
   function toggleShared(id: number) {
-    if (!dlna) return;
-    const shared = dlna.shared.includes(id) ? dlna.shared.filter((x) => x !== id) : [...dlna.shared, id];
-    void saveDlna({ library_ids: shared });
+    void saveDlna((d) => ({ library_ids: d.shared.includes(id) ? d.shared.filter((x) => x !== id) : [...d.shared, id] }));
   }
 
   async function copier() {
-    if (!dlna?.status.url) return;
-    try {
-      await navigator.clipboard.writeText(dlna.status.url);
-      copie = true;
-      setTimeout(() => (copie = false), 1500);
-    } catch {
-      // presse-papiers refusé (page non sécurisée) : l'adresse reste lisible à côté
-    }
+    if (!dlna?.status.url || !(await copyText(dlna.status.url))) return;
+    copie = true;
+    setTimeout(() => (copie = false), 1500);
   }
 
   // Absent des réglages d'une installation antérieure : « actif » par défaut.
@@ -200,7 +202,7 @@
           label={$t("settings.dlna_friendly_name")}
           maxlength={64}
           class="w-56 max-sm:w-40"
-          onchange={(v) => v.trim() && v.trim() !== dlna?.status.friendly_name && saveDlna({ friendly_name: v.trim() })}
+          onchange={(v) => v.trim() && v.trim() !== dlna?.status.friendly_name && saveDlna(() => ({ friendly_name: v.trim() }))}
         />
       </OptionItem>
       <OptionItem title={$t("settings.dlna_port")} desc={dlnaErreurs.port ?? $t("settings.dlna_port_desc")} keywords="http">
@@ -214,7 +216,7 @@
           class="w-24"
           onchange={(v) => {
             const port = parseInt(v, 10);
-            if (Number.isFinite(port) && port >= 1 && port <= 65535 && port !== dlna?.status.port) saveDlna({ port });
+            if (Number.isFinite(port) && port >= 1 && port <= 65535 && port !== dlna?.status.port) saveDlna(() => ({ port }));
           }}
         />
       </OptionItem>
@@ -222,7 +224,7 @@
       {#each dlna.libraries as library (library.id)}
         <OptionItem
           title={library.name}
-          desc={$t("server.settings_dlna_library", { n: library.tracks.toLocaleString() })}
+          desc={$t("server.settings_dlna_library", { n: formatNumber(library.tracks) })}
           keywords="dlna bibliothèque partagée"
           onclick={() => toggleShared(library.id)}
         >
@@ -232,9 +234,9 @@
           <ToggleSwitch checked={dlna.shared.includes(library.id)} label={library.name} onclick={() => toggleShared(library.id)} />
         </OptionItem>
       {/each}
-      {#if dlnaNotice}
-        <OptionBlock keywords="" class="px-5 py-3 text-[13px] text-red-600 dark:text-red-400">{dlnaNotice}</OptionBlock>
-      {/if}
+    {/if}
+    {#if dlnaNotice}
+      <OptionBlock keywords="" class="px-5 py-3 text-[13px] text-red-600 dark:text-red-400">{dlnaNotice}</OptionBlock>
     {/if}
   </OptionGroup>
 {/if}

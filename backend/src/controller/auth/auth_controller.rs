@@ -57,7 +57,7 @@ use crate::request::auth::reset_password::ResetPasswordRequest;
 use crate::request::auth::two_factor::{TwoFactorCodeRequest, TwoFactorDisableRequest, TwoFactorLoginRequest};
 use crate::response::account::{LoginData, TwoFactorSetupData, TwoFactorStatusData};
 use crate::request::client::ClientInfo;
-use crate::service::auth::{AuthService, LOCK_MINUTES, LoginOutcome, Session, TwoFactorService};
+use crate::service::auth::{AuthService, CodeRefusal, LOCK_MINUTES, LoginOutcome, Session, TwoFactorService};
 use crate::utils::http::http_response::{FieldErrors, HttpResponse};
 use crate::validator::{string, url, user};
 
@@ -147,8 +147,10 @@ impl AuthController {
         match renewed {
             Ok(session) if client.app.is_some() => Ok(Json(HttpResponse::ok(app_session(session))).into_response()),
             Ok(session) => Ok(signed_in(&headers, &session, Json(HttpResponse::ok(true)))),
-            //Session finie : les cookies restants ne servent plus à rien
-            Err(error) => Ok(signed_out(&headers, error)),
+            //Les cookies restent : deux onglets qui renouvellent ensemble partagent les
+            //mêmes, et effacer après le refus du second déconnecterait le premier, qui
+            //vient de recevoir les nouveaux. Un jeton périmé n'ouvre rien de toute façon.
+            Err(error) => Err(error),
         }
     }
 
@@ -180,8 +182,7 @@ impl AuthController {
 
         let user_id = user_id(&auth)?;
         let current = refresh_token_from(&headers).map(|token| AuthService::hash_token(&state, token));
-        // Une application n'a pas de cookie : elle désigne sa session par son identifiant.
-        let current_id = headers.get(SESSION_HEADER).and_then(|value| value.to_str().ok());
+        let current_id = app_session_id(&headers);
 
         let mut sessions = SessionRepository::find_for_user(&state, user_id).await?;
 
@@ -245,6 +246,7 @@ impl AuthController {
             &payload.current_password,
             &payload.password,
             refresh_token_from(&headers),
+            app_session_id(&headers),
         )
         .await?;
 
@@ -265,14 +267,15 @@ impl AuthController {
         Json(payload): Json<TwoFactorLoginRequest>,
     ) -> AppResult<Response> {
 
-        match AuthService::complete_two_factor(&state, &payload.challenge, &payload.code, &client).await? {
-            Some(session) => Ok(logged_in(&headers, &client, session)),
-            None => {
-                let mut errors = FieldErrors::new();
-                errors.add("code", "two_factor_code_invalid", "Code incorrect ou expiré. Reconnectez-vous si le problème persiste.");
-                Ok(Json(HttpResponse::<bool>::invalid(errors)).into_response())
-            }
-        }
+        let (code, message) = match AuthService::complete_two_factor(&state, &payload.challenge, &payload.code, &client).await? {
+            Ok(session) => return Ok(logged_in(&headers, &client, session)),
+            Err(CodeRefusal::Invalid) => ("two_factor_code_invalid", "Code incorrect ou expiré. Reconnectez-vous si le problème persiste."),
+            Err(CodeRefusal::AlreadyUsed) => ("two_factor_code_used", "Ce code a déjà servi. Attendez le suivant dans votre application."),
+        };
+
+        let mut errors = FieldErrors::new();
+        errors.add("code", code, message);
+        Ok(Json(HttpResponse::<bool>::invalid(errors)).into_response())
     }
 
     /// Ouvre un code d'appairage pour une application RustMusic : en clair (Desktop)
@@ -515,6 +518,11 @@ fn presented_refresh_token<'a>(headers: &'a HeaderMap, body: Option<&'a RefreshR
     body.map(|request| request.refresh_token.as_str()).or_else(|| refresh_token_from(headers))
 }
 
+/// La session d'une application : sans cookie, elle la désigne par son identifiant.
+fn app_session_id(headers: &HeaderMap) -> Option<&str> {
+    headers.get(SESSION_HEADER).and_then(|value| value.to_str().ok())
+}
+
 /// `response`, avec les deux cookies de session effacés.
 fn signed_out(headers: &HeaderMap, response: impl IntoResponse) -> Response {
     let secure = is_https(headers);
@@ -597,6 +605,27 @@ mod tests {
         assert_eq!(status, StatusCode::OK);
         let (status, _, _) = call(state, "/refresh", &APP, json!({ "refresh_token": renewed })).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+        server.cleanup().await;
+    }
+
+    /// Deux onglets renouvellent avec le même cookie : le refus du second n'efface pas
+    /// les cookies que le premier vient de recevoir.
+    #[tokio::test]
+    async fn a_refused_renewal_leaves_the_cookies_alone() {
+        let server = TestServer::with_admin().await;
+        let state = &server.state;
+        let session = AuthService::open_session(state, "user-1", "david", &ClientInfo::default()).await.unwrap();
+        let cookie = refresh_cookie(&session.refresh_token, 60, REFRESH_COOKIE_PATH, false);
+        let cookie = cookie.split(';').next().unwrap().to_string();
+
+        let (status, headers, _) = call(state, "/refresh", &[("cookie", &cookie)], Value::Null).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(headers.get(SET_COOKIE).is_some());
+
+        let (status, headers, _) = call(state, "/refresh", &[("cookie", &cookie)], Value::Null).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert!(headers.get(SET_COOKIE).is_none());
 
         server.cleanup().await;
     }

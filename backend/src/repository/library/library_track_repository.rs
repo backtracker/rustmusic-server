@@ -2,8 +2,11 @@ use sqlx::SqlitePool;
 use uuid::Uuid;
 
 use crate::query::track::track_detail_row::TrackDetailRow;
-use crate::query::track::track_list_row::{TRACK_VIEW_FROM, TRACK_VIEW_SELECT};
-use crate::{entity::library::library_track::{LibraryTrack, LibraryTrackCreate, TrackArtistTagRow, TrackLocation}, query::track::track_list_row::TrackListRow};
+use crate::query::track::track_list_row::track_view_sql;
+use crate::core::audio_analyser::audio_analyser::ARTISTS_TAG;
+use crate::entity::library::artist_split::ArtistRelinkRow;
+use crate::utils::string::string::{SearchPattern, json_list};
+use crate::{entity::library::library_track::{LibraryTrack, LibraryTrackCreate, TrackLocation}, query::track::track_list_row::TrackListRow};
 
 
 /// Filtres de l'onglet Morceaux au-delà de la recherche texte.
@@ -25,13 +28,13 @@ pub struct TrackFilters<'a> {
 /// Formats sans perte, pour le filtre « Lossless ».
 const LOSSLESS_FORMATS: &str = "'FLAC','ALAC','WAV','AIFF','AIF','APE','WV','WAVPACK','TTA','DSF','DFF'";
 
-/// Clauses WHERE de l'onglet Morceaux : recherche (3 `?`), couverture, qualité, niveau,
+/// Clauses WHERE de l'onglet Morceaux : recherche (5 `?`), couverture, qualité, niveau,
 /// favoris, genre (1 `?`), années (2 `?`).
-/// Les liaisons suivent cet ordre : motif ×3 si recherche, puis genre, puis années (`bind_extra`).
-fn filter_clauses(filter: Option<&str>, missing_cover: bool, extra: &TrackFilters<'_>) -> (&'static str, String, Option<String>) {
-    let like_pattern = filter.map(crate::utils::string::string::search_like);
+/// Les liaisons suivent cet ordre : `bind_search`, puis genre et années (`bind_extra`).
+fn filter_clauses(filter: Option<&str>, missing_cover: bool, extra: &TrackFilters<'_>) -> (&'static str, String, Option<SearchPattern>) {
+    let like_pattern = filter.map(SearchPattern::new);
     let filter_clause = if like_pattern.is_some() {
-        "AND (LOWER(lt.title) LIKE ? OR LOWER(a.name) LIKE ? OR LOWER(la.title) LIKE ?)"
+        "AND (lt.title_normalized LIKE ? OR LOWER(a.name) LIKE ? OR LOWER(la.title) LIKE ? OR a.name_normalized LIKE ? OR la.title_normalized LIKE ?)"
     } else {
         ""
     };
@@ -73,6 +76,17 @@ fn filter_clauses(filter: Option<&str>, missing_cover: bool, extra: &TrackFilter
         cover_clause.push_str(" AND COALESCE(la.year, CAST(substr(lc.year, 1, 4) AS INTEGER)) BETWEEN ? AND ?");
     }
     (filter_clause, cover_clause, like_pattern)
+}
+
+/// Lie le motif de recherche, s'il y en a un, dans l'ordre des `?` de `filter_clauses`.
+macro_rules! bind_search {
+    ($query:expr, $pattern:expr) => {{
+        let mut q = $query;
+        if let Some(p) = $pattern.as_ref() {
+            q = q.bind(&p.text).bind(&p.text).bind(&p.text).bind(&p.letters).bind(&p.letters);
+        }
+        q
+    }};
 }
 
 /// Lie le genre puis les années, dans l'ordre de leurs `?` (après le motif de recherche).
@@ -148,37 +162,6 @@ pub struct FolderTrackRow {
     pub sample_rate: Option<i64>,
 }
 
-/// Colonnes d'une piste en liste, pour les requêtes par dossier ou par liste d'albums.
-const FOLDER_TRACKS: &str = r#"
-            SELECT
-                lt.id AS id, lt.title AS title, lt.title_normalized AS title_normalized,
-                COALESCE(lt.track_number, lc.track_number) AS track_number,
-                COALESCE(lt.disc_number, lc.disc_number, 1) AS disc_number,
-                COALESCE(lt.duration, lc.duration) AS duration,
-                COALESCE(lt.bitrate, lc.bitrate) AS bitrate,
-                COALESCE(lt.sample_rate, lc.sample_rate) AS sample_rate,
-                lt.play_count AS play_count, lt.last_played_at AS last_played_at,
-                lt.rating AS rating, lt.favorite AS favorite,
-                lt.tags AS tags,
-                lt.created_at AS created_at, lt.updated_at AS updated_at,
-                lf.path AS path, lf.filename AS filename, lf.extension AS extension,
-                lf.size AS size, lf.status AS status, lf.is_available AS is_available,
-                lf.error_message AS error_message,
-                a.id AS artist_id, lat.id AS library_artist_id, a.name AS artist,
-                la.id AS album_id, la.title AS album,
-                lc.album_artist AS album_artist, lc.year AS year, lc.genre AS genre,
-                lc.bits_per_sample AS bits_per_sample, lc.channels AS channels,
-                lc.audio_format AS audio_format, lc.mime_type AS mime_type,
-                lc.file_size AS file_size, lc.extra_tags AS extra_tags,
-                lc.thumbnail_path AS thumbnail_path, lc.last_scanned_at AS last_scanned_at
-            FROM library_tracks lt
-            INNER JOIN library_files lf ON lf.id = lt.file_id
-            LEFT JOIN library_cache lc ON lc.id = lt.cache_id
-            LEFT JOIN library_albums la ON la.id = lt.library_album_id
-            LEFT JOIN artists a ON a.id = lt.artist_id
-            LEFT JOIN library_artists lat ON lat.artist_id = a.id AND lat.library_id = lt.library_id
-"#;
-
 pub struct LibraryTrackRepository;
 
 impl LibraryTrackRepository {
@@ -189,34 +172,30 @@ impl LibraryTrackRepository {
         paths: &[String],
     ) -> std::collections::HashMap<String, PathRecord> {
         let mut records = std::collections::HashMap::new();
-        for lot in paths.chunks(400) {
-            let gaps = vec!["?"; lot.len()].join(",");
-            let sql = format!(
-                "SELECT f.path AS path,
-                        t.id AS track_id,
-                        COALESCE(t.title, c.title) AS title,
-                        a.name AS artist,
-                        COALESCE(t.duration, c.duration) AS duration,
-                        COALESCE(c.thumbnail_path, la.cover_url) AS thumbnail_path
-                 FROM library_files f
-                 LEFT JOIN library_tracks t ON t.file_id = f.id
-                 LEFT JOIN library_cache c ON c.id = COALESCE(t.cache_id, f.cache_id)
-                 LEFT JOIN library_albums la ON la.id = t.library_album_id
-                 LEFT JOIN artists a ON a.id = t.artist_id
-                 WHERE (? IS NULL OR f.library_id = ?) AND f.path IN ({gaps})"
-            );
-            let mut query = sqlx::query_as::<_, PathRecord>(sqlx::AssertSqlSafe(sql)).bind(library_id).bind(library_id);
-            for p in lot {
-                query = query.bind(p);
-            }
-            match query.fetch_all(pool).await {
-                Ok(lines) => for l in lines { records.entry(l.path.clone()).or_insert(l); },
-                Err(e) => eprintln!("[bibliothèque] fiches par chemin : {e}"),
-            }
+        let result = sqlx::query_as::<_, PathRecord>(
+            "SELECT f.path AS path,
+                    t.id AS track_id,
+                    COALESCE(t.title, c.title) AS title,
+                    a.name AS artist,
+                    COALESCE(t.duration, c.duration) AS duration,
+                    COALESCE(c.thumbnail_path, la.cover_url) AS thumbnail_path
+             FROM library_files f
+             LEFT JOIN library_tracks t ON t.file_id = f.id
+             LEFT JOIN library_cache c ON c.id = COALESCE(t.cache_id, f.cache_id)
+             LEFT JOIN library_albums la ON la.id = t.library_album_id
+             LEFT JOIN artists a ON a.id = t.artist_id
+             WHERE (?1 IS NULL OR f.library_id = ?1) AND f.path IN (SELECT value FROM json_each(?2))",
+        )
+        .bind(library_id)
+        .bind(json_list(paths))
+        .fetch_all(pool)
+        .await;
+        match result {
+            Ok(lines) => for l in lines { records.entry(l.path.clone()).or_insert(l); },
+            Err(e) => tracing::warn!("[bibliothèque] fiches par chemin : {e}"),
         }
         records
     }
-
 
     /// Pistes dont le chemin commence par `prefix` (séparateur final compris), dans l'ordre des chemins.
     pub async fn find_under_prefix(pool: &SqlitePool, library_id: i64, prefix: &str) -> Result<Vec<FolderTrackRow>, sqlx::Error> {
@@ -374,22 +353,6 @@ impl LibraryTrackRepository {
         Ok(())
     }
 
-    pub async fn find_by_file_id<'e, E>(
-        exec: E,
-        file_id: &str,
-    ) -> Result<Option<LibraryTrack>, sqlx::Error>
-    where
-        E: sqlx::Executor<'e, Database = sqlx::Sqlite>
-    {
-
-        sqlx::query_as::<_, LibraryTrack>(
-            "SELECT * FROM library_tracks WHERE file_id = ? LIMIT 1"
-        )
-        .bind(file_id)
-        .fetch_optional(exec)
-        .await
-    }
-
     /// Où commence chaque lettre dans la liste triée par titre (mêmes filtres que la pagination).
     ///
     /// Groupe par premier caractère du titre normalisé, dans l'ordre du tri (binaire) :
@@ -414,11 +377,8 @@ impl LibraryTrackRepository {
                GROUP BY c ORDER BY c {}"#,
             count_joins(&[filter_clause, &cover_clause]), filter_clause, cover_clause, if descending { "DESC" } else { "ASC" }
         );
-        let mut query = sqlx::query_as::<_, (Option<String>, i64)>(sqlx::AssertSqlSafe(sql)).bind(library_id);
-        if let Some(ref pat) = like_pattern {
-            query = query.bind(pat).bind(pat).bind(pat);
-        }
-        query = bind_extra!(query, extra);
+        let query = sqlx::query_as::<_, (Option<String>, i64)>(sqlx::AssertSqlSafe(sql)).bind(library_id);
+        let query = bind_extra!(bind_search!(query, like_pattern), extra);
         let groups = query.fetch_all(pool).await?;
 
         // « é » se range sous E ; chiffres et ponctuation sous « # ». Première occurrence seulement.
@@ -462,24 +422,22 @@ impl LibraryTrackRepository {
             if filter_clause.contains("a.name") { "LEFT JOIN artists a ON a.id = lt.artist_id" } else { "" },
             filter_clause
         );
-        let mut query = sqlx::query_as::<_, TrackComboRow>(sqlx::AssertSqlSafe(sql)).bind(library_id);
-        if let Some(ref pat) = like_pattern {
-            query = query.bind(pat).bind(pat).bind(pat);
-        }
-        query.fetch_all(pool).await
+        let query = sqlx::query_as::<_, TrackComboRow>(sqlx::AssertSqlSafe(sql)).bind(library_id);
+        bind_search!(query, like_pattern).fetch_all(pool).await
     }
 
     /// Tracks paginés avec filtre et tri dynamique
+    #[allow(clippy::too_many_arguments)]
     pub async fn find_tracks_paginated(
         pool: &SqlitePool,
         library_id: i64,
         offset: i64,
         limit: i64,
-        sort_col: &str,
-        // Valeur à lier au `?` que `sort_col` peut contenir — le nom d'un tag,
+        // Contenu de l'ORDER BY, construit par le service à partir d'une liste close.
+        order: &str,
+        // Valeur à lier au `?` que `order` peut contenir — le nom d'un tag,
         // tenu hors du texte de la requête. Voir `resolve_sort`.
         sort_bind: Option<&str>,
-        sort_dir: &str,
         filter: Option<&str>,
         missing_cover: bool,
         extra: &TrackFilters<'_>,
@@ -499,65 +457,25 @@ impl LibraryTrackRepository {
             count_joins(&[filter_clause, &cover_clause]), filter_clause, cover_clause
         );
 
-        let mut count_query = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(count_sql))
+        let count_query = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(count_sql))
             .bind(library_id);
-        if let Some(ref pat) = like_pattern {
-            count_query = count_query.bind(pat).bind(pat).bind(pat);
-        }
-        count_query = bind_extra!(count_query, extra);
-        let total = count_query.fetch_one(&*pool).await.unwrap_or(0);
+        let total = bind_extra!(bind_search!(count_query, like_pattern), extra).fetch_one(pool).await?;
 
         // Data query
-        let data_sql = format!(
-            r#"SELECT
-                lt.id AS id, lt.title AS title, lt.title_normalized AS title_normalized,
-                COALESCE(lt.track_number, lc.track_number) AS track_number,
-                COALESCE(lt.disc_number, lc.disc_number, 1) AS disc_number,
-                COALESCE(lt.duration, lc.duration) AS duration,
-                COALESCE(lt.bitrate, lc.bitrate) AS bitrate,
-                COALESCE(lt.sample_rate, lc.sample_rate) AS sample_rate,
-                lt.play_count AS play_count, lt.last_played_at AS last_played_at,
-                lt.rating AS rating, lt.favorite AS favorite,
-                lt.tags AS tags,
-                lt.created_at AS created_at, lt.updated_at AS updated_at,
-                lf.path AS path, lf.filename AS filename, lf.extension AS extension,
-                lf.size AS size, lf.status AS status, lf.is_available AS is_available,
-                lf.error_message AS error_message,
-                a.id AS artist_id, lat.id AS library_artist_id,
-                a.name AS artist, la.id AS album_id, la.title AS album,
-                lc.album_artist AS album_artist, lc.year AS year, lc.genre AS genre,
-                lc.bits_per_sample AS bits_per_sample, lc.channels AS channels,
-                lc.audio_format AS audio_format, lc.mime_type AS mime_type,
-                lc.file_size AS file_size, lc.extra_tags AS extra_tags,
-                lc.thumbnail_path AS thumbnail_path, lc.last_scanned_at AS last_scanned_at
-            FROM library_tracks lt
-            INNER JOIN library_files lf ON lf.id = lt.file_id
-            LEFT JOIN library_cache lc ON lc.id = lt.cache_id
-            LEFT JOIN library_albums la ON la.id = lt.library_album_id
-            LEFT JOIN artists a ON a.id = lt.artist_id
-            LEFT JOIN library_artists lat ON lat.artist_id = a.id AND lat.library_id = lt.library_id
-            WHERE lt.library_id = ?
-            {}
-            {}
-            ORDER BY {} {}
-            LIMIT ? OFFSET ?"#,
-            filter_clause, cover_clause, sort_col, sort_dir
-        );
+        let data_sql = track_view_sql(&format!(
+            "WHERE lt.library_id = ? {filter_clause} {cover_clause} ORDER BY {order} LIMIT ? OFFSET ?"
+        ));
 
         // L'ordre des liaisons suit celui des `?` dans le texte : la clause
         // WHERE, puis l'expression de tri qui la suit dans l'ORDER BY, puis
         // LIMIT et OFFSET. Intervertir ces deux-là ferait trier sur « 100 ».
-        let mut data_query = sqlx::query_as::<_, TrackListRow>(sqlx::AssertSqlSafe(data_sql))
-            .bind(library_id);
-        if let Some(ref pat) = like_pattern {
-            data_query = data_query.bind(pat).bind(pat).bind(pat);
-        }
-        data_query = bind_extra!(data_query, extra);
+        let data_query = sqlx::query_as::<_, TrackListRow>(data_sql).bind(library_id);
+        let mut data_query = bind_extra!(bind_search!(data_query, like_pattern), extra);
         if let Some(name) = sort_bind {
             data_query = data_query.bind(name);
         }
         let data_query = data_query.bind(limit).bind(offset);
-        let tracks = data_query.fetch_all(&*pool).await?;
+        let tracks = data_query.fetch_all(pool).await?;
 
         Ok((tracks, total))
     }
@@ -572,43 +490,16 @@ impl LibraryTrackRepository {
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>
     {
-        sqlx::query_as::<_, TrackListRow>(
+        sqlx::query_as::<_, TrackListRow>(track_view_sql(
             r#"
-            SELECT DISTINCT
-                lt.id AS id, lt.title AS title, lt.title_normalized AS title_normalized,
-                COALESCE(lt.track_number, lc.track_number) AS track_number,
-                COALESCE(lt.disc_number, lc.disc_number, 1) AS disc_number,
-                COALESCE(lt.duration, lc.duration) AS duration,
-                COALESCE(lt.bitrate, lc.bitrate) AS bitrate,
-                COALESCE(lt.sample_rate, lc.sample_rate) AS sample_rate,
-                lt.play_count AS play_count, lt.last_played_at AS last_played_at,
-                lt.rating AS rating, lt.favorite AS favorite,
-                lt.tags AS tags,
-                lt.created_at AS created_at, lt.updated_at AS updated_at,
-                lf.path AS path, lf.filename AS filename, lf.extension AS extension,
-                lf.size AS size, lf.status AS status, lf.is_available AS is_available,
-                lf.error_message AS error_message,
-                a.id AS artist_id, lat.id AS library_artist_id, a.name AS artist,
-                la.id AS album_id, la.title AS album,
-                lc.album_artist AS album_artist, lc.year AS year, lc.genre AS genre,
-                lc.bits_per_sample AS bits_per_sample, lc.channels AS channels,
-                lc.audio_format AS audio_format, lc.mime_type AS mime_type,
-                lc.file_size AS file_size, lc.extra_tags AS extra_tags,
-                lc.thumbnail_path AS thumbnail_path, lc.last_scanned_at AS last_scanned_at
-            FROM library_tracks lt
-            INNER JOIN library_files lf ON lf.id = lt.file_id
-            LEFT JOIN library_cache lc ON lc.id = lt.cache_id
-            LEFT JOIN library_albums la ON la.id = lt.library_album_id
-            LEFT JOIN artists a ON a.id = lt.artist_id
-            LEFT JOIN library_artists lat ON lat.artist_id = a.id AND lat.library_id = lt.library_id
             WHERE lt.library_id = ?1
               AND (lt.artist_id = ?2 OR lt.id IN (
                 SELECT lta.library_track_id FROM library_track_artists lta WHERE lta.artist_id = ?2
               ))
-            ORDER BY la.title, lt.disc_number, lt.track_number
+            ORDER BY la.title, lt.disc_number, lt.track_number, lt.id
             LIMIT ?3 OFFSET ?4
-            "#
-        )
+            "#,
+        ))
         .bind(library_id)
         .bind(artist_id)
         .bind(limit)
@@ -654,15 +545,15 @@ impl LibraryTrackRepository {
         // Préfixe exact suivi d'un séparateur : « Muse » n'attrape pas « Muse 2 », et LIKE n'aurait rien à échapper.
         let base = folder.trim_end_matches(['/', '\\']);
         let (windows, unix) = (format!("{base}\\"), format!("{base}/"));
-        let sql = format!("{FOLDER_TRACKS} WHERE lt.library_id = ? AND (substr(lf.path, 1, length(?)) = ? OR substr(lf.path, 1, length(?)) = ?) ORDER BY lf.path, lt.disc_number, lt.track_number");
-        sqlx::query_as::<_, TrackListRow>(sqlx::AssertSqlSafe(sql))
-            .bind(library_id)
-            .bind(&windows)
-            .bind(&windows)
-            .bind(&unix)
-            .bind(&unix)
-            .fetch_all(exec)
-            .await
+        sqlx::query_as::<_, TrackListRow>(track_view_sql(
+            "WHERE lt.library_id = ?1 AND (substr(lf.path, 1, length(?2)) = ?2 OR substr(lf.path, 1, length(?3)) = ?3)
+             ORDER BY lf.path, lt.disc_number, lt.track_number",
+        ))
+        .bind(library_id)
+        .bind(&windows)
+        .bind(&unix)
+        .fetch_all(exec)
+        .await
     }
 
     // Retourne un TrackListRow complet pour un file_id donné
@@ -674,39 +565,12 @@ impl LibraryTrackRepository {
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>
     {
-        sqlx::query_as::<_, TrackListRow>(
+        sqlx::query_as::<_, TrackListRow>(track_view_sql(
             r#"
-            SELECT
-                lt.id AS id, lt.title AS title, lt.title_normalized AS title_normalized,
-                COALESCE(lt.track_number, lc.track_number) AS track_number,
-                COALESCE(lt.disc_number, lc.disc_number, 1) AS disc_number,
-                COALESCE(lt.duration, lc.duration) AS duration,
-                COALESCE(lt.bitrate, lc.bitrate) AS bitrate,
-                COALESCE(lt.sample_rate, lc.sample_rate) AS sample_rate,
-                lt.play_count AS play_count, lt.last_played_at AS last_played_at,
-                lt.rating AS rating, lt.favorite AS favorite,
-                lt.tags AS tags,
-                lt.created_at AS created_at, lt.updated_at AS updated_at,
-                lf.path AS path, lf.filename AS filename, lf.extension AS extension,
-                lf.size AS size, lf.status AS status, lf.is_available AS is_available,
-                lf.error_message AS error_message,
-                a.id AS artist_id, lat.id AS library_artist_id, a.name AS artist,
-                la.id AS album_id, la.title AS album,
-                lc.album_artist AS album_artist, lc.year AS year, lc.genre AS genre,
-                lc.bits_per_sample AS bits_per_sample, lc.channels AS channels,
-                lc.audio_format AS audio_format, lc.mime_type AS mime_type,
-                lc.file_size AS file_size, lc.extra_tags AS extra_tags,
-                lc.thumbnail_path AS thumbnail_path, lc.last_scanned_at AS last_scanned_at
-            FROM library_tracks lt
-            INNER JOIN library_files lf ON lf.id = lt.file_id
-            LEFT JOIN library_cache lc ON lc.id = lt.cache_id
-            LEFT JOIN library_albums la ON la.id = lt.library_album_id
-            LEFT JOIN artists a ON a.id = lt.artist_id
-            LEFT JOIN library_artists lat ON lat.artist_id = a.id AND lat.library_id = lt.library_id
             WHERE lt.file_id = ?
             LIMIT 1
-            "#
-        )
+            "#,
+        ))
         .bind(file_id)
         .fetch_optional(exec)
         .await
@@ -721,77 +585,12 @@ impl LibraryTrackRepository {
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>
     {
 
-        let tracks: Vec<TrackListRow> = sqlx::query_as::<_, TrackListRow>(
+        let tracks: Vec<TrackListRow> = sqlx::query_as::<_, TrackListRow>(track_view_sql(
             r#"
-            SELECT
-                -- =========================
-                -- TRACK
-                -- =========================
-                lt.id                             AS id,
-                lt.title                          AS title,
-                lt.title_normalized               AS title_normalized,
-                COALESCE(lt.track_number, lc.track_number) AS track_number,
-                COALESCE(lt.disc_number, lc.disc_number, 1) AS disc_number,
-
-                COALESCE(lt.duration, lc.duration)         AS duration,
-                COALESCE(lt.bitrate, lc.bitrate)           AS bitrate,
-                COALESCE(lt.sample_rate, lc.sample_rate)   AS sample_rate,
-
-                lt.play_count                      AS play_count,
-                lt.last_played_at                  AS last_played_at,
-                lt.rating                          AS rating,
-                lt.favorite                        AS favorite,
-                lt.tags                            AS tags,
-                lt.created_at                      AS created_at,
-                lt.updated_at                      AS updated_at,
-
-                -- =========================
-                -- FILE
-                -- =========================
-                lf.path                            AS path,
-                lf.filename                        AS filename,
-                lf.extension                       AS extension,
-                lf.size                            AS size,
-                lf.status                          AS status,
-                lf.is_available                    AS is_available,
-                lf.error_message                   AS error_message,
-
-                -- =========================
-                -- ARTIST / ALBUM
-                -- =========================
-                a.id                               AS artist_id,
-                lat.id                             AS library_artist_id,
-                a.name                             AS artist,
-                la.id                              AS album_id,
-                la.title                           AS album,
-
-                -- =========================
-                -- CACHE
-                -- =========================
-                lc.album_artist                    AS album_artist,
-                lc.year                            AS year,
-                lc.genre                           AS genre,
-
-                lc.bits_per_sample                 AS bits_per_sample,
-                lc.channels                        AS channels,
-                lc.audio_format                    AS audio_format,
-                lc.mime_type                       AS mime_type,
-                lc.file_size                       AS file_size,
-                lc.extra_tags                      AS extra_tags,
-                lc.thumbnail_path                  AS thumbnail_path,
-                lc.last_scanned_at                 AS last_scanned_at
-
-            FROM library_tracks lt
-            INNER JOIN library_files lf ON lf.id = lt.file_id
-            LEFT JOIN library_cache lc ON lc.id = lt.cache_id
-            LEFT JOIN library_albums la ON la.id = lt.library_album_id
-            LEFT JOIN artists a ON a.id = lt.artist_id
-            LEFT JOIN library_artists lat ON lat.artist_id = a.id AND lat.library_id = lt.library_id
-
             WHERE lt.library_id = ? AND lt.library_album_id = ?
             ORDER BY disc_number, track_number, lf.filename
-            "#
-        )
+            "#,
+        ))
         .bind(library_id)
         .bind(library_album_id)
         .fetch_all(exec)
@@ -910,14 +709,14 @@ impl LibraryTrackRepository {
 
     pub async fn search<'e, E>(
         exec: E,
-        search_term: &str,
+        search_term: &SearchPattern,
         limit: i64,
         profile_id: i64,
     ) -> Result<Vec<crate::entity::search::search_result::SearchResult>, sqlx::Error>
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>
     {
-        let ranks = crate::repository::search_rank::terms(search_term);
+        let ranks = crate::repository::search_rank::terms(&search_term.text);
         sqlx::query_as::<_, crate::entity::search::search_result::SearchResult>(
             r#"
             SELECT
@@ -937,28 +736,30 @@ impl LibraryTrackRepository {
             LEFT JOIN library_albums la ON la.id = lt.library_album_id
             LEFT JOIN artists a ON a.id = lt.artist_id
             LEFT JOIN library_artists lat ON lat.artist_id = a.id AND lat.library_id = lt.library_id
-            WHERE (LOWER(lt.title) LIKE ?1
-               OR LOWER(COALESCE(lc.artist, '')) LIKE ?1)
+            WHERE (lt.title_normalized LIKE ?1
+               OR LOWER(COALESCE(lc.artist, '')) LIKE ?1
+               OR a.name_normalized LIKE ?7)
               AND lt.library_id IN (SELECT id FROM library WHERE profil_id = ?3)
             -- Titre exact, puis qui commence par la recherche, puis un mot qui commence
             -- par elle, puis qui la contient ; enfin les morceaux trouvés par l'artiste.
             ORDER BY CASE
-                    WHEN LOWER(lt.title) LIKE ?4 THEN 0
-                    WHEN LOWER(lt.title) LIKE ?5 THEN 1
-                    WHEN LOWER(lt.title) LIKE ?6 THEN 2
-                    WHEN LOWER(lt.title) LIKE ?1 THEN 3
+                    WHEN lt.title_normalized LIKE ?4 THEN 0
+                    WHEN lt.title_normalized LIKE ?5 THEN 1
+                    WHEN lt.title_normalized LIKE ?6 THEN 2
+                    WHEN lt.title_normalized LIKE ?1 THEN 3
                     ELSE 4
                 END,
                 LENGTH(lt.title), lt.title
             LIMIT ?2
             "#
         )
-        .bind(search_term)
+        .bind(&search_term.text)
         .bind(limit)
         .bind(profile_id)
         .bind(ranks.0)
         .bind(ranks.1)
         .bind(ranks.2)
+        .bind(&search_term.letters)
         .fetch_all(exec)
         .await
     }
@@ -1003,8 +804,6 @@ impl LibraryTrackRepository {
         Self::draw_mix(pool, library_id, &criterion, &texts, &numbers, limit).await
     }
 
-    /// Un mix pris dans une liste d'albums (un niveau de l'onglet Qualité, un de ses
-    /// groupes), varié en artistes comme les autres. `albums_json` : `["id", …]`.
     /// Tous les titres d'une liste d'albums (un niveau de qualité, un de ses groupes),
     /// album par album, dans l'ordre des disques.
     pub async fn find_tracks_by_albums(
@@ -1013,13 +812,11 @@ impl LibraryTrackRepository {
         albums_json: &str,
         sounds_json: Option<&str>,
     ) -> Result<Vec<TrackListRow>, sqlx::Error> {
-        let sql = format!(
-            "{FOLDER_TRACKS} WHERE lt.library_id = ? AND {}
-             ORDER BY la.title, la.id, disc_number, track_number",
+        let sql = track_view_sql(&format!(
+            "WHERE lt.library_id = ? AND {} ORDER BY la.title, la.id, disc_number, track_number",
             Self::album_tracks_clause()
-        );
-        // Texte fixe (colonnes et filtre) : albums et qualités passent en paramètres.
-        sqlx::query_as::<_, TrackListRow>(sqlx::AssertSqlSafe(sql))
+        ));
+        sqlx::query_as::<_, TrackListRow>(sql)
             .bind(library_id)
             .bind(albums_json)
             .bind(sounds_json.unwrap_or_default())
@@ -1041,6 +838,8 @@ impl LibraryTrackRepository {
         )
     }
 
+    /// Un mix pris dans une liste d'albums (un niveau de l'onglet Qualité, un de ses
+    /// groupes), varié en artistes comme les autres. `albums_json` : `["id", …]`.
     pub async fn find_album_mix_tracks(
         pool: &sqlx::SqlitePool,
         library_id: i64,
@@ -1062,36 +861,9 @@ impl LibraryTrackRepository {
         numbers: &[i64],
         limit: i64,
     ) -> Result<Vec<TrackListRow>, sqlx::Error> {
-        let sql = format!(r#"
-            SELECT
-                lt.id AS id, lt.title AS title, lt.title_normalized AS title_normalized,
-                COALESCE(lt.track_number, lc.track_number) AS track_number,
-                COALESCE(lt.disc_number, lc.disc_number, 1) AS disc_number,
-                COALESCE(lt.duration, lc.duration) AS duration,
-                COALESCE(lt.bitrate, lc.bitrate) AS bitrate,
-                COALESCE(lt.sample_rate, lc.sample_rate) AS sample_rate,
-                lt.play_count, lt.last_played_at, lt.rating, lt.favorite,
-                lt.tags,
-                lt.created_at, lt.updated_at,
-                lf.path, lf.filename, lf.extension, lf.size,
-                lf.status, lf.is_available, lf.error_message,
-                a.id AS artist_id, lat.id AS library_artist_id, a.name AS artist,
-                la.id AS album_id, la.title AS album,
-                lc.album_artist, lc.year, lc.genre,
-                lc.bits_per_sample, lc.channels, lc.audio_format, lc.mime_type,
-                lc.file_size, lc.extra_tags, lc.thumbnail_path, lc.last_scanned_at
-            FROM library_tracks lt
-            INNER JOIN library_files lf ON lf.id = lt.file_id
-            LEFT JOIN library_cache lc ON lc.id = lt.cache_id
-            LEFT JOIN library_albums la ON la.id = lt.library_album_id
-            LEFT JOIN artists a ON a.id = lt.artist_id
-            LEFT JOIN library_artists lat ON lat.artist_id = a.id AND lat.library_id = lt.library_id
-            WHERE lt.library_id = ? AND {criterion}
-            ORDER BY RANDOM()
-            LIMIT ?
-        "#);
+        let sql = track_view_sql(&format!("WHERE lt.library_id = ? AND {criterion} ORDER BY RANDOM() LIMIT ?"));
 
-        let mut query = sqlx::query_as::<_, TrackListRow>(sqlx::AssertSqlSafe(sql)).bind(library_id);
+        let mut query = sqlx::query_as::<_, TrackListRow>(sql).bind(library_id);
         for t in texts {
             query = query.bind(t);
         }
@@ -1111,35 +883,12 @@ impl LibraryTrackRepository {
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>
     {
-        let tracks = sqlx::query_as::<_, TrackListRow>(
+        let tracks = sqlx::query_as::<_, TrackListRow>(track_view_sql(
             r#"
-            SELECT
-                lt.id AS id, lt.title AS title, lt.title_normalized AS title_normalized,
-                COALESCE(lt.track_number, lc.track_number) AS track_number,
-                COALESCE(lt.disc_number, lc.disc_number, 1) AS disc_number,
-                COALESCE(lt.duration, lc.duration) AS duration,
-                COALESCE(lt.bitrate, lc.bitrate) AS bitrate,
-                COALESCE(lt.sample_rate, lc.sample_rate) AS sample_rate,
-                lt.play_count, lt.last_played_at, lt.rating, lt.favorite,
-                lt.tags,
-                lt.created_at, lt.updated_at,
-                lf.path, lf.filename, lf.extension, lf.size,
-                lf.status, lf.is_available, lf.error_message,
-                a.id AS artist_id, lat.id AS library_artist_id, a.name AS artist,
-                la.id AS album_id, la.title AS album,
-                lc.album_artist, lc.year, lc.genre,
-                lc.bits_per_sample, lc.channels, lc.audio_format, lc.mime_type,
-                lc.file_size, lc.extra_tags, lc.thumbnail_path, lc.last_scanned_at
-            FROM library_tracks lt
-            INNER JOIN library_files lf ON lf.id = lt.file_id
-            LEFT JOIN library_cache lc ON lc.id = lt.cache_id
-            LEFT JOIN library_albums la ON la.id = lt.library_album_id
-            LEFT JOIN artists a ON a.id = lt.artist_id
-            LEFT JOIN library_artists lat ON lat.artist_id = a.id AND lat.library_id = lt.library_id
             WHERE lt.library_id = ? AND LOWER(lc.genre) = LOWER(?)
             ORDER BY la.title, disc_number, track_number
-            "#
-        )
+            "#,
+        ))
         .bind(library_id)
         .bind(genre)
         .fetch_all(exec)
@@ -1159,36 +908,13 @@ impl LibraryTrackRepository {
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>
     {
-        sqlx::query_as::<_, TrackListRow>(
+        sqlx::query_as::<_, TrackListRow>(track_view_sql(
             r#"
-            SELECT
-                lt.id AS id, lt.title AS title, lt.title_normalized AS title_normalized,
-                COALESCE(lt.track_number, lc.track_number) AS track_number,
-                COALESCE(lt.disc_number, lc.disc_number, 1) AS disc_number,
-                COALESCE(lt.duration, lc.duration) AS duration,
-                COALESCE(lt.bitrate, lc.bitrate) AS bitrate,
-                COALESCE(lt.sample_rate, lc.sample_rate) AS sample_rate,
-                lt.play_count, lt.last_played_at, lt.rating, lt.favorite,
-                lt.tags,
-                lt.created_at, lt.updated_at,
-                lf.path, lf.filename, lf.extension, lf.size,
-                lf.status, lf.is_available, lf.error_message,
-                a.id AS artist_id, lat.id AS library_artist_id, a.name AS artist,
-                la.id AS album_id, la.title AS album,
-                lc.album_artist, lc.year, lc.genre,
-                lc.bits_per_sample, lc.channels, lc.audio_format, lc.mime_type,
-                lc.file_size, lc.extra_tags, lc.thumbnail_path, lc.last_scanned_at
-            FROM library_tracks lt
-            INNER JOIN library_files lf ON lf.id = lt.file_id
-            LEFT JOIN library_cache lc ON lc.id = lt.cache_id
-            LEFT JOIN library_albums la ON la.id = lt.library_album_id
-            LEFT JOIN artists a ON a.id = lt.artist_id
-            LEFT JOIN library_artists lat ON lat.artist_id = a.id AND lat.library_id = lt.library_id
             WHERE lt.library_id = ?
               AND COALESCE(la.year, CAST(substr(lc.year, 1, 4) AS INTEGER)) BETWEEN ? AND ?
             ORDER BY la.title, la.id, disc_number, track_number
-            "#
-        )
+            "#,
+        ))
         .bind(library_id)
         .bind(start)
         .bind(end)
@@ -1196,9 +922,9 @@ impl LibraryTrackRepository {
         .await
     }
 
-    /// Toutes les pistes : (id, chemin, titre, artiste, album), pour apparier un import.
+    /// Les pistes d'un profil : (id, chemin, titre, artiste, album), pour apparier un import.
     #[allow(clippy::type_complexity)]
-    pub async fn find_all_refs<'e, E>(exec: E) -> Result<Vec<(String, String, Option<String>, Option<String>, Option<String>)>, sqlx::Error>
+    pub async fn find_refs_by_profile<'e, E>(exec: E, profile_id: i64) -> Result<Vec<(String, String, Option<String>, Option<String>, Option<String>)>, sqlx::Error>
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
     {
@@ -1207,25 +933,30 @@ impl LibraryTrackRepository {
                FROM library_tracks lt
                JOIN library_files lf ON lf.id = lt.file_id
           LEFT JOIN library_albums la ON la.id = lt.library_album_id
-          LEFT JOIN artists a ON a.id = lt.artist_id",
+          LEFT JOIN artists a ON a.id = lt.artist_id
+              WHERE lt.library_id IN (SELECT id FROM library WHERE profil_id = ?)",
         )
+        .bind(profile_id)
         .fetch_all(exec)
         .await
     }
 
     /// Pistes et leur tag « artiste » ; toutes les bibliothèques si `library_id` est `None`.
-    pub async fn find_artist_tags<'e, E>(exec: E, library_id: Option<i64>) -> Result<Vec<TrackArtistTagRow>, sqlx::Error>
+    /// Les tags complets ne viennent que s'ils portent un `ARTISTS`, seul lu ici.
+    pub async fn find_artist_tags<'e, E>(exec: E, library_id: Option<i64>) -> Result<Vec<ArtistRelinkRow>, sqlx::Error>
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
     {
         sqlx::query_as(
             "SELECT lt.id AS id, lt.library_id AS library_id,
-                    lt.artist_id AS artist_id, lc.artist AS artist
+                    lt.artist_id AS artist_id, lc.artist AS artist,
+                    CASE WHEN INSTR(lt.tags, ?2) > 0 THEN lt.tags END AS tags, lc.path AS path
              FROM library_tracks lt
              LEFT JOIN library_cache lc ON lc.id = lt.cache_id
              WHERE (?1 IS NULL OR lt.library_id = ?1)",
         )
         .bind(library_id)
+        .bind(format!("\"{ARTISTS_TAG}\""))
         .fetch_all(exec)
         .await
     }
@@ -1258,17 +989,12 @@ impl LibraryTrackRepository {
         .await
     }
 
-    /// Piste, bibliothèque, artiste et album de chaque chemin connu.
-    pub async fn find_locations<'e, E>(exec: E, paths: &[String]) -> Result<Vec<TrackLocation>, sqlx::Error>
+    /// Piste, bibliothèque, artiste et album de chaque chemin connu dans les bibliothèques du profil.
+    pub async fn find_locations<'e, E>(exec: E, profile_id: i64, paths: &[String]) -> Result<Vec<TrackLocation>, sqlx::Error>
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
     {
-        if paths.is_empty() {
-            return Ok(Vec::new());
-        }
-        // Les `?` sont générés, jamais les valeurs : elles restent liées.
-        let holes = vec!["?"; paths.len()].join(",");
-        let sql = format!(
+        sqlx::query_as::<_, TrackLocation>(
             "SELECT f.path AS path,
                     t.library_id AS library_id,
                     t.id AS library_track_id,
@@ -1276,17 +1002,18 @@ impl LibraryTrackRepository {
                     t.library_album_id AS library_album_id
              FROM library_tracks t
              JOIN library_files f ON f.id = t.file_id
-             WHERE f.path IN ({holes})"
-        );
-        let mut query = sqlx::query_as::<_, TrackLocation>(sqlx::AssertSqlSafe(sql));
-        for p in paths {
-            query = query.bind(p);
-        }
-        query.fetch_all(exec).await
+             WHERE f.path IN (SELECT value FROM json_each(?))
+               AND t.library_id IN (SELECT id FROM library WHERE profil_id = ?)",
+        )
+        .bind(json_list(paths))
+        .bind(profile_id)
+        .fetch_all(exec)
+        .await
     }
 
-    /// Une écoute de plus pour le fichier à ce chemin ; rend le nombre de pistes touchées.
-    pub async fn mark_played<'e, E>(exec: E, path: &str) -> Result<u64, sqlx::Error>
+    /// Une écoute de plus pour le fichier à ce chemin, dans les bibliothèques du profil : un
+    /// autre profil qui a le même dossier garde son propre compteur. Rend le nombre de pistes.
+    pub async fn mark_played<'e, E>(exec: E, profile_id: i64, path: &str) -> Result<u64, sqlx::Error>
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
     {
@@ -1295,24 +1022,45 @@ impl LibraryTrackRepository {
                 SET play_count = play_count + 1,
                     last_played_at = CURRENT_TIMESTAMP,
                     updated_at = CURRENT_TIMESTAMP
-              WHERE file_id IN (SELECT id FROM library_files WHERE path = ?)",
+              WHERE file_id IN (SELECT id FROM library_files WHERE path = ?)
+                AND library_id IN (SELECT id FROM library WHERE profil_id = ?)",
         )
         .bind(path)
+        .bind(profile_id)
         .execute(exec)
         .await
         .map(|r| r.rows_affected())
     }
 
-    /// Compteur et dernière écoute du fichier à ce chemin, pour l'affichage en direct.
-    pub async fn find_play_stats<'e, E>(exec: E, path: &str) -> Result<Option<PlayStats>, sqlx::Error>
+    /// Compteur et dernière écoute du fichier à ce chemin chez ce profil, pour l'affichage en direct.
+    pub async fn find_play_stats<'e, E>(exec: E, profile_id: i64, path: &str) -> Result<Option<PlayStats>, sqlx::Error>
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
     {
         sqlx::query_as::<_, PlayStats>(
             "SELECT play_count, last_played_at FROM library_tracks
-              WHERE file_id IN (SELECT id FROM library_files WHERE path = ?) LIMIT 1",
+              WHERE file_id IN (SELECT id FROM library_files WHERE path = ?)
+                AND library_id IN (SELECT id FROM library WHERE profil_id = ?) LIMIT 1",
         )
         .bind(path)
+        .bind(profile_id)
+        .fetch_optional(exec)
+        .await
+    }
+
+    /// La piste du profil à ce chemin.
+    pub async fn find_id_by_path<'e, E>(exec: E, profile_id: i64, path: &str) -> Result<Option<String>, sqlx::Error>
+    where
+        E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
+    {
+        sqlx::query_scalar(
+            "SELECT lt.id FROM library_files lf
+             JOIN library_tracks lt ON lt.file_id = lf.id
+             JOIN library l ON l.id = lf.library_id
+             WHERE lf.path = ? AND l.profil_id = ? LIMIT 1",
+        )
+        .bind(path)
+        .bind(profile_id)
         .fetch_optional(exec)
         .await
     }
@@ -1325,33 +1073,20 @@ impl LibraryTrackRepository {
         sqlx::query_scalar("SELECT tags FROM library_tracks WHERE library_id = ?").bind(library_id).fetch_all(exec).await
     }
 
-    /// Vrai si la piste existe en bibliothèque.
-    pub async fn exists<'e, E>(exec: E, track_id: &str) -> Result<bool, sqlx::Error>
+    /// Vue tableau des pistes à ces chemins dans les bibliothèques du profil (ordre libre) :
+    /// un autre profil peut avoir importé le même dossier.
+    pub async fn find_views_by_paths<'e, E>(exec: E, profile_id: i64, paths: &[String]) -> Result<Vec<TrackListRow>, sqlx::Error>
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
     {
-        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM library_tracks WHERE id = ?)")
-            .bind(track_id)
-            .fetch_one(exec)
-            .await
-    }
-
-    /// Vue tableau des pistes à ces chemins (ordre libre).
-    pub async fn find_views_by_paths<'e, E>(exec: E, paths: &[String]) -> Result<Vec<TrackListRow>, sqlx::Error>
-    where
-        E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
-    {
-        if paths.is_empty() {
-            return Ok(Vec::new());
-        }
-        // Un `?` par chemin : les valeurs restent liées.
-        let holes = vec!["?"; paths.len()].join(",");
-        let sql = format!("{TRACK_VIEW_SELECT}\n{TRACK_VIEW_FROM}\nWHERE lf.path IN ({holes})");
-        let mut query = sqlx::query_as::<_, TrackListRow>(sqlx::AssertSqlSafe(sql));
-        for p in paths {
-            query = query.bind(p);
-        }
-        query.fetch_all(exec).await
+        sqlx::query_as::<_, TrackListRow>(track_view_sql(
+            "WHERE lf.path IN (SELECT value FROM json_each(?))
+               AND lt.library_id IN (SELECT id FROM library WHERE profil_id = ?)",
+        ))
+        .bind(json_list(paths))
+        .bind(profile_id)
+        .fetch_all(exec)
+        .await
     }
 
     /// Vue tableau de ces pistes (ordre libre).
@@ -1359,16 +1094,10 @@ impl LibraryTrackRepository {
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
     {
-        if ids.is_empty() {
-            return Ok(Vec::new());
-        }
-        let holes = vec!["?"; ids.len()].join(",");
-        let sql = format!("{TRACK_VIEW_SELECT}\n{TRACK_VIEW_FROM}\nWHERE lt.id IN ({holes})");
-        let mut query = sqlx::query_as::<_, TrackListRow>(sqlx::AssertSqlSafe(sql));
-        for id in ids {
-            query = query.bind(id);
-        }
-        query.fetch_all(exec).await
+        sqlx::query_as::<_, TrackListRow>(track_view_sql("WHERE lt.id IN (SELECT value FROM json_each(?))"))
+            .bind(json_list(ids))
+            .fetch_all(exec)
+            .await
     }
 
 }

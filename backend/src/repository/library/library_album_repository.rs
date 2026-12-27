@@ -7,6 +7,7 @@ use crate::entity::library::library_album::{AlbumFamilyRow, AlbumSplitCreate, Sp
 use crate::entity::library::library_album::LibraryAlbumCreate;
 use crate::query::album::album_detail_row::AlbumDetailRow;
 use crate::query::album::album_list_row::AlbumListRow;
+use crate::utils::string::string::SearchPattern;
 
 /// L'unicité d'avant la 0.2.5. Plus posée au démarrage depuis la 0.5 : une base migrée
 /// ne s'ouvre plus dans une version aussi ancienne, et sur une grande bibliothèque la
@@ -370,14 +371,15 @@ impl LibraryAlbumRepository {
 
     pub async fn search<'e, E>(
         exec: E,
-        search_term: &str,
+        search_term: &SearchPattern,
         limit: i64,
         profile_id: i64,
     ) -> Result<Vec<crate::entity::search::search_result::SearchResult>, sqlx::Error>
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>
     {
-        let ranks = crate::repository::search_rank::terms(search_term);
+        let ranks = crate::repository::search_rank::terms(&search_term.text);
+        let plain_ranks = crate::repository::search_rank::terms(&search_term.letters);
         sqlx::query_as::<_, crate::entity::search::search_result::SearchResult>(
             r#"
             SELECT
@@ -392,26 +394,30 @@ impl LibraryAlbumRepository {
             FROM library_albums la
             LEFT JOIN artists a ON la.artist_id = a.id
             LEFT JOIN library_artists lat ON lat.artist_id = la.artist_id AND lat.library_id = la.library_id
-            WHERE LOWER(la.title) LIKE ?1
+            WHERE (LOWER(la.title) LIKE ?1 OR la.title_normalized LIKE ?7)
               AND la.library_id IN (SELECT id FROM library WHERE profil_id = ?3)
             -- Nom exact, puis qui commence par la recherche, puis un mot qui commence
             -- par elle, puis qui la contient.
             ORDER BY CASE
-                    WHEN LOWER(la.title) LIKE ?4 THEN 0
-                    WHEN LOWER(la.title) LIKE ?5 THEN 1
-                    WHEN LOWER(la.title) LIKE ?6 THEN 2
+                    WHEN LOWER(la.title) LIKE ?4 OR la.title_normalized LIKE ?8 THEN 0
+                    WHEN LOWER(la.title) LIKE ?5 OR la.title_normalized LIKE ?9 THEN 1
+                    WHEN LOWER(la.title) LIKE ?6 OR la.title_normalized LIKE ?10 THEN 2
                     ELSE 3
                 END,
                 LENGTH(la.title), la.title
             LIMIT ?2
             "#
         )
-        .bind(search_term)
+        .bind(&search_term.text)
         .bind(limit)
         .bind(profile_id)
         .bind(ranks.0)
         .bind(ranks.1)
         .bind(ranks.2)
+        .bind(&search_term.letters)
+        .bind(plain_ranks.0)
+        .bind(plain_ranks.1)
+        .bind(plain_ranks.2)
         .fetch_all(exec)
         .await
     }

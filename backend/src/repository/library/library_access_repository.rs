@@ -61,22 +61,46 @@ impl LibraryAccessRepository {
             .await
     }
 
-    /// Un fichier (chemin exact) est-il dans une bibliothèque de ce profil ?
-    pub async fn path_in_profile<'e, E>(exec: E, path: &str, profile_id: i64) -> Result<bool, sqlx::Error>
+    /// Combien de `paths` (tableau JSON de chemins exacts) ne sont pas des fichiers du profil.
+    pub async fn count_paths_not_in_profile<'e, E>(exec: E, paths: &str, profile_id: i64) -> Result<i64, sqlx::Error>
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
     {
         sqlx::query_scalar(
             r#"
-            SELECT EXISTS(
+            SELECT COUNT(*) FROM json_each(?) p
+            WHERE NOT EXISTS (
                 SELECT 1
                 FROM library_files lf
                 JOIN library l ON l.id = lf.library_id
-                WHERE lf.path = ? AND l.profil_id = ? AND COALESCE(lf.status, '') <> 'ignored'
+                WHERE lf.path = p.value AND l.profil_id = ? AND COALESCE(lf.status, '') <> 'ignored'
             )
             "#,
         )
-        .bind(path)
+        .bind(paths)
+        .bind(profile_id)
+        .fetch_one(exec)
+        .await
+    }
+
+    /// Combien d'identifiants de `track_ids` (tableau JSON) ne sont pas des morceaux du profil.
+    pub async fn count_tracks_not_in_profile<'e, E>(exec: E, track_ids: &str, profile_id: i64) -> Result<i64, sqlx::Error>
+    where
+        E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
+    {
+        sqlx::query_scalar(
+            r#"
+            SELECT COUNT(*)
+            FROM json_each(?1) asked
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM library_tracks lt
+                JOIN library l ON l.id = lt.library_id
+                WHERE lt.id = asked.value AND l.profil_id = ?2
+            )
+            "#,
+        )
+        .bind(track_ids)
         .bind(profile_id)
         .fetch_one(exec)
         .await
@@ -101,6 +125,32 @@ impl LibraryAccessRepository {
         .bind(track_id)
         .bind(user_id)
         .fetch_optional(exec)
+        .await
+    }
+
+    /// Les fichiers de `track_ids` (tableau JSON), dans l'ordre demandé ; `None` pour un morceau
+    /// hors des bibliothèques de ce compte.
+    pub async fn track_paths_for_user<'e, E>(exec: E, track_ids: &str, user_id: &str) -> Result<Vec<Option<String>>, sqlx::Error>
+    where
+        E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
+    {
+        sqlx::query_scalar(
+            r#"
+            SELECT (
+                SELECT lf.path
+                FROM library_tracks lt
+                JOIN library_files lf ON lf.id = lt.file_id
+                JOIN library l ON l.id = lt.library_id
+                JOIN profil p ON p.id = l.profil_id
+                WHERE lt.id = asked.value AND p.user_id = ?2
+            )
+            FROM json_each(?1) asked
+            ORDER BY asked.key
+            "#,
+        )
+        .bind(track_ids)
+        .bind(user_id)
+        .fetch_all(exec)
         .await
     }
 

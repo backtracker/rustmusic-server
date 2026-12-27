@@ -38,8 +38,10 @@ function copyChildren(from: Node, to: Node, doc: Document) {
       const copy = doc.createElement(AS_PARAGRAPH.has(tag) ? "p" : tag);
       if (tag === "a") {
         const href = el.getAttribute("href")?.trim() ?? "";
-        // Seuls les liens web et e-mail : ils s'ouvrent dans le navigateur du système.
+        // Seuls les liens web et e-mail.
         if (/^(https?:|mailto:)/i.test(href)) copy.setAttribute("href", href);
+        // Dans un autre onglet : ouvert ici, le lien couperait la musique.
+        copy.setAttribute("target", "_blank");
         copy.setAttribute("rel", "noopener noreferrer");
       }
       copyChildren(el, copy, doc);

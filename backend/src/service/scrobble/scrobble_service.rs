@@ -1,8 +1,7 @@
 //! Suivi d'écoute (ListenBrainz, Last.fm) : chaque écoute passe par la file de chaque service relié,
 //! envoyée dès que possible ; hors connexion, elle attend. Rien ne part sans compte connecté.
 
-use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
 use serde::Serialize;
@@ -18,12 +17,27 @@ pub const LISTENBRAINZ: &str = "listenbrainz";
 pub const LASTFM: &str = "lastfm";
 const SERVICES: [&str; 2] = [LISTENBRAINZ, LASTFM];
 
-/// Un seul envoi de file à la fois par service (sinon des écoutes partiraient deux fois).
-static FLUSHING_LISTENBRAINZ: AtomicBool = AtomicBool::new(false);
-static FLUSHING_LASTFM: AtomicBool = AtomicBool::new(false);
+/// Files en cours d'envoi, une à la fois par profil et par service (sinon des écoutes partiraient deux fois).
+static FLUSHING: Mutex<Option<HashSet<(i64, &'static str)>>> = Mutex::new(None);
 
-fn flushing(service: &str) -> &'static AtomicBool {
-    if service == LASTFM { &FLUSHING_LASTFM } else { &FLUSHING_LISTENBRAINZ }
+/// Tenu pendant l'envoi d'une file ; la libère à la fin, même interrompu.
+struct FlushTurn(i64, &'static str);
+
+impl FlushTurn {
+    /// `None` si cette file est déjà en cours d'envoi.
+    fn take(profile_id: i64, service: &'static str) -> Option<Self> {
+        let mut running = FLUSHING.lock().unwrap_or_else(|e| e.into_inner());
+        // `then` et non `then_some` : construit pour rien, `Self` libérerait la file en cours.
+        running.get_or_insert_with(HashSet::new).insert((profile_id, service)).then(|| Self(profile_id, service))
+    }
+}
+
+impl Drop for FlushTurn {
+    fn drop(&mut self) {
+        if let Some(running) = FLUSHING.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+            running.remove(&(self.0, self.1));
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -205,12 +219,8 @@ pub fn spawn_flush(pool: SqlitePool, profile_id: i64) {
 pub async fn flush(pool: &SqlitePool, profile_id: i64) -> usize {
     let mut sent = 0;
     for service in SERVICES {
-        let guard = flushing(service);
-        if guard.swap(true, Ordering::SeqCst) {
-            continue;
-        }
+        let Some(_turn) = FlushTurn::take(profile_id, service) else { continue };
         sent += flush_service(pool, profile_id, service).await;
-        guard.store(false, Ordering::SeqCst);
     }
     sent
 }
@@ -228,7 +238,7 @@ async fn flush_service(pool: &SqlitePool, profile_id: i64, service: &str) -> usi
     } else {
         None
     };
-    let batch = if service == LASTFM { lastfm::BATCH } else { listenbrainz::BATCH };
+    let mut batch = if service == LASTFM { lastfm::BATCH } else { listenbrainz::BATCH };
     let mut sent = 0;
     loop {
         let rows = ScrobbleRepository::find_pending(pool, profile_id, service, batch as i64).await.unwrap_or_default();
@@ -245,7 +255,13 @@ async fn flush_service(pool: &SqlitePool, profile_id: i64, service: &str) -> usi
         };
         match result {
             Ok(()) => sent += listens.len(),
-            Err(SendError::Rejected(e)) => tracing::warn!("🎧 {service} a refusé {} écoute(s), écartées : {e}", listens.len()),
+            // Une seule écoute invalide fait refuser tout le lot : on reprend une par une,
+            // pour n'écarter qu'elle.
+            Err(SendError::Rejected(_)) if listens.len() > 1 => {
+                batch = 1;
+                continue;
+            }
+            Err(SendError::Rejected(e)) => tracing::warn!("🎧 {service} a refusé l'écoute de « {} », écartée : {e}", listens[0].title),
             Err(SendError::Retry(e)) => {
                 tracing::info!("🎧 {service} : envoi remis à plus tard ({e})");
                 return sent;
@@ -253,7 +269,9 @@ async fn flush_service(pool: &SqlitePool, profile_id: i64, service: &str) -> usi
         }
         for id in ids {
             if let Err(e) = ScrobbleRepository::delete_pending(pool, id).await {
+                // On s'arrête : relire la file renverrait la même écoute sans fin.
                 tracing::warn!("🎧 {service} : écoute {id} envoyée mais restée en file (elle repartira) : {e}");
+                return sent;
             }
         }
     }
@@ -323,6 +341,16 @@ mod tests {
         disconnect(&pool, 1, LASTFM).await.unwrap();
         assert_eq!((queued(&pool, LISTENBRAINZ).await, queued(&pool, LASTFM).await), (1, 0));
         assert!(status(&pool, 1, LISTENBRAINZ).await.unwrap().is_some());
+    }
+
+    #[test]
+    fn a_profile_does_not_block_the_queue_of_another() {
+        let mine = FlushTurn::take(9001, LASTFM).expect("libre");
+        assert!(FlushTurn::take(9001, LASTFM).is_none(), "déjà en cours d'envoi");
+        assert!(FlushTurn::take(9001, LISTENBRAINZ).is_some());
+        assert!(FlushTurn::take(9002, LASTFM).is_some());
+        drop(mine);
+        assert!(FlushTurn::take(9001, LASTFM).is_some());
     }
 
     #[tokio::test]

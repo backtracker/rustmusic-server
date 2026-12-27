@@ -4,6 +4,7 @@ import { t } from "$lib/i18n/i18n";
 import type { PageLoad } from "./$types";
 
 import { sendJson } from "$lib/api/json";
+import { listOf } from "$lib/api/notify";
 import type { Group, Limit, Vocabulary } from "$lib/components/playlist/smart/types";
 import type { TrackListRow } from "$lib/types/response/library";
 import type { Playlist, PlaylistItem } from "$lib/types/response/playlist";
@@ -18,6 +19,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
         sendJson<PlaylistItem[]>(`${base}/items`, "GET", undefined, fetch),
     ]);
 
+    // Une playlist disparue : la page 404 suffit, ses listes n'annoncent pas leur échec en plus
     if (!playlist.result?.data) {
         error(404, get(t)("server.error_playlist_not_found"));
     }
@@ -33,8 +35,8 @@ export const load: PageLoad = async ({ params, fetch }) => {
 
     return {
         playlist: playlist.result.data,
-        tracks: tracks.result?.data ?? [],
-        items: items.result?.data ?? [],
+        tracks: listOf(tracks),
+        items: listOf(items),
         rules,
     };
 };

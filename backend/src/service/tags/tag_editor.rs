@@ -17,6 +17,9 @@
 //! fichier est indexé **et** que sa date de modification n'a pas bougé — or
 //! écrire un tag change cette date. Elle réanalyse donc d'elle-même, sans
 //! créer de doublon (l'insertion du fichier est un upsert).
+use std::path::PathBuf;
+use std::sync::Arc;
+
 use sqlx::SqlitePool;
 
 use base64::engine::general_purpose;
@@ -395,6 +398,26 @@ pub async fn restore_tags(
     path: &str,
     blob: &str,
 ) -> Result<(), String> {
+    let target = PathBuf::from(path);
+    match serde_json::from_str::<injector::TagSnapshot>(blob) {
+        Ok(before) => on_blocking_thread(move || Ok(injector::restore(&target, &before)?)).await?,
+        // Un lot d'une version précédente : le journal gardait les champs tels qu'affichés.
+        Err(_) => {
+            let edit = edit_from_journal(blob)?;
+            on_blocking_thread(move || Ok(injector::apply(&target, &edit)?)).await?;
+        }
+    }
+
+    // La base décrit encore l'état corrigé : on rejoue l'import, comme après
+    // n'importe quelle écriture.
+    if let Err(e) = resync(pool, path).await {
+        tracing::warn!("🏷️ Tags restaurés dans {path}, mais la bibliothèque n'a pas été relue : {}", String::from(e));
+    }
+    Ok(())
+}
+
+/// Un instantané d'ancien format, en modification qui repose chaque champ.
+fn edit_from_journal(blob: &str) -> Result<TagEdit, String> {
     let tags: EditableTags =
         serde_json::from_str(blob).map_err(|e| format!("Journal illisible : {e}"))?;
 
@@ -407,7 +430,7 @@ pub async fn restore_tags(
         None => FieldEdit::Clear,
     };
 
-    let edit = TagEdit {
+    Ok(TagEdit {
         title: field(tags.title),
         artist: field(tags.artist),
         album: field(tags.album),
@@ -421,88 +444,88 @@ pub async fn restore_tags(
         disc_number: number(tags.disc_number),
         total_discs: number(tags.total_discs),
         images: ImagePlan::Keep,
-    };
-
-    let target = path.to_string();
-    tokio::task::spawn_blocking(move || {
-        injector::apply(std::path::Path::new(&target), &edit).map_err(|e| e.to_string())
     })
-    .await
-    .map_err(|e| format!("Restauration interrompue : {e}"))??;
-
-    // La base décrit encore l'état corrigé : on rejoue l'import, comme après
-    // n'importe quelle écriture.
-    if let Ok(Some(file)) = LibraryFilesRepository::find_by_path_any(pool, path).await {
-        let ctx = create_context(pool);
-        if let Err(e) = save_track_to_library(&ctx, file.library_id, None, path.to_string()).await {
-            tracing::warn!("🏷️ Tags restaurés dans {path}, mais la bibliothèque n'a pas été relue : {e}");
-        }
-    }
-    Ok(())
 }
 
-/// Prépare puis écrit les tags, hors du runtime async.
+/// Lecture ou écriture de fichier, hors de la boucle asynchrone.
 ///
-/// Isolée parce que le traitement par lot en a besoin autant que l'édition
-/// d'un fichier : les deux doivent tenir le même contrat — préparation des
-/// images et écriture sur un fil bloquant, échec avant toute écriture si une
-/// image est illisible.
-pub async fn write_tags_blocking(path: String, edit: TagEditPayload) -> Result<(), CommandError> {
-    injector::refuse_cue_tracks(std::iter::once(&path))?;
-    tokio::task::spawn_blocking(move || {
-        // La conversion prépare les images ajoutées : elle échoue AVANT toute
-        // écriture si l'une d'elles est illisible.
-        let tag_edit = TagEdit::try_from(edit)?;
-        injector::apply(std::path::Path::new(&path), &tag_edit).map_err(CommandError::from)
-    })
-    .await
-    .map_err(|e| format!("Tâche d'écriture interrompue : {e}"))?
+/// Préparer une image la décode et la réencode, et l'écriture recopie le fichier entier
+/// — 2,6 s mesurées pour un FLAC de 34 Mo sur un partage réseau. Laisser ça sur un
+/// worker du runtime async l'immobilise d'autant, et un lot de plusieurs centaines de
+/// fichiers gèlerait l'application.
+async fn on_blocking_thread<T: Send + 'static>(
+    task: impl FnOnce() -> Result<T, CommandError> + Send + 'static,
+) -> Result<T, CommandError> {
+    tokio::task::spawn_blocking(task).await.map_err(|e| format!("Tâche d'écriture interrompue : {e}"))?
+}
+
+/// Rejoue l'import d'un fichier dans chaque bibliothèque qui le contient : deux profils
+/// peuvent partager un dossier. Rend le profil et la ligne de chacune.
+///
+/// Le dossier reste à `None` : l'insertion est un upsert qui renvoie la ligne existante
+/// sans l'écraser, donc le rattachement au dossier d'origine est préservé.
+async fn resync(pool: &SqlitePool, path: &str) -> Result<Vec<(i64, TrackListRow)>, CommandError> {
+    let libraries = LibraryFilesRepository::libraries_of_path(pool, path)
+        .await
+        .map_err(|e| format!("Lecture du fichier en base : {e}"))?;
+    if libraries.is_empty() {
+        return Err(format!("Fichier absent de la bibliothèque : {path}").into());
+    }
+
+    let ctx = create_context(pool);
+    let mut rows = Vec::with_capacity(libraries.len());
+    for (library_id, profile_id) in libraries {
+        let row = save_track_to_library(&ctx, library_id, None, path.to_string())
+            .await
+            .map_err(|e| format!("Resynchronisation de la bibliothèque : {e}"))?;
+        rows.push((profile_id, row));
+    }
+    Ok(rows)
+}
+
+/// Écrit un fichier puis remet la base en accord avec lui.
+///
+/// Les deux vont ensemble : une écriture réussie dont la resynchronisation échoue
+/// laisse la bibliothèque en désaccord avec le disque, ce qui compte comme un échec
+/// pour l'utilisateur.
+pub(super) async fn apply_and_resync(
+    pool: &SqlitePool,
+    path: &str,
+    edit: Arc<TagEdit>,
+) -> Result<Vec<(i64, TrackListRow)>, CommandError> {
+    let target = PathBuf::from(path);
+    // En cas d'échec on s'arrête ici : la base ne doit jamais décrire un contenu que le
+    // fichier ne porte pas.
+    on_blocking_thread(move || Ok(injector::apply(&target, &edit)?)).await?;
+    resync(pool, path).await
 }
 
 /// Le fichier accepte-t-il une réécriture de ses tags ?
 ///
 /// Permet à l'interface de ne pas proposer « Modifier les tags » sur un
 /// fichier qu'on ne saurait pas réenregistrer.
-pub fn can_write_tags(path: String) -> bool {
-    injector::is_writable(std::path::Path::new(&path))
+pub fn can_write_tags(path: &str) -> bool {
+    injector::is_writable(std::path::Path::new(path))
 }
 
 /// Écrit les tags puis resynchronise la bibliothèque.
 ///
-/// Retourne la vue du morceau remise à jour, pour que l'interface se rafraîchisse
-/// sans recharger toute la bibliothèque.
+/// Retourne la vue du morceau remise à jour dans la bibliothèque du profil, pour que
+/// l'interface se rafraîchisse sans tout recharger.
 pub async fn write_track_tags(
     pool: &SqlitePool,
+    profile_id: i64,
     path: String,
     edit: TagEditPayload,
 ) -> Result<TrackListRow, CommandError> {
-    // ─── 1. Écriture dans le fichier ───
-    // En cas d'échec on s'arrête ici : la base ne doit jamais décrire un
-    // contenu que le fichier ne porte pas.
-    //
-    // Le tout part sur un fil bloquant. Préparer une image la décode et la
-    // réencode, et l'écriture recopie le fichier entier — 2,6 s mesurées pour
-    // un FLAC de 34 Mo sur un partage réseau. Laisser ça sur un worker du
-    // runtime async l'immobilise d'autant, et un traitement par lot de
-    // plusieurs centaines de fichiers gèlerait l'application.
-    write_tags_blocking(path.clone(), edit).await?;
-
-    // ─── 2. Retrouver la bibliothèque d'origine ───
-    // On repart du chemin, seule information dont dispose l'appelant.
-    let library_file = LibraryFilesRepository::find_by_path_any(pool, &path)
-        .await
-        .map_err(|e| format!("Lecture du fichier en base : {e}"))?
-        .ok_or_else(|| format!("Fichier absent de la bibliothèque : {path}"))?;
-
-    // ─── 3. Rejouer l'import sur ce seul fichier ───
-    // `library_dir_id` reste à `None` : l'insertion est un upsert qui renvoie
-    // la ligne existante sans l'écraser, donc le rattachement au dossier
-    // d'origine est préservé.
-    let ctx = create_context(pool);
-    let view = save_track_to_library(&ctx, library_file.library_id, None, path.clone())
-        .await
-        .map_err(|e| format!("Resynchronisation de la bibliothèque : {e}"))?;
-
+    injector::refuse_cue_tracks(std::iter::once(&path))?;
+    // La conversion prépare les images ajoutées : elle échoue AVANT toute
+    // écriture si l'une d'elles est illisible.
+    let edit = on_blocking_thread(move || Ok(TagEdit::try_from(edit)?)).await?;
+    let rows = apply_and_resync(pool, &path, Arc::new(edit)).await?;
     tracing::info!("🏷  Tags écrits et bibliothèque resynchronisée : {path}");
-    Ok(view)
+
+    rows.into_iter()
+        .find_map(|(owner, row)| (owner == profile_id).then_some(row))
+        .ok_or_else(|| format!("Fichier absent de la bibliothèque : {path}").into())
 }

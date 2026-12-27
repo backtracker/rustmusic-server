@@ -4,6 +4,7 @@
 //! SQL — this guarantees the DLNA view stays in sync with what the rest of
 //! the app sees (same JOINs, same album/artist deduplication, etc.).
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -18,14 +19,14 @@ use crate::core::dlna_server::library::provider::{
 use crate::repository::library::library_album_repository::LibraryAlbumRepository;
 use crate::repository::library::library_artist_repository::LibraryArtistRepository;
 use crate::repository::library::library_dirs_repository::LibraryDirRepository;
-use crate::repository::library::library_files_repository::LibraryFilesRepository;
 use crate::repository::library::library_repository::LibraryRepository;
 use crate::repository::library::library_track_repository::LibraryTrackRepository;
 use crate::repository::library::library_access_repository::LibraryAccessRepository;
 use crate::repository::settings::settings_repository::SettingsRepository;
 
-use crate::utils::files::audio_formats::is_audio_extension;
-use crate::utils::files::track_path;
+use crate::service::library::folder_browse;
+use crate::utils::files::audio_formats::mime_of_extension;
+use crate::utils::files::track_path::is_virtual;
 
 /// Réglage : bibliothèques partagées en DLNA (identifiants séparés par des virgules).
 pub const SHARED_KEY: &str = "dlna_library_ids";
@@ -181,7 +182,7 @@ impl LibraryProvider for SqliteLibraryProvider {
                     .or_else(|| view.thumbnail_path.filter(is_local_path))
             }
             CoverKind::Artist => {
-                let view = LibraryArtistRepository::find_artist_by_id(&*self.pool, id.to_string())
+                let view = LibraryArtistRepository::find_artist_by_id(&*self.pool, id.to_string(), None)
                     .await
                     .map_err(|e| DlnaError::Library(format!("cover_path artist: {e}")))?;
                 view.thumbnail_path.filter(is_local_path)
@@ -224,94 +225,31 @@ impl LibraryProvider for SqliteLibraryProvider {
         path: &str,
     ) -> Result<FolderEntries, DlnaError> {
         self.ensure_shared(Some(library_id)).await?;
-        // 1. Validate the path is inside one of the imported library_dirs
-        //    of the given library (anti path-traversal). We canonicalize ONLY
-        //    for this check — the read_dir below uses the raw path so its
-        //    entries match what `library_files.path` stores (Windows : avoids
-        //    the `\\?\` prefix that canonicalize introduces).
-        let dirs = LibraryDirRepository::find_all_by_library_id(&*self.pool, library_id)
+        // Même lecture que la vue Dossiers : hors des dossiers importés, refus ; les pistes
+        // d'une image SACD ou d'une feuille CUE à la place de leur fichier.
+        let entries = folder_browse::list_directory(&self.pool, library_id, path.to_string())
             .await
-            .map_err(|e| DlnaError::Library(format!("list_folder_entries dirs: {e}")))?;
-
-        let canonical_target = std::fs::canonicalize(path)
-            .map_err(|e| DlnaError::Library(format!("invalid path {}: {}", path, e)))?;
-
-        let allowed = dirs.iter().any(|d| {
-            std::fs::canonicalize(&d.path)
-                .map(|c| canonical_target.starts_with(&c))
-                .unwrap_or(false)
-        });
-        if !allowed {
-            return Err(DlnaError::Library(format!(
-                "path {} not inside any imported library_dir of library {}",
-                path, library_id
-            )));
-        }
-
-        // 2. Iterate filesystem on the RAW path so entry.path() matches
-        //    the format stored in library_files.path.
-        let read_dir = std::fs::read_dir(path)
-            .map_err(|e| DlnaError::Library(format!("read_dir {}: {}", path, e)))?;
+            .map_err(|e| DlnaError::Library(format!("list_folder_entries: {e}")))?;
 
         let mut subfolders: Vec<DlnaFolder> = Vec::new();
-        let mut tracks: Vec<DlnaTrack> = Vec::new();
-
-        for entry in read_dir.flatten() {
-            let name = entry.file_name().to_string_lossy().to_string();
-            if name.starts_with('.') {
-                continue;
-            }
-            let entry_path = entry.path();
-            let path_str = entry_path.to_string_lossy().to_string();
-
-            let file_type = match entry.file_type() {
-                Ok(ft) => ft,
-                Err(_) => continue,
-            };
-
-            if file_type.is_dir() {
-                subfolders.push(DlnaFolder {
-                    path: path_str,
-                    name,
-                });
-            } else if file_type.is_file() {
-                let ext = entry_path
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .map(|e| e.to_ascii_lowercase());
-                let is_audio = ext
-                    .as_deref()
-                    .map(is_audio_extension)
-                    .unwrap_or(false);
-                // Image SACD ou fichier découpé par une feuille CUE : ses pistes, dans l'ordre.
-                let image = track_path::is_image_file(&path_str);
-                if !is_audio && !image {
-                    continue;
-                }
-                let mut paths = if image {
-                    LibraryFilesRepository::image_track_paths(&*self.pool, library_id, &path_str).await.unwrap_or_default()
-                } else {
-                    match LibraryFilesRepository::cue_track_paths(&*self.pool, library_id, &path_str).await {
-                        Ok(tracks) if !tracks.is_empty() => tracks,
-                        _ => vec![path_str],
-                    }
-                };
-                paths.sort_by_key(|p| track_path::part_order(p));
-
-                for path in paths {
-                    let Ok(Some(file)) = LibraryFilesRepository::find_by_path(&*self.pool, library_id, &path).await else {
-                        continue;
-                    };
-                    let Ok(Some(view)) = LibraryTrackRepository::find_track_view_by_file_id(&*self.pool, &file.id).await else {
-                        continue;
-                    };
-                    tracks.push(track_view_to_dlna(view));
-                }
+        let mut track_ids: Vec<String> = Vec::new();
+        for entry in entries {
+            if entry.is_dir {
+                subfolders.push(DlnaFolder { path: entry.path, name: entry.name });
+            } else {
+                track_ids.extend(entry.track_id);
             }
         }
 
-        // Sort : folders first (alphabetical), then tracks by track_number then title
-        subfolders.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+        let mut views = LibraryTrackRepository::find_views_by_ids(&*self.pool, &track_ids)
+            .await
+            .map_err(|e| DlnaError::Library(format!("list_folder_entries tracks: {e}")))?;
+        // Sans numéro de piste ni titre pour les départager, l'ordre du dossier reste.
+        let place: HashMap<&str, usize> = track_ids.iter().enumerate().map(|(i, id)| (id.as_str(), i)).collect();
+        views.sort_by_key(|view| place.get(view.id.as_str()).copied());
+        let mut tracks: Vec<DlnaTrack> = views.into_iter().map(track_view_to_dlna).collect();
+
+        // Tracks by track_number then title (folders are already sorted)
         tracks.sort_by(|a, b| match (a.track_number, b.track_number) {
             (Some(x), Some(y)) => x.cmp(&y),
             (Some(_), None) => std::cmp::Ordering::Less,
@@ -345,9 +283,9 @@ fn track_view_to_dlna(
     let mime_type = t
         .mime_type
         .clone()
-        .unwrap_or_else(|| guess_mime_from_extension(&t.extension));
+        .unwrap_or_else(|| mime_of_extension(&t.extension).to_string());
     let has_cover = t.thumbnail_path.as_ref().is_some_and(is_local_path);
-    let image_track = crate::utils::files::track_path::is_virtual(&t.path);
+    let image_track = is_virtual(&t.path);
 
     DlnaTrack {
         id: t.id,
@@ -374,30 +312,4 @@ fn is_local_path(s: &String) -> bool {
     !s.is_empty()
         && !s.starts_with("http://")
         && !s.starts_with("https://")
-}
-
-/// Fallback MIME guess when `library_cache.mime_type` is missing.
-pub(crate) fn guess_mime_from_extension(ext: &str) -> String {
-    match ext.to_ascii_lowercase().as_str() {
-        "mp3" => "audio/mpeg",
-        "flac" => "audio/flac",
-        "wav" => "audio/wav",
-        "aiff" | "aif" => "audio/aiff",
-        "ogg" | "opus" => "audio/ogg",
-        "m4a" | "aac" => "audio/mp4",
-        "ape" | "mac" => "audio/x-ape",
-        "wma" => "audio/x-ms-wma",
-        "dsf" | "dff" => "audio/x-dsd",
-        "wv" => "audio/x-wavpack",
-        "tta" => "audio/x-tta",
-        "mpc" | "mp+" | "mpp" => "audio/x-musepack",
-        "dts" => "audio/vnd.dts",
-        "ac3" => "audio/ac3",
-        "eac3" | "ec3" => "audio/eac3",
-        "caf" => "audio/x-caf",
-        "mka" => "audio/x-matroska",
-        "w64" => "audio/x-w64",
-        _ => "application/octet-stream",
-    }
-    .to_string()
 }

@@ -56,20 +56,20 @@
       { name: "Karbon", version: "0.5", url: "https://crates.io/crates/karbon-framework", icon: "material-symbols:deployed-code-outline" },
     ] },
     { categorie: $t("about.stack_ui"), libs: [
-      { name: "SvelteKit", version: "2.63", url: "https://svelte.dev/docs/kit", icon: "simple-icons:svelte" },
-      { name: "Svelte", version: "5.56", url: "https://svelte.dev", icon: "simple-icons:svelte" },
+      { name: "SvelteKit", version: "2.70", url: "https://svelte.dev/docs/kit", icon: "simple-icons:svelte" },
+      { name: "Svelte", version: "5.60", url: "https://svelte.dev", icon: "simple-icons:svelte" },
       { name: "TypeScript", version: "6.0", url: "https://typescriptlang.org", icon: "simple-icons:typescript" },
       { name: "Tailwind CSS", version: "4.3", url: "https://tailwindcss.com", icon: "simple-icons:tailwindcss" },
-      { name: "Vite", version: "8.0", url: "https://vite.dev", icon: "simple-icons:vite" },
+      { name: "Vite", version: "8.4", url: "https://vite.dev", icon: "simple-icons:vite" },
     ] },
     { categorie: $t("about.stack_engine"), libs: [
-      { name: "Rust", version: "2021", url: "https://rust-lang.org", icon: "simple-icons:rust" },
+      { name: "Rust", version: "2024", url: "https://rust-lang.org", icon: "simple-icons:rust" },
       { name: "SQLx", version: "0.9", url: "https://github.com/launchbadge/sqlx", icon: "material-symbols:database-outline" },
       { name: "SQLite", version: "3", url: "https://sqlite.org", icon: "simple-icons:sqlite" },
-      { name: "Tokio", version: "1.53", url: "https://tokio.rs", icon: "material-symbols:bolt-outline-rounded" },
+      { name: "Tokio", version: "1.54", url: "https://tokio.rs", icon: "material-symbols:bolt-outline-rounded" },
     ] },
     { categorie: $t("about.stack_audio"), libs: [
-      { name: "Karbon Audio", version: "0.1", url: "https://crates.io/crates/karbon-audio", icon: "material-symbols:music-note-rounded" },
+      { name: "Karbon Audio", version: "0.3", url: "https://crates.io/crates/karbon-audio", icon: "material-symbols:music-note-rounded" },
     ] },
   ]);
 </script>

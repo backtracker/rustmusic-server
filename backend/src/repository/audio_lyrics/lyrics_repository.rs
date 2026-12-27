@@ -118,6 +118,33 @@ impl LyricsRepository {
         Ok(())
     }
 
+    /// Remet telles quelles des paroles supprimées par [`Self::delete_by_track_id`].
+    pub async fn put_back<'e, E>(exec: E, lyrics: &Lyrics) -> Result<()>
+    where
+        E: sqlx::Executor<'e, Database = sqlx::Sqlite>
+    {
+        sqlx::query(
+            r#"
+            INSERT OR IGNORE INTO lyrics
+                (track_id, plain, synced, source, fetched_at, lrclib_id, lyricsfile, online_words, online_words_checked_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            "#
+        )
+        .bind(&lyrics.track_id)
+        .bind(&lyrics.plain)
+        .bind(&lyrics.synced)
+        .bind(&lyrics.source)
+        .bind(lyrics.fetched_at)
+        .bind(lyrics.lrclib_id)
+        .bind(&lyrics.lyricsfile)
+        .bind(&lyrics.online_words)
+        .bind(lyrics.online_words_checked_at)
+        .execute(exec)
+        .await?;
+
+        Ok(())
+    }
+
     /// Supprime les paroles d'un track (force re-fetch au prochain accès).
     pub async fn delete_by_track_id<'e, E>(
         exec: E,

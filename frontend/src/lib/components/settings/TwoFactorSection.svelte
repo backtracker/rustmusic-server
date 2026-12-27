@@ -11,6 +11,7 @@
     import SettingsButton from "$lib/components/settings/SettingsButton.svelte";
     import SettingsNotice from "$lib/components/settings/SettingsNotice.svelte";
     import { sendJson } from "$lib/api/json";
+    import { failureOf } from "$lib/api/notify";
     import type { TwoFactorSetupData, TwoFactorStatusData } from "$lib/types/response/account";
 
     let status = $state<TwoFactorStatusData | null>(null);
@@ -24,8 +25,9 @@
     let busy = $state(false);
 
     async function refresh() {
-        const { result } = await sendJson<TwoFactorStatusData>("/api/auth/2fa");
-        status = result?.data ?? null;
+        const outcome = await sendJson<TwoFactorStatusData>("/api/auth/2fa");
+        notice = failureOf(outcome);
+        if (!notice) status = outcome.result?.data ?? null;
     }
 
     onMount(refresh);
@@ -35,16 +37,17 @@
         notice = null;
         busy = true;
 
-        const { result, error } = await sendJson<TwoFactorSetupData>("/api/auth/2fa/setup", "POST");
+        const outcome = await sendJson<TwoFactorSetupData>("/api/auth/2fa/setup", "POST");
         busy = false;
 
-        setup = result?.data ?? null;
-        notice = error;
+        notice = failureOf(outcome);
+        setup = notice ? null : (outcome.result?.data ?? null);
     }
 
     async function enable(event: SubmitEvent) {
         event.preventDefault();
         errors = {};
+        notice = null;
         busy = true;
 
         const { result, error } = await sendJson<string[]>("/api/auth/2fa/enable", "POST", { code });
@@ -69,6 +72,7 @@
     async function disable(event: SubmitEvent) {
         event.preventDefault();
         errors = {};
+        notice = null;
         busy = true;
 
         const { result, error } = await sendJson<boolean>("/api/auth/2fa/disable", "POST", { password });

@@ -8,6 +8,7 @@
 
   import { lang, t } from "$lib/i18n/i18n";
   import { sendJson } from "$lib/api/json";
+  import { toastFailure } from "$lib/api/notify";
   import TrackContextMenu from "$lib/components/ui/contextmenu/TrackContextMenu.svelte";
   import ArtistAvatar from "$lib/components/ui/image/ArtistAvatar.svelte";
   import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
@@ -42,10 +43,12 @@
 
   async function doSearch(q: string) {
     loading = true;
-    const { result } = await sendJson<SearchResult[]>(`/api/libraries/search?q=${encodeURIComponent(q)}&limit=50`);
+    const found = await sendJson<SearchResult[]>(`/api/libraries/search?q=${encodeURIComponent(q)}&limit=50`);
     // Une autre recherche est partie entre-temps : celle-ci n'est plus la bonne.
     if (q !== query) return;
-    results = result?.data ?? [];
+    // Une panne se dit : « aucun résultat » serait faux.
+    toastFailure(found);
+    results = found.result?.valid ? (found.result.data ?? []) : [];
     const paths = results.filter((r) => r.result_type === "track" && r.path).map((r) => r.path as string);
     const rows = paths.length ? await sendJson<TrackListRow[]>("/api/playback/tracks", "POST", { paths }) : null;
     if (q !== query) return;
@@ -67,7 +70,8 @@
   function playFrom(r: SearchResult) {
     const rows = tracks.map(fiche).filter((x): x is TrackListRow => !!x);
     const index = rows.findIndex((row) => row.path === r.path);
-    if (rows.length) player.playList(rows, Math.max(0, index), r.library_id);
+    // Sans fiche (encore en route, ou fichier disparu), ce morceau ne se lit pas : surtout pas un autre à sa place.
+    if (index >= 0) player.playList(rows, index, r.library_id);
   }
 
   function open(r: SearchResult) {
@@ -78,7 +82,10 @@
     else if (r.result_type === "composer" && lib) goto(`/library/${lib}/composers?name=${encodeURIComponent(r.title)}`);
   }
 
-  const playAll = () => tracks[0] && playFrom(tracks[0]);
+  function playAll() {
+    const first = tracks.find(fiche);
+    if (first) playFrom(first);
+  }
 
   function openMenu(e: MouseEvent, r: SearchResult) {
     const track = fiche(r);

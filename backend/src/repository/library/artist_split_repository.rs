@@ -91,14 +91,17 @@ impl ArtistSplitRepository {
     }
 
     /// Pistes locales dont le champ artiste contient ce nom (sans tenir compte de la casse).
+    /// `LOWER` de SQLite ne touche que l'ASCII : le nom est cherché replié de la même façon
+    /// (« Édith Piaf »), et tout en minuscules.
     pub async fn tracks_mentioning(pool: &SqlitePool, name: &str) -> Result<Vec<ArtistRelinkRow>, sqlx::Error> {
         sqlx::query_as(
             "SELECT lt.id AS id, lt.library_id AS library_id, lt.artist_id AS artist_id,
                     lc.artist AS artist, lt.tags AS tags, lc.path AS path
                FROM library_tracks lt
                JOIN library_cache lc ON lc.id = lt.cache_id
-              WHERE lc.path NOT LIKE '%://%' AND INSTR(LOWER(lc.artist), ?) > 0",
+              WHERE lc.path NOT LIKE '%://%' AND (INSTR(LOWER(lc.artist), ?) > 0 OR INSTR(LOWER(lc.artist), ?) > 0)",
         )
+        .bind(name.trim().to_ascii_lowercase())
         .bind(key(name))
         .fetch_all(pool)
         .await

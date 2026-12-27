@@ -3,7 +3,7 @@
 //!   GET    /api/admin/users        → tous les comptes
 //!   POST   /api/admin/users        → crée un compte (mot de passe provisoire ou invitation)
 //!   PUT    /api/admin/users/{id}   → nom affiché, email, rôle, actif
-//!   DELETE /api/admin/users/{id}   → supprime le compte
+//!   DELETE /api/admin/users/{id}   → supprime le compte et ses profils
 //!   POST   /api/admin/users/{id}/invite → renvoie une invitation
 
 use axum::Json;
@@ -17,7 +17,7 @@ use crate::repository::user::UserRepository;
 use crate::request::admin::user_admin::{CreateUserRequest, UpdateUserRequest};
 use crate::response::admin::UserAdminData;
 use crate::service::auth::AuthService;
-use crate::service::user::{NewUser, UserAdminService};
+use crate::service::user::{NewUser, RemovalService, UserAdminService, UserChanges};
 use crate::utils::http::http_response::{FieldErrors, HttpResponse};
 use crate::validator::{string, user};
 
@@ -110,7 +110,7 @@ impl UserAdminController {
 
         // Nom affiché (facultatif)
         if !display_name.is_empty()
-            && (!string::validate_length(display_name, 2, 128) || !string::validate_no_control_chars(display_name))
+            && !string::validate_label(display_name, 2, 128)
         {
             errors.add("display_name", "display_name_length", "Le nom affiché doit faire entre 2 et 128 caractères.");
         }
@@ -145,11 +145,7 @@ impl UserAdminController {
         }
 
         let display_name = (!display_name.is_empty()).then_some(display_name);
-        UserRepository::update_identity(&state, &id, display_name, email).await?;
-        UserAdminService::set_role(&state, &id, &payload.role).await?;
-
-        let mut conn = state.db.pool().acquire().await?;
-        UserRepository::set_active(&mut conn, &id, payload.is_active).await?;
+        UserAdminService::update(&state, &id, UserChanges { display_name, email, role: &payload.role, is_active: payload.is_active }).await?;
 
         Ok(Json(HttpResponse::ok(true)))
     }
@@ -164,7 +160,8 @@ impl UserAdminController {
         let current = find(&state, &id).await?;
         let mut errors = FieldErrors::new();
 
-        if user_id(&auth)? == id {
+        let admin = user_id(&auth)?;
+        if admin == id {
             errors.add("user", "own_account_delete", "Vous ne pouvez pas supprimer votre propre compte.");
         } else if current.role.as_deref() == Some("admin")
             && current.is_active
@@ -177,7 +174,7 @@ impl UserAdminController {
             return Ok(Json(HttpResponse::invalid(errors)));
         }
 
-        UserRepository::delete(&state, &id).await?;
+        RemovalService::delete_account(&state, &id, admin).await?;
 
         Ok(Json(HttpResponse::ok(true)))
     }

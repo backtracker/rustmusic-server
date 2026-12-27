@@ -1,6 +1,7 @@
 import type { PageLoad } from "./$types";
 
 import { sendJson } from "$lib/api/json";
+import { fetchList } from "$lib/api/notify";
 import type { AlbumDetailRow, ArtistListRow, TrackArtistRow, TrackDetailRow, TrackListRow } from "$lib/types/response/library";
 
 // Fiche d'un morceau (0.4) : le morceau, ses crédits, puis son album (titres et fiche)
@@ -19,11 +20,11 @@ export const load: PageLoad = async ({ params, fetch }) => {
 
     const [albumTracks, album] = detail.album_id
         ? await Promise.all([
-              sendJson<TrackListRow[]>(`${base}/albums/${detail.album_id}/tracks`, "GET", undefined, fetch),
+              fetchList<TrackListRow>(`${base}/albums/${detail.album_id}/tracks`, fetch),
               sendJson<AlbumDetailRow>(`${base}/albums/${detail.album_id}`, "GET", undefined, fetch),
           ])
         : [null, null];
-    const pistes = albumTracks?.result?.data ?? [];
+    const pistes = albumTracks ?? [];
 
     // L'artiste de la carte : celui de la ligne d'album (id global), sinon le premier crédité.
     const artistId = pistes.find((p) => p.id === detail.id)?.artist_id ?? credits.result?.data?.[0]?.artist_id ?? null;

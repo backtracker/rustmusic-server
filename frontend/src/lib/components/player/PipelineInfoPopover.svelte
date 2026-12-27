@@ -8,7 +8,8 @@
     import { CHAINE, dsdLabel, isDsd, isTranscoded, pipelineMode, readableRate } from "$lib/utils/audioChain";
     import { isCueTrack } from "$lib/utils/trackPath";
 
-    let { track }: { track: TrackListRow } = $props();
+    // `lossy` : débit AAC du flux (économie de données), 0 si le fichier arrive entier
+    let { track, lossy = 0 }: { track: TrackListRow; lossy?: number } = $props();
 
     const formatRate = (hz: number) => readableRate(hz, $lang);
 
@@ -21,11 +22,11 @@
     }
 
     const etat = $derived.by(() => {
-        const m = pipelineMode(track);
+        const m = pipelineMode(track, lossy);
         return m ? CHAINE[m] : null;
     });
     const dsd = $derived(isDsd(track.audio_format));
-    const transcode = $derived(isTranscoded(track));
+    const transcode = $derived(!!lossy || isTranscoded(track));
 
     type Etape = { icone: string; titre: string; valeur: string; detail?: string; mono?: boolean; ton?: string };
     const AMBRE = "bg-amber-500/14 text-amber-700 dark:text-amber-300";
@@ -53,8 +54,8 @@
         e.push({
             icone: "material-symbols-light:swap-horiz-rounded",
             titre: $t("pipeline.transport"),
-            valeur: transcode ? "FLAC" : format,
-            detail: isCueTrack(track.path) ? $t("server.transport_cue") : transcode ? $t("server.transport_flac") : $t("server.transport_direct"),
+            valeur: lossy ? `AAC ${lossy} kbit/s` : transcode ? "FLAC" : format,
+            detail: lossy ? undefined : isCueTrack(track.path) ? $t("server.transport_cue") : transcode ? $t("server.transport_flac") : $t("server.transport_direct"),
             mono: true,
             ton: transcode ? AMBRE : undefined,
         });
@@ -77,7 +78,7 @@
             </span>
         {/if}
     </div>
-    {#if etat}<p class="px-2.5 pb-2.5 text-[11.5px] leading-snug text-(--lc-mu)">{$t(etat.desc)}</p>{/if}
+    {#if etat}<p class="px-2.5 pb-2.5 text-[11.5px] leading-snug text-(--lc-mu)">{$t(etat.desc).replace("{k}", String(lossy))}</p>{/if}
 
     <!-- Étapes reliées, du fichier au son de l'onglet. -->
     <ol class="px-2.5 pt-1">

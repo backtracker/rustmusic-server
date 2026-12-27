@@ -1,7 +1,3 @@
-<script lang="ts" module>
-  export type TriAlbums = "year" | "title" | "artist";
-</script>
-
 <script lang="ts">
   // Bas des pages de regroupement (genre, période, compositeur) : bascule entre albums,
   // morceaux et artistes, tris, puis la liste choisie en grille ou en tableau.
@@ -13,13 +9,11 @@
   import { selectionStore } from "$lib/stores/library/selection.store";
   import { viewMode } from "$lib/stores/library/viewMode.store";
   import { trackPrefs } from "$lib/stores/library/trackColumns.store";
-  import { shownKeys, resolveColumns, readWidths, type SortDir } from "$lib/config/trackColumns";
+  import { shownKeys, resolveColumns, readWidths, sortArrow, type SortDir } from "$lib/config/trackColumns";
   import ToolbarButton from "$lib/components/ui/button/ToolbarButton.svelte";
   import FilterBar from "$lib/components/library/filters/FilterBar.svelte";
   import CollectionFilterPanel from "$lib/components/library/common/CollectionFilterPanel.svelte";
   import { countFilters, listPills, NO_FILTERS, type Axis, type ListFilters } from "$lib/utils/listFilters";
-  import { BEFORE, FIRST_DECADE } from "$lib/utils/genreFilter";
-  import { shortDecade } from "$lib/utils/period";
   import SegmentedControl from "$lib/components/ui/input/SegmentedControl.svelte";
   import ModeSwitch from "$lib/components/ui/input/ModeSwitch.svelte";
   import TrackColumnsButton from "$lib/components/library/track/TrackColumnsButton.svelte";
@@ -31,6 +25,7 @@
   import ArtistListItem from "$lib/components/library/artist/ArtistListItem.svelte";
   import ArtistListRow from "$lib/components/library/artist/ArtistListRow.svelte";
   import type { AlbumListRow as Album, ArtistListRow as Artist, TrackListRow } from "$lib/types/response/library";
+  import type { AlbumSort } from "$lib/utils/collection";
 
   type Vue = { value: string; label: string; icon: string; count: number };
 
@@ -67,7 +62,7 @@
     vueArtistes?: string;
     albums: Album[];
     /** Tri des albums proposé (genre, période) ; `null` : ordre reçu. */
-    triAlbums?: TriAlbums | null;
+    triAlbums?: AlbumSort | null;
     artistes: Artist[];
     artistesDesc: string;
     /** Morceaux triés selon `tri` et `sens`. */
@@ -100,8 +95,7 @@
   // ─── Filtres ───
   let panneau = $state(false);
   const actif = $derived(!!filtres && countFilters(filtres.value) > 0);
-  const nomDecennie = (d: number) => (d === BEFORE ? $t("genres_view.before", { d: FIRST_DECADE }) : $t("home.decade_name", { d: shortDecade(d) }));
-  const pastilles = $derived(filtres ? listPills(filtres.value, filtres.onchange, $t, nomDecennie) : []);
+  const pastilles = $derived(filtres ? listPills(filtres.value, filtres.onchange, $t) : []);
 
   // Des milliers de titres possibles : un lot d'abord, le reste à la demande.
   const LOT = 200;
@@ -121,8 +115,6 @@
       sens = triDescendant.includes(valeur) ? "desc" : "asc";
     }
   }
-  const sortArrow = (valeur: string) =>
-    tri === valeur ? (sens === "asc" ? "material-symbols:arrow-upward-rounded" : "material-symbols:arrow-downward-rounded") : null;
 
   const grille = $derived($viewMode !== "list");
   $effect(() => {
@@ -155,7 +147,7 @@
   {/if}
   <span class="flex-1"></span>
   {#if vue === "albums" && triAlbums !== null}
-    <SegmentedControl variant="discret" label={$t("common.sort")} value={triAlbums} onchange={(v) => (triAlbums = v as TriAlbums)}
+    <SegmentedControl variant="discret" label={$t("common.sort")} value={triAlbums} onchange={(v) => (triAlbums = v as AlbumSort)}
                       options={[
                         { value: "year", label: $t("period_view.sort_year") },
                         { value: "title", label: $t("period_view.sort_title") },
@@ -163,7 +155,7 @@
                       ]} />
   {:else if vue === "morceaux"}
     <SegmentedControl variant="discret" label={$t("common.sort")} value={tri} onchange={changeSort}
-                      options={tris.map((o) => ({ ...o, after: sortArrow(o.value) }))} />
+                      options={tris.map((o) => ({ ...o, after: sortArrow(o.value, tri, sens) }))} />
     {#if !grille}<TrackColumnsButton {libraryId} avecLibelle />{/if}
   {/if}
 </div>

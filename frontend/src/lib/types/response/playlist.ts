@@ -70,6 +70,9 @@ export type RecentFile = {
 // (`playlist:<id>`, `liked`, `recent`).
 export type CollectionCovers = { key: string; covers: string[] };
 
+/** Bilan d'un ajout groupé (miroir de BulkAdded) ; le reste des morceaux demandés y était déjà. */
+export type BulkAdded = { added: number; missing: number };
+
 /** Ce que le serveur rend pour une liste importée (miroir de M3uImport). */
 export type M3uImport = { name: string; playlist_id: number; added: number; missing: number };
 

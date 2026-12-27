@@ -32,6 +32,19 @@ const PATH_COLUMNS: [(&str, &str); 7] = [
     ("track_liked", "path"),
 ];
 
+/// Colonnes qui désignent une ligne de `library_cache`.
+const CACHE_REFERENCES: [(&str, &str); 4] = [
+    ("library_files", "cache_id"),
+    ("library_tracks", "cache_id"),
+    ("recent_files", "library_cache_id"),
+    ("track_liked", "library_cache_id"),
+];
+
+/// Fiches de cache déjà sous `?2` (`twin`) dont le même fichier existe sous `?1` (`kept`).
+const CACHE_TWINS: &str = "library_cache twin JOIN library_cache kept \
+     ON kept.path = ?1 || substr(twin.path, length(?2) + 1) \
+     WHERE substr(twin.path, 1, length(?2)) = ?2 AND substr(twin.path, length(?2) + 1, 1) IN ('/', '\\')";
+
 pub struct TrackPathRepository;
 
 impl TrackPathRepository {
@@ -129,29 +142,23 @@ impl TrackPathRepository {
             return Ok(known);
         }
 
-        // Par lots de cinq cents : SQLite plafonne le nombre de paramètres
-        // liés, et un album de trente morceaux n'est pas la limite — une
-        // bibliothèque entière, si.
-        for chunk in paths.chunks(500) {
-            let holders = vec!["?"; chunk.len()].join(",");
-            let sql = format!(
-                "SELECT path FROM library_cache WHERE path IN ({holders})
-                 UNION SELECT path FROM recent_files WHERE path IN ({holders})"
-            );
-            let mut query = sqlx::query_as::<_, (String,)>(sqlx::AssertSqlSafe(sql));
-            for path in chunk {
-                query = query.bind(path);
-            }
-            for path in chunk {
-                query = query.bind(path);
-            }
-            known.extend(query.fetch_all(pool).await?.into_iter().map(|r| r.0));
-        }
+        known.extend(
+            sqlx::query_scalar::<_, String>(
+                "SELECT path FROM library_cache WHERE path IN (SELECT value FROM json_each(?1))
+                 UNION SELECT path FROM recent_files WHERE path IN (SELECT value FROM json_each(?1))",
+            )
+            .bind(crate::utils::string::string::json_list(paths))
+            .fetch_all(pool)
+            .await?,
+        );
         Ok(known)
     }
+
     /// Remplace `old` par `new` en tête des chemins (le dossier lui-même et son contenu), dans toutes
-    /// les colonnes qui en portent. Rend le nombre de fichiers déplacés.
+    /// les colonnes qui en portent, que les chemins soient ceux de Linux ou de Windows. Rend le
+    /// nombre de fichiers déplacés.
     pub async fn replace_prefix(tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>, old: &str, new: &str) -> Result<u64, String> {
+        Self::merge_cache_twins(tx, old, new).await.map_err(|e| format!("library_cache : {e}"))?;
         let mut files = 0;
         for (table, column) in PATH_COLUMNS {
             // File, récents et likes : un doublon déjà présent sous le nouveau chemin
@@ -159,7 +166,7 @@ impl TrackPathRepository {
             let ignore = matches!(table, "queue_tracks" | "recent_files" | "track_liked");
             let sql = format!(
                 "UPDATE {} {table} SET {column} = ?2 || substr({column}, length(?1) + 1) \
-                 WHERE {column} = ?1 OR substr({column}, 1, length(?1) + 1) = ?1 || '/'{}",
+                 WHERE {column} = ?1 OR (substr({column}, 1, length(?1)) = ?1 AND substr({column}, length(?1) + 1, 1) IN ('/', '\\')){}",
                 if ignore { "OR IGNORE" } else { "" },
                 // Les albums séparés de ce dossier même : `<dossier>#split/2`.
                 if column == "album_dir" { " OR substr(album_dir, 1, length(?1) + 7) = ?1 || '#split/'" } else { "" },
@@ -178,4 +185,22 @@ impl TrackPathRepository {
         Ok(files)
     }
 
+    /// Fichiers déjà lus sous le nouveau chemin (ouverts hors bibliothèque) : `library_cache.path` est
+    /// UNIQUE, leur fiche ferait échouer la réécriture. La fiche de la bibliothèque reste. Les
+    /// références suivent avant la suppression, qui sinon emporterait l'historique d'écoute (CASCADE).
+    async fn merge_cache_twins(tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>, old: &str, new: &str) -> Result<(), sqlx::Error> {
+        let mut statements: Vec<String> = CACHE_REFERENCES
+            .iter()
+            .map(|(table, column)| format!(
+                "UPDATE {table} SET {column} = (SELECT kept.id FROM {CACHE_TWINS} AND twin.id = {table}.{column}) \
+                 WHERE {column} IN (SELECT twin.id FROM {CACHE_TWINS})"
+            ))
+            .collect();
+        statements.push(format!("DELETE FROM library_cache WHERE id IN (SELECT twin.id FROM {CACHE_TWINS})"));
+        for sql in statements {
+            // Tables et colonnes viennent de la liste fixe ci-dessus ; les chemins sont liés.
+            sqlx::query(sqlx::AssertSqlSafe(sql)).bind(old).bind(new).execute(&mut **tx).await?;
+        }
+        Ok(())
+    }
 }

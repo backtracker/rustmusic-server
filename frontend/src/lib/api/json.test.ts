@@ -132,6 +132,12 @@ describe("sendJson : erreurs", () => {
         expect(outcome).toEqual({ result: null, error: `refus ${status}` });
     });
 
+    it("404 : le préfixe anglais de Karbon ne s'affiche pas", async () => {
+        const { fn } = fakeFetch(jsonResponse(404, { error: "not_found", message: "Not found: Élément introuvable." }));
+
+        expect((await sendJson("/api/playlists/999", "GET", undefined, fn)).error).toBe("Élément introuvable.");
+    });
+
     it("409 sans message lisible : message générique", async () => {
         for (const res of [textResponse(409, "<html>conflit</html>"), jsonResponse(409, { message: "   " }), textResponse(409, "")]) {
             const { fn } = fakeFetch(res);

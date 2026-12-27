@@ -1,14 +1,17 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { lang, t } from "$lib/i18n/i18n";
     import Icon from "@iconify/svelte";
     import { onDestroy, onMount } from "svelte";
     import { scale } from "svelte/transition";
 
     import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
     import NetworkPlayerSection from "$lib/components/player/NetworkPlayerSection.svelte";
+    import RemoteTransport from "$lib/components/player/RemoteTransport.svelte";
+    import { renewSession } from "$lib/api/http";
     import { sendJson } from "$lib/api/json";
     import { serverPanel } from "$lib/stores/ui/panels.store";
-    import { minutesSeconds } from "$lib/utils/audioChain";
+    import { popinStore } from "$lib/stores/ui/popin/popin.store";
+    import { readableRate } from "$lib/utils/audioChain";
     import { motion } from "$lib/utils/motion";
     import { fileLabel } from "$lib/utils/trackPath";
     import type { TrackListRow } from "$lib/types/response/library";
@@ -23,6 +26,9 @@
     let rows = $state<Map<string, TrackListRow>>(new Map());
     let error = $state<string | null>(null);
     let source: EventSource | null = null;
+    let reopening: ReturnType<typeof setTimeout> | undefined;
+    // Chemins déjà demandés : un fichier inconnu du serveur ne l'est qu'une fois
+    const asked = new Set<string>();
 
     const target = $derived(admin ? ($serverPanel ?? "local") : "network");
     const status = $derived(snapshot.status);
@@ -43,7 +49,7 @@
         return format.note ? `${nom} — ${format.note}` : nom;
     }
     // Ce que le lecteur fait du fichier avant la carte son (karbon-audio `PlaybackChain`).
-    const khz = (hz: number) => `${(hz / 1000).toLocaleString()} kHz`;
+    const khz = (hz: number) => readableRate(hz, $lang);
     function format(spec: AudioSpec): string {
         if (spec.format === "Dsd") return `DSD${Math.round(spec.sample_rate / 44_100)}`;
         const bits = spec.format === "Float" ? "32 bit float" : `${spec.format.Int.bits} bit`;
@@ -60,46 +66,56 @@
     }
     const chain = $derived(status?.chain ?? null);
     const chaine = $derived(chain ? etapes(chain).join(" → ") : "");
-    const percent = $derived(status?.duration_seconds ? (status.position_seconds * 100) / status.duration_seconds : 0);
-
     // Les fiches des fichiers de la file, pour titres et pochettes
     async function resolve(paths: string[]) {
-        const missing = paths.filter((p) => !rows.has(p));
+        const missing = paths.filter((p) => !asked.has(p) && !p.startsWith("rustmusic-radio:"));
         if (!missing.length) return;
+        for (const p of missing) asked.add(p);
         const { result } = await sendJson<TrackListRow[]>("/api/playback/tracks", "POST", { paths: missing });
+        if (!result) return missing.forEach((p) => asked.delete(p));
         const next = new Map(rows);
         for (const row of result?.data ?? []) next.set(row.path, row);
         rows = next;
     }
 
-    onMount(() => {
-        if (!admin) return;
+    function listen() {
         source = new EventSource("/api/local/events");
         source.onmessage = (event) => {
             snapshot = JSON.parse(event.data);
             error = snapshot.status?.last_error ?? null;
             resolve((snapshot.queue?.items ?? []).map((i) => i.path));
         };
-        source.onerror = () => (error = $t("msg.etat_du_serveur_indisponible_session_exp"));
+        source.onerror = () => {
+            error = $t("msg.etat_du_serveur_indisponible_session_exp");
+            // Coupure : le navigateur se reconnecte seul. Refus (session expirée) : à nous de rouvrir.
+            if (source?.readyState !== EventSource.CLOSED) return;
+            clearTimeout(reopening);
+            reopening = setTimeout(async () => {
+                await renewSession();
+                if (!destroyed) listen();
+            }, 5000);
+        };
+    }
+    let destroyed = false;
+    onMount(() => {
+        if (admin) listen();
     });
-    onDestroy(() => source?.close());
+    onDestroy(() => {
+        destroyed = true;
+        clearTimeout(reopening);
+        source?.close();
+    });
 
     async function command(url: string, method: "POST" | "PUT" | "DELETE" = "POST", body?: unknown) {
         const { result, error: e } = await sendJson<LocalSnapshot>(`/api/local${url}`, method, body);
-        if (e) error = e;
-        else if (result?.data) snapshot = result.data;
-    }
-
-    function seek(event: MouseEvent) {
-        if (!status?.duration_seconds) return;
-        const bar = event.currentTarget as HTMLElement;
-        const ratio = (event.clientX - bar.getBoundingClientRect().left) / bar.clientWidth;
-        command("/seek", "PUT", { seconds: ratio * status.duration_seconds });
+        error = e;
+        if (result?.data) snapshot = result.data;
     }
 
     const name = (path: string) => rows.get(path)?.title ?? fileLabel(path);
-    const ib = "w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors text-(--lc-ic-fort) hover:bg-(--lc-survol)";
 </script>
+
+<svelte:window onkeydown={(e) => { if (e.key === "Escape" && !$popinStore.isOpen) serverPanel.set(null); }} />
 
 <div
     class="absolute bottom-full right-2 mb-2 z-50 w-96 max-w-[calc(100vw-1.5rem)] max-h-[70vh] flex flex-col overflow-hidden rounded-[16px] border
@@ -155,7 +171,7 @@
                     {/if}
                     {#if hw}
                         <p class="mt-1 flex flex-wrap gap-1 font-mono text-[10px]">
-                            <span class="px-1.5 py-0.5 rounded-[5px] bg-(--lc-fmt-bg) text-(--lc-fmt-tx)" title={chaine ? `${chaine}\n${conteneur(hw)}` : conteneur(hw)}>{hw.valid_bits} bit · {(hw.sample_rate / 1000).toLocaleString()} kHz</span>
+                            <span class="px-1.5 py-0.5 rounded-[5px] bg-(--lc-fmt-bg) text-(--lc-fmt-tx)" title={chaine ? `${chaine}\n${conteneur(hw)}` : conteneur(hw)}>{hw.valid_bits} bit · {khz(hw.sample_rate)}</span>
                             {#if chain?.dsd_to_pcm}<span class="px-1.5 py-0.5 rounded-[5px] bg-sky-500/14 text-sky-700 dark:text-sky-300" title={chaine}>{$t("pipeline.badge_dsd_pcm")}</span>
                             {:else if chain?.resampled_from}<span class="px-1.5 py-0.5 rounded-[5px] bg-sky-500/14 text-sky-700 dark:text-sky-300" title={chaine}>{$t("pipeline.badge_resampled")}</span>{/if}
                             {#if hw.dop}<span class="px-1.5 py-0.5 rounded-[5px] bg-violet-500/14 text-violet-700 dark:text-violet-300">DoP</span>{/if}
@@ -167,30 +183,8 @@
                 </div>
             </div>
 
-            {#if !radio}
-            <div class="flex items-center gap-2 font-mono text-[10.5px] tabular-nums text-(--lc-mu)">
-                <span class="min-w-8 text-right">{minutesSeconds(status?.position_seconds)}</span>
-                <div class="group/progress flex-1 h-4 flex items-center cursor-pointer" role="slider" tabindex="-1" aria-label={$t("ui.position")}
-                     aria-valuenow={Math.round(status?.position_seconds ?? 0)} onclick={seek} onkeydown={() => {}}>
-                    <div class="relative w-full h-0.75 group-hover/progress:h-1.25 rounded-full bg-(--lc-rail) transition-[height]">
-                        <div class="absolute inset-y-0 left-0 rounded-full bg-(--lc-acc)" style:width="{percent}%"></div>
-                    </div>
-                </div>
-                <span class="min-w-8">{minutesSeconds(status?.duration_seconds)}</span>
-            </div>
-            {/if}
-
-            <div class="flex items-center justify-center gap-1.5">
-                <button type="button" aria-label={$t("player.stop")} title={$t("player.stop")} class={ib} onclick={() => command("/stop")}><Icon icon="material-symbols-light:stop-outline-rounded" width="22" /></button>
-                <button type="button" aria-label={$t("player.prev")} title={$t("player.prev")} class={ib} onclick={() => command("/previous")}><Icon icon="material-symbols-light:skip-previous-rounded" width="28" /></button>
-                <button type="button" aria-label={$t("ui.lecture_pause")} class="lecteur-lecture w-11 h-11 rounded-full flex items-center justify-center cursor-pointer bg-(--lc-play) text-(--lc-play-tx) transition-transform hover:scale-105 active:scale-95"
-                        onclick={() => command("/toggle")}>
-                    <Icon icon={status?.state === "Playing" ? "material-symbols-light:pause-rounded" : "material-symbols-light:play-arrow-rounded"} width="28" />
-                </button>
-                <button type="button" aria-label={$t("player.next")} title={$t("player.next")} class={ib} onclick={() => command("/next")}><Icon icon="material-symbols-light:skip-next-rounded" width="28" /></button>
-                <input type="range" min="0" max="1" step="0.01" value={status?.volume ?? 1} aria-label={$t("common.volume")} class="w-20 accent-(--lc-acc)"
-                       onchange={(e) => command("/volume", "PUT", { volume: Number(e.currentTarget.value) })} />
-            </div>
+            <RemoteTransport live={!!radio} position={status?.position_seconds ?? 0} duration={status?.duration_seconds ?? 0} playing={status?.state === "Playing"}
+                             volume={status?.volume ?? 1} volumeMax={1} {command} />
 
             {#if error}<p class="text-xs text-red-500">{error}</p>{/if}
         </div>

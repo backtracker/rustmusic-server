@@ -4,18 +4,18 @@
 //! déplacement demain. La commande qui lance un lot rend la main tout de suite ;
 //! c'est par ici qu'on l'interrompt.
 
-use sqlx::SqlitePool;
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::Arc;
 
 use serde::Deserialize;
+use sqlx::SqlitePool;
 
-use crate::core::batch::runner as batch_runner;
-
+use crate::core::batch::runner::{self as batch_runner, BatchProgress, BatchReport};
 use crate::core::audio_metadata::injector::edit::TagEdit;
 use crate::core::audio_metadata::injector::injector;
-use crate::repository::library::library_files_repository::LibraryFilesRepository;
-use crate::service::library::library_service::{create_context, save_track_to_library};
 use crate::service::library::move_service;
-use crate::service::tags::tag_editor::{read_track_tags, TagEditPayload};
+use crate::service::tags::tag_editor::{apply_and_resync, TagEditPayload};
 use crate::utils::http::command_reply::CommandError;
 
 /// Demande l'annulation d'un lot en cours.
@@ -27,67 +27,60 @@ use crate::utils::http::command_reply::CommandError;
 /// jamais pendant une écriture. Le compte rendu final arrive normalement, avec
 /// le décompte de ce qui n'a pas été traité.
 pub fn cancel_batch(job_id: String) -> bool {
-    let cancelled = crate::core::batch::runner::registry().cancel(&job_id);
+    let cancelled = batch_runner::registry().cancel(&job_id);
     if cancelled {
         tracing::info!("🛑 Annulation demandée pour le lot {job_id}");
     }
     cancelled
 }
 
-/// Photographie les tags d'un lot avant de le réécrire.
+/// L'avancement d'un lot en cours, et son bilan une fois fini.
+pub fn batch_status(job_id: &str) -> (Option<BatchProgress>, Option<BatchReport>) {
+    batch_runner::registry().status(job_id)
+}
+
+/// Photographie les champs qu'un lot va réécrire, pour pouvoir l'annuler.
 ///
-/// Rendue à part parce que les deux commandes de lot en ont besoin, et parce
-/// que la lecture est bloquante : cinq cents fichiers sur un partage réseau
-/// n'ont rien à faire sur la boucle asynchrone.
+/// La lecture est bloquante : cinq cents fichiers sur un partage réseau n'ont rien à
+/// faire sur la boucle asynchrone.
 async fn snapshot_tags(
-    pool: &sqlx::SqlitePool,
-    library_id: Option<i64>,
+    pool: &SqlitePool,
     paths: &[String],
+    edit_of: Arc<impl Fn(&str) -> Option<Arc<TagEdit>> + Send + Sync + 'static>,
 ) -> Option<String> {
     let list = paths.to_vec();
-    let snapshots = tokio::task::spawn_blocking(move || {
+    let snapshots: HashMap<String, String> = tokio::task::spawn_blocking(move || {
         use rayon::prelude::*;
-        list.par_iter()
-            .map(|path| {
-                let blob = read_track_tags(path.clone())
-                    .ok()
-                    .and_then(|tags| serde_json::to_string(&tags).ok());
-                (path.clone(), blob)
+        list.into_par_iter()
+            .filter_map(|path| {
+                let before = injector::snapshot(Path::new(&path), &*edit_of(&path)?).ok()?;
+                Some((path, serde_json::to_string(&before).ok()?))
             })
-            .collect::<Vec<_>>()
+            .collect()
     })
     .await
     .ok()?;
 
-    let map: std::collections::HashMap<String, Option<String>> = snapshots.into_iter().collect();
-    move_service::journal_tags(pool, library_id, paths, |path| {
-        map.get(path).cloned().flatten()
-    })
-    .await
-    .ok()
+    move_service::journal_tags(pool, None, paths, |path| snapshots.get(path).cloned()).await.ok()
 }
 
-/// Applique le **même** jeu de modifications à plusieurs fichiers.
+/// Lance un lot d'écritures : `edit_of` donne les modifications de chaque fichier.
 ///
-/// Rend la main tout de suite avec l'identifiant du lot : le traitement se
-/// poursuit en fond et rend compte par les événements `batch-progress` puis
-/// `batch-done`. Attendre la fin bloquerait l'interface pendant des minutes
-/// sur une bibliothèque réseau.
+/// Rend la main tout de suite avec l'identifiant du lot : le traitement se poursuit en
+/// fond et rend compte par les événements `batch-progress` puis `batch-done`. Attendre
+/// la fin bloquerait l'interface pendant des minutes sur une bibliothèque réseau.
 ///
 /// L'annulation passe par `cancel_batch` avec cet identifiant.
-pub async fn write_tags_batch(
+async fn start_batch(
     pool: &SqlitePool,
     paths: Vec<String>,
-    edit: TagEditPayload,
-) -> Result<String, CommandError> {
-    injector::refuse_cue_tracks(paths.iter())?;
-    // La préparation a lieu **une seule fois** pour tout le lot. La refaire par
-    // fichier redécoderait et réencoderait la même image cinq cents fois.
-    let tag_edit = prepare_shared_edit(edit).await?;
+    edit_of: impl Fn(&str) -> Option<Arc<TagEdit>> + Send + Sync + 'static,
+) -> String {
+    let edit_of = Arc::new(edit_of);
 
     // L'instantané est pris **avant** que rien ne soit écrit : c'est lui qui
     // rend le lot annulable, et le prendre après n'aurait aucun sens.
-    if snapshot_tags(pool, None, &paths).await.is_none() {
+    if snapshot_tags(pool, &paths, edit_of.clone()).await.is_none() {
         tracing::warn!("🏷️ Instantané des tags non enregistré : ce lot ne pourra pas être annulé");
     }
 
@@ -97,37 +90,49 @@ pub async fn write_tags_batch(
 
     let id = job_id.clone();
     crate::app::platform::runtime::spawn(async move {
-        let total = paths.len();
-
-        let report = batch_runner::run(
-            id.clone(),
-            cancel,
-            paths,
-            batch_runner::DEFAULT_CONCURRENCY,
-            move |path| {
-                let edit = tag_edit.clone();
-                let pool = pool.clone();
-                async move { write_and_resync(pool, path, edit).await }
-            },
-            |progress| {
-                crate::app::events::emit("batch-progress", progress);
-            },
-        )
+        let write = move |path: String| {
+            let edit = edit_of(&path);
+            let pool = pool.clone();
+            async move {
+                // Un chemin sans modification associée ne peut venir que d'une
+                // incohérence de l'appelant : on le signale plutôt que de le taire.
+                let edit = edit.ok_or_else(|| "Aucune modification pour ce fichier".to_string())?;
+                apply_and_resync(&pool, &path, edit).await.map_err(String::from)?;
+                Ok(())
+            }
+        };
+        let report = batch_runner::run(id, cancel, paths, batch_runner::DEFAULT_CONCURRENCY, write, |progress| {
+            batch_runner::registry().progress(&progress);
+            crate::app::events::emit("batch-progress", progress);
+        })
         .await;
 
         tracing::info!(
             "🏷  Lot terminé : {}/{} réussis, {} échecs{}",
             report.succeeded,
-            total,
+            report.total,
             report.failures.len(),
             if report.cancelled { ", annulé" } else { "" }
         );
 
         crate::app::events::emit("batch-done", &report);
-        batch_runner::registry().finish(&id);
+        batch_runner::registry().finish(report);
     });
 
-    Ok(job_id)
+    job_id
+}
+
+/// Applique le **même** jeu de modifications à plusieurs fichiers. Rend l'identifiant du lot.
+pub async fn write_tags_batch(
+    pool: &SqlitePool,
+    paths: Vec<String>,
+    edit: TagEditPayload,
+) -> Result<String, CommandError> {
+    injector::refuse_cue_tracks(paths.iter())?;
+    // La préparation a lieu **une seule fois** pour tout le lot. La refaire par
+    // fichier redécoderait et réencoderait la même image cinq cents fois.
+    let edit = Arc::new(prepare_shared_edit(edit).await?);
+    Ok(start_batch(pool, paths, move |_| Some(edit.clone())).await)
 }
 
 /// Un fichier et les modifications qui lui sont propres.
@@ -137,7 +142,7 @@ pub struct TagEditItem {
     pub edit: TagEditPayload,
 }
 
-/// Applique à chaque fichier des modifications **différentes**.
+/// Applique à chaque fichier des modifications **différentes**. Rend l'identifiant du lot.
 ///
 /// Complète `write_tags_batch`, qui applique le même jeu à tous. Certaines
 /// corrections ne peuvent pas être communes : numéroter les pistes d'un album
@@ -155,67 +160,16 @@ pub async fn write_tags_each(
     let paths: Vec<String> = items.iter().map(|item| item.path.clone()).collect();
     injector::refuse_cue_tracks(paths.iter())?;
 
-    let prepared: std::collections::HashMap<String, TagEdit> =
-        tokio::task::spawn_blocking(move || {
-            items
-                .into_iter()
-                .map(|item| TagEdit::try_from(item.edit).map(|edit| (item.path, edit)))
-                .collect::<Result<std::collections::HashMap<_, _>, String>>()
-        })
-        .await
-        .map_err(|e| format!("Préparation du lot interrompue : {e}"))??;
+    let prepared: HashMap<String, Arc<TagEdit>> = tokio::task::spawn_blocking(move || {
+        items
+            .into_iter()
+            .map(|item| TagEdit::try_from(item.edit).map(|edit| (item.path, Arc::new(edit))))
+            .collect::<Result<_, String>>()
+    })
+    .await
+    .map_err(|e| format!("Préparation du lot interrompue : {e}"))??;
 
-    if snapshot_tags(pool, None, &paths).await.is_none() {
-        tracing::warn!("🏷️ Instantané des tags non enregistré : ce lot ne pourra pas être annulé");
-    }
-
-    let job_id = uuid::Uuid::new_v4().to_string();
-    let cancel = batch_runner::registry().start(&job_id);
-    let pool = pool.clone();
-    let prepared = std::sync::Arc::new(prepared);
-
-    let id = job_id.clone();
-    crate::app::platform::runtime::spawn(async move {
-        let total = paths.len();
-
-        let report = batch_runner::run(
-            id.clone(),
-            cancel,
-            paths,
-            batch_runner::DEFAULT_CONCURRENCY,
-            move |path| {
-                let prepared = prepared.clone();
-                let pool = pool.clone();
-                async move {
-                    // Un chemin sans modification associée ne peut venir que
-                    // d'une incohérence de l'appelant : on le signale plutôt
-                    // que de le passer sous silence.
-                    let edit = prepared
-                        .get(&path)
-                        .cloned()
-                        .ok_or_else(|| "Aucune modification pour ce fichier".to_string())?;
-                    write_and_resync(pool, path, edit).await
-                }
-            },
-            |progress| {
-                crate::app::events::emit("batch-progress", progress);
-            },
-        )
-        .await;
-
-        tracing::info!(
-            "🏷  Lot individualisé terminé : {}/{} réussis, {} échecs{}",
-            report.succeeded,
-            total,
-            report.failures.len(),
-            if report.cancelled { ", annulé" } else { "" }
-        );
-
-        crate::app::events::emit("batch-done", &report);
-        batch_runner::registry().finish(&id);
-    });
-
-    Ok(job_id)
+    Ok(start_batch(pool, paths, move |path| prepared.get(path).cloned()).await)
 }
 
 /// Convertit la charge utile une fois pour tout le lot.
@@ -247,34 +201,4 @@ async fn prepare_shared_edit(edit: TagEditPayload) -> Result<TagEdit, String> {
     })
     .await
     .map_err(|e| format!("Préparation du lot interrompue : {e}"))?
-}
-
-/// Écrit un fichier puis remet la base en accord avec lui.
-///
-/// Les deux vont ensemble : une écriture réussie dont la resynchronisation
-/// échoue laisse la bibliothèque en désaccord avec le disque, ce qui compte
-/// comme un échec pour l'utilisateur.
-async fn write_and_resync(
-    pool: sqlx::SqlitePool,
-    path: String,
-    edit: TagEdit,
-) -> Result<(), String> {
-    let target = path.clone();
-    tokio::task::spawn_blocking(move || {
-        injector::apply(std::path::Path::new(&target), &edit).map_err(|e| e.to_string())
-    })
-    .await
-    .map_err(|e| format!("Tâche d'écriture interrompue : {e}"))??;
-
-    let library_file = LibraryFilesRepository::find_by_path_any(&pool, &path)
-        .await
-        .map_err(|e| format!("Lecture du fichier en base : {e}"))?
-        .ok_or_else(|| format!("Fichier absent de la bibliothèque : {path}"))?;
-
-    let ctx = create_context(&pool);
-    save_track_to_library(&ctx, library_file.library_id, None, path)
-        .await
-        .map_err(|e| format!("Resynchronisation de la bibliothèque : {e}"))?;
-
-    Ok(())
 }

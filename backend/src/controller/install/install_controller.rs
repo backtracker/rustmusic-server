@@ -1,11 +1,10 @@
-use std::path::Path;
-
 use axum::{Extension, Json, extract::{Query, State}, http::HeaderMap};
 use axum::response::{IntoResponse, Response};
 use karbon::error::{AppError, AppResult};
 use karbon::http::AppState;
 use karbon::security::Password;
 
+use crate::controller::admin::browse_folder;
 use crate::controller::auth::signed_in;
 
 use crate::utils::http::http_response::{FieldErrors, HttpResponse};
@@ -16,7 +15,7 @@ use crate::request::client::ClientInfo;
 use crate::request::install::run::InstallRequest;
 use crate::security::guard::{InstallToken, check_installed, ensure_install_access, ensure_not_installed, ensure_valid_token};
 use crate::service::auth::AuthService;
-use crate::service::explorer::{BrowseData, ExplorerService};
+use crate::service::explorer::BrowseData;
 use crate::service::install::{InstallService, NewInstall, NewLibrary};
 use crate::validator::{path, string, user};
 
@@ -64,27 +63,7 @@ impl InstallController {
 
         let mut errors = FieldErrors::new();
 
-        // Nom serveur
-        if !string::validate_length(server_name, 2, 64) || !string::validate_no_control_chars(server_name) {
-            errors.add("server_name", "server_name_length", "Le nom du serveur doit faire entre 2 et 64 caractères.");
-        }
-
-        // Username
-        if !user::validate_username(username) {
-            errors.add("username", "username_format", "3 à 64 caractères : lettres, chiffres, tirets et underscores.");
-        }
-
-        // Email
-        if !string::validate_not_blank(email) {
-            errors.add("email", "email_missing", "L'adresse email est obligatoire.");
-        } else if !user::validate_email(email) {
-            errors.add("email", "email_invalid", "Cette adresse email n'est pas valide.");
-        }
-
-        // Password
-        if !user::validate_password(&payload.password) {
-            errors.add("password", "password_length", "Le mot de passe doit contenir entre 8 et 128 caractères.");
-        }
+        check_admin(&mut errors, server_name, username, email, &payload.password);
 
         if !errors.is_empty() {
             return Ok(Json(HttpResponse::invalid(errors)));
@@ -114,30 +93,16 @@ impl InstallController {
         let profil_name = payload.profil_name.trim();
         let library_name = payload.library_name.trim();
 
-        let paths: Vec<String> = payload.paths
-            .iter()
-            .map(|p| p.trim().to_owned())
-            .filter(|p| !p.is_empty())
-            .collect();
+        let paths = clean_paths(&payload.paths);
 
         let mut errors = FieldErrors::new();
 
         // Nom du profil
-        if !string::validate_length(profil_name, 2, 64) || !string::validate_no_control_chars(profil_name) {
+        if !string::validate_label(profil_name, 2, 64) {
             errors.add("profil_name", "profile_name_length", "Le nom du profil doit faire entre 2 et 64 caractères.");
         }
 
-        // Nom de la bibliothèque
-        if !string::validate_length(library_name, 2, 64) || !string::validate_no_control_chars(library_name) {
-            errors.add("library_name", "library_name_length", "Le nom de la bibliothèque doit faire entre 2 et 64 caractères.");
-        }
-
-        // Dossiers : au moins un, et chacun doit exister sur le serveur
-        if paths.is_empty() {
-            errors.add("paths", "music_folder_required", "Ajoutez au moins un dossier musical.");
-        } else if let Some(invalid) = paths.iter().find(|p| !path::validate_is_dir(p)) {
-            errors.add("paths", "folder_missing_on_server", format!("Ce dossier n'existe pas sur le serveur : {invalid}"));
-        }
+        check_library(&mut errors, library_name, &paths);
 
         if !errors.is_empty() {
             return Ok(Json(HttpResponse::invalid(errors)));
@@ -161,26 +126,7 @@ impl InstallController {
 
         ensure_install_access(&state, &install_token, &headers).await?;
 
-        //path absent ou vide = racine
-        let requested = query.path.filter(|p| !p.trim().is_empty());
-
-        let data = match requested {
-            None => ExplorerService::list_roots(),
-            Some(p) => {
-                let dir = Path::new(&p);
-
-                if !dir.is_dir() {
-                    let mut errors = FieldErrors::new();
-                    errors.add("path", "folder_missing", "Ce dossier n'existe pas.");
-
-                    return Ok(Json(HttpResponse::invalid(errors)));
-                }
-
-                ExplorerService::list_dir(dir)
-            }
-        };
-
-        Ok(Json(HttpResponse::ok(data)))
+        browse_folder(query.path).await
     }
 
     #[karbon::post("/run")]
@@ -202,55 +148,25 @@ impl InstallController {
         let profil_name = payload.profil_name.trim();
         let library_name = payload.library_name.trim();
 
-        let paths: Vec<String> = payload.paths
-            .iter()
-            .map(|p| p.trim().to_owned())
-            .filter(|p| !p.is_empty())
-            .collect();
+        let paths = clean_paths(&payload.paths);
 
         //Bibliothèque fournie si l'un ou l'autre est renseigné (step non passé)
         let with_library = !library_name.is_empty() || !paths.is_empty();
 
         let mut errors = FieldErrors::new();
 
-        // Nom serveur
-        if !string::validate_length(server_name, 2, 64) || !string::validate_no_control_chars(server_name) {
-            errors.add("server_name", "server_name_length", "Le nom du serveur doit faire entre 2 et 64 caractères.");
-        }
-
-        // Username
-        if !user::validate_username(username) {
-            errors.add("username", "username_format", "3 à 64 caractères : lettres, chiffres, tirets et underscores.");
-        }
-
-        // Email
-        if !user::validate_email(email) {
-            errors.add("email", "email_invalid", "Cette adresse email n'est pas valide.");
-        }
-
-        // Password
-        if !user::validate_password(&payload.password) {
-            errors.add("password", "password_length", "Le mot de passe doit contenir entre 8 et 128 caractères.");
-        }
+        check_admin(&mut errors, server_name, username, email, &payload.password);
 
         // Profil facultatif (repli sur le username plus bas)
         if !profil_name.is_empty()
-            && (!string::validate_length(profil_name, 2, 64) || !string::validate_no_control_chars(profil_name))
+            && !string::validate_label(profil_name, 2, 64)
         {
             errors.add("profil_name", "profile_name_length", "Le nom du profil doit faire entre 2 et 64 caractères.");
         }
 
         // Bibliothèque, seulement si fournie
         if with_library {
-            if !string::validate_length(library_name, 2, 64) || !string::validate_no_control_chars(library_name) {
-                errors.add("library_name", "library_name_length", "Le nom de la bibliothèque doit faire entre 2 et 64 caractères.");
-            }
-
-            if paths.is_empty() {
-                errors.add("paths", "music_folder_required", "Ajoutez au moins un dossier musical.");
-            } else if let Some(invalid) = paths.iter().find(|p| !path::validate_is_dir(p)) {
-                errors.add("paths", "folder_missing_on_server", format!("Ce dossier n'existe pas sur le serveur : {invalid}"));
-            }
+            check_library(&mut errors, library_name, &paths);
         }
 
         if !errors.is_empty() {
@@ -304,4 +220,43 @@ impl InstallController {
 
         Ok(signed_in(&headers, &session, Json(HttpResponse::ok(true))))
     }
+}
+
+/// Le serveur et son premier administrateur : contrôlés à l'étape du formulaire, puis à l'installation.
+fn check_admin(errors: &mut FieldErrors, server_name: &str, username: &str, email: &str, password: &str) {
+    if !string::validate_label(server_name, 2, 64) {
+        errors.add("server_name", "server_name_length", "Le nom du serveur doit faire entre 2 et 64 caractères.");
+    }
+
+    if !user::validate_username(username) {
+        errors.add("username", "username_format", "3 à 64 caractères : lettres, chiffres, tirets et underscores.");
+    }
+
+    if !string::validate_not_blank(email) {
+        errors.add("email", "email_missing", "L'adresse email est obligatoire.");
+    } else if !user::validate_email(email) {
+        errors.add("email", "email_invalid", "Cette adresse email n'est pas valide.");
+    }
+
+    if !user::validate_password(password) {
+        errors.add("password", "password_length", "Le mot de passe doit contenir entre 8 et 128 caractères.");
+    }
+}
+
+/// La première bibliothèque : au moins un dossier, et chacun doit exister sur le serveur.
+fn check_library(errors: &mut FieldErrors, name: &str, paths: &[String]) {
+    if !string::validate_label(name, 2, 64) {
+        errors.add("library_name", "library_name_length", "Le nom de la bibliothèque doit faire entre 2 et 64 caractères.");
+    }
+
+    if paths.is_empty() {
+        errors.add("paths", "music_folder_required", "Ajoutez au moins un dossier musical.");
+    } else if let Some(invalid) = paths.iter().find(|p| !path::validate_is_dir(p)) {
+        errors.add("paths", "folder_missing_on_server", format!("Ce dossier n'existe pas sur le serveur : {invalid}"));
+    }
+}
+
+/// Les dossiers saisis, sans blancs autour ni lignes vides.
+fn clean_paths(paths: &[String]) -> Vec<String> {
+    paths.iter().map(|p| p.trim().to_owned()).filter(|p| !p.is_empty()).collect()
 }

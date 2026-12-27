@@ -12,8 +12,9 @@
   import { outputStore } from "$lib/stores/audio/output.store";
   import { sendJson } from "$lib/api/json";
   import type { RadioStation, StreamVariant } from "$lib/types/response/online";
+  import { copyText } from "$lib/utils/clipboard";
 
-  let { x, y, top = y, station, logoPath = null, onplay, onclose }: {
+  let { x, y, top = y, station: cible, logoPath: logo = null, onplay, onclose }: {
     x: number;
     y: number;
     /** Bord haut de l'ancre : le menu s'ouvre au-dessus quand la place manque en bas. */
@@ -24,6 +25,10 @@
     onplay: () => void;
     onclose: () => void;
   } = $props();
+
+  // Figé à l'ouverture : en fermant le menu, l'appelant peut vider l'état d'où il vient.
+  // svelte-ignore state_referenced_locally
+  const [station, logoPath] = [cible, logo];
 
   const favorite = $derived(findFavorite($radioStore.radios, station));
   const rang = $derived(favorite ? $radioStore.radios.findIndex((r) => r.id === favorite.id) : -1);
@@ -50,8 +55,8 @@
   }
 
   function play() {
-    onclose();
     onplay();
+    onclose();
   }
 
   // Appareil réseau choisi : le lecteur UPnP (Sonos) lit la station, le serveur l'envoie en AirPlay.
@@ -78,12 +83,8 @@
 
   async function copyStream() {
     onclose();
-    try {
-      await navigator.clipboard.writeText(station.stream_url);
-      toasts.push({ type: "success", title: $t("radios.stream_copied") });
-    } catch (err) {
-      toasts.push({ type: "error", title: $t("notify.error"), message: String(err) });
-    }
+    if (await copyText(station.stream_url)) toasts.push({ type: "success", title: $t("radios.stream_copied") });
+    else toasts.push({ type: "error", title: $t("notify.error"), message: $t("msg.operation_impossible") });
   }
 
   // ─── Favorite : nom et place ───
@@ -178,7 +179,6 @@
             <Icon icon={actif ? "material-symbols:check-rounded" : "material-symbols:graphic-eq-rounded"} width="17"
                   class={actif ? "text-rose-600 dark:text-rose-300" : "opacity-60"} />
             <span class="flex-1 min-w-0 truncate">{label(v)}</span>
-            {#if v.reduced_quality}<span class="text-[11px] text-amber-600 dark:text-amber-400">{$t("radios.reduced_short")}</span>{/if}
           </button>
         {/each}
       {/if}

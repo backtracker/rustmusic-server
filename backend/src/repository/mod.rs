@@ -6,7 +6,6 @@ pub mod login_history;
 pub mod playlist;
 pub mod podcast;
 pub mod profil;
-pub mod profile;
 pub mod queue;
 pub mod radio;
 pub mod recent;

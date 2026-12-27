@@ -24,7 +24,7 @@ use crate::service::podcast::podcast_service;
 use crate::utils::http::audio_relay::relay_audio;
 use crate::utils::http::api_error::ApiResult;
 use crate::utils::http::audio_response::{audio_response, client_formats};
-use crate::utils::http::public_url::is_public_url;
+use crate::utils::http::public_url::typed_public_url;
 use crate::utils::http::command_reply::{Reply, json, invalid, ok};
 use crate::utils::http::uploaded_file::{uploaded_file, Upload};
 
@@ -65,10 +65,10 @@ impl PodcastController {
     /// Aperçu d'un flux avant de s'abonner.
     #[karbon::post("/preview")]
     async fn preview(_profil: ActiveProfil, Json(payload): Json<UrlRequest>) -> Reply {
-        if !is_public_url(payload.url.trim()).await {
+        let Some(url) = typed_public_url(&payload.url).await else {
             return invalid("url", "feed_url_invalid", "Adresse de flux invalide ou injoignable.");
-        }
-        json(podcast_service::podcast_preview(payload.url.trim().to_string()).await)
+        };
+        json(podcast_service::podcast_preview(url).await)
     }
 
     #[karbon::get("/")]
@@ -78,10 +78,10 @@ impl PodcastController {
 
     #[karbon::post("/")]
     async fn subscribe(State(state): State<AppState>, profil: ActiveProfil, Json(payload): Json<UrlRequest>) -> Reply {
-        if !is_public_url(payload.url.trim()).await {
+        let Some(url) = typed_public_url(&payload.url).await else {
             return invalid("url", "feed_url_invalid", "Adresse de flux invalide ou injoignable.");
-        }
-        json(podcast_service::podcast_subscribe(state.db.pool(), profil.id, payload.url.trim().to_string()).await)
+        };
+        json(podcast_service::podcast_subscribe(state.db.pool(), profil.id, url).await)
     }
 
     /// Importe des abonnements (fichier OPML envoyé).

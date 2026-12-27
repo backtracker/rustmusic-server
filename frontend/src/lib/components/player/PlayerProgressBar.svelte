@@ -1,9 +1,11 @@
 <script lang="ts">
+    import { onDestroy } from "svelte";
+
     import { t } from "$lib/i18n/i18n";
 
     // Barre de progression du lecteur : rail fin qui s'épaissit au survol, remplissage à la couleur du morceau.
-    // `marks` (en %) : débuts de chapitres, découpés dans le rail.
-    let { position = 0, marks = [], onseek }: { position?: number; marks?: number[]; onseek?: (percent: number) => void } = $props();
+    // `marks` (en %) : débuts de chapitres, découpés dans le rail. `disabled` : durée inconnue, rien à déplacer.
+    let { position = 0, marks = [], disabled = false, onseek }: { position?: number; marks?: number[]; disabled?: boolean; onseek?: (percent: number) => void } = $props();
 
     const masque = $derived.by(() => {
         const stops = marks
@@ -17,13 +19,20 @@
     let localPosition = $state(0);
     let seeking = $state(false);
     let seekTarget = $state(-1);
+    let waiting: ReturnType<typeof setTimeout> | undefined;
+    onDestroy(() => clearTimeout(waiting));
+
+    function release() {
+        clearTimeout(waiting);
+        seeking = false;
+        seekTarget = -1;
+    }
 
     // Pendant un saut, on attend que la position réelle rattrape la cible.
     $effect(() => {
         if (seeking) {
             if (seekTarget >= 0 && Math.abs(position - seekTarget) < 2) {
-                seeking = false;
-                seekTarget = -1;
+                release();
                 localPosition = position;
             }
         } else {
@@ -33,6 +42,8 @@
 
     function handleInput(e: Event) {
         seeking = true;
+        seekTarget = -1;
+        clearTimeout(waiting);
         localPosition = Number((e.target as HTMLInputElement).value);
     }
 
@@ -41,6 +52,16 @@
         localPosition = value;
         seekTarget = value;
         onseek?.(value);
+        // Saut refusé, ou morceau changé entre-temps : la barre reprend la vraie position
+        clearTimeout(waiting);
+        waiting = setTimeout(release, 2000);
+    }
+
+    // Relâché à la valeur de départ : le navigateur n'envoie pas de `change`
+    function handleRelease() {
+        if (!seeking || seekTarget >= 0) return;
+        clearTimeout(waiting);
+        waiting = setTimeout(release, 100);
     }
 </script>
 
@@ -63,7 +84,11 @@
         value={localPosition}
         oninput={handleInput}
         onchange={handleChange}
-        class="absolute inset-0 w-full h-full cursor-pointer opacity-0"
+        onpointerup={handleRelease}
+        onpointercancel={handleRelease}
+        onblur={handleRelease}
+        {disabled}
+        class="absolute inset-0 w-full h-full opacity-0 {disabled ? '' : 'cursor-pointer'}"
         aria-label={$t("common.progress")}
     />
 </div>

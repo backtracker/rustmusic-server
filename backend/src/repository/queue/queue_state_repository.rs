@@ -9,6 +9,29 @@ pub struct QueueStateRepository;
 
 impl QueueStateRepository {
 
+    /// Le profil a-t-il déjà sa file d'attente ?
+    pub async fn exists<'e, E>(exec: E, profile_id: i64) -> Result<bool, sqlx::Error>
+    where
+        E: sqlx::Executor<'e, Database = sqlx::Sqlite>
+    {
+        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM queue_state WHERE profil_id = ?)")
+            .bind(profile_id)
+            .fetch_one(exec)
+            .await
+    }
+
+    /// Crée la file d'attente (vide) d'un profil ; sans effet s'il en a une.
+    pub async fn insert<'e, E>(exec: E, profile_id: i64) -> Result<(), sqlx::Error>
+    where
+        E: sqlx::Executor<'e, Database = sqlx::Sqlite>
+    {
+        sqlx::query("INSERT OR IGNORE INTO queue_state (profil_id) VALUES (?)")
+            .bind(profile_id)
+            .execute(exec)
+            .await
+            .map(|_| ())
+    }
+
     pub async fn get_queue(
         pool: &SqlitePool,
         profile_id: i64
@@ -80,10 +103,13 @@ impl QueueStateRepository {
         Ok(())
     }
 
-    pub async fn update_current_index<'e, E>(
+    /// Position dans la file, aléatoire et répétition.
+    pub async fn update_state<'e, E>(
         exec: E,
         profile_id: i64,
         current_index: i32,
+        is_shuffled: bool,
+        repeat_mode: &str,
     ) -> Result<(), sqlx::Error>
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>
@@ -92,35 +118,13 @@ impl QueueStateRepository {
         sqlx::query(
             r#"
             UPDATE queue_state
-            SET current_index = ?
+            SET current_index = ?, is_shuffled = ?, repeat_mode = ?
             WHERE profil_id = ?
             "#
         )
         .bind(current_index)
-        .bind(profile_id)
-        .execute(exec)
-        .await?;
-
-        Ok(())
-    }
-
-    pub async fn update_is_shuffled<'e, E>(
-        exec: E,
-        profile_id: i64,
-        is_shuffled: bool,
-    ) -> Result<(), sqlx::Error>
-    where
-        E: sqlx::Executor<'e, Database = sqlx::Sqlite>
-    {
-
-        sqlx::query(
-            r#"
-            UPDATE queue_state
-            SET is_shuffled = ?
-            WHERE profil_id = ?
-            "#
-        )
         .bind(is_shuffled)
+        .bind(repeat_mode)
         .bind(profile_id)
         .execute(exec)
         .await?;
@@ -146,29 +150,4 @@ impl QueueStateRepository {
             .await
             .map(|_| ())
     }
-
-    pub async fn update_repeat_mode<'e, E>(
-        exec: E,
-        profile_id: i64,
-        repeat_mode: &str,
-    ) -> Result<(), sqlx::Error>
-    where
-        E: sqlx::Executor<'e, Database = sqlx::Sqlite>
-    {
-
-        sqlx::query(
-            r#"
-            UPDATE queue_state
-            SET repeat_mode = ?
-            WHERE profil_id = ?
-            "#
-        )
-        .bind(repeat_mode)
-        .bind(profile_id)
-        .execute(exec)
-        .await?;
-
-        Ok(())
-    }
-
 }

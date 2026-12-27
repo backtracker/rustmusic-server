@@ -1,5 +1,4 @@
 <script lang="ts">
-    import ProfilIcon from "$lib/components/profil/ProfilIcon.svelte";
     // Pilule du profil de la barre du haut (repris de la 0.4) : avatar, nom, et son menu —
     // changer de profil, statistiques, réglages, raccourcis, thème, langue, déconnexion.
     import Icon from "@iconify/svelte";
@@ -8,7 +7,6 @@
     import { scale } from "svelte/transition";
 
     import { LANGUAGES, lang, setLang, t } from "$lib/i18n/i18n";
-    import { apiFetch } from "$lib/api/http";
     import ShortcutsHelp from "$lib/components/player/ShortcutsHelp.svelte";
     import { activeProfil } from "$lib/stores/profil/profil.store";
     import { profilPopinStore } from "$lib/stores/profil/profilPopin.store";
@@ -18,6 +16,8 @@
     import type { Library } from "$lib/types/response/library";
     import { motion } from "$lib/utils/motion";
     import { closeOnOutside } from "$lib/utils/portal";
+    import ProfilAvatar from "$lib/components/profil/ProfilAvatar.svelte";
+    import { logout } from "$lib/actions/profil/ProfilAction";
 
     let isOpen = $state(false);
     let menuEl: HTMLElement | null = $state(null);
@@ -26,7 +26,6 @@
     const me = $derived(page.data.me as MeData | undefined);
     const profil = $derived(me?.profils.find((p) => p.id === $activeProfil) ?? me?.profils[0] ?? null);
     const profilColor = $derived(profil?.color ?? "#22c55e");
-    const avatar = $derived(profil?.avatar ? `/api/account/profils/${profil.id}/avatar?v=${encodeURIComponent(profil.avatar)}` : null);
 
     // Les statistiques sont celles d'une bibliothèque : l'ouverte, sinon celle par défaut
     const statsLibrary = $derived.by(() => {
@@ -63,19 +62,9 @@
         popinStore.open($t("server.shortcuts"), ShortcutsHelp, {}, { icon: "lucide:keyboard" });
     }
 
-    async function logout() {
+    async function quit() {
         loggingOut = true;
-        try {
-            // Le serveur révoque la session et efface le cookie ; même s'il ne répond pas,
-            // on renvoie au login (la garde de l'application tranchera)
-            await apiFetch("/api/auth/logout", { method: "POST" });
-        } catch {
-            // ignoré : la redirection suffit
-        } finally {
-            loggingOut = false;
-            isOpen = false;
-        }
-        await goto("/auth/login", { invalidateAll: true });
+        await logout();
     }
 
     const item = "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left cursor-pointer text-[13px] text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100/80 dark:hover:bg-white/5 transition-colors duration-100";
@@ -94,13 +83,7 @@
         onclick={() => (isOpen = !isOpen)}
     >
         <span class="relative grid place-items-center w-7.5 h-7.5 rounded-full overflow-hidden text-[11px] font-bold text-white" style="background: {profilColor};">
-            {#if avatar}
-                <img src={avatar} alt={$t("profil.avatar_alt")} class="w-full h-full object-cover" draggable="false" />
-            {:else if profil?.icon}
-                <ProfilIcon id={profil.icon} class="w-[58%] h-[58%]" trait={2} />
-            {:else}
-                {profil?.name?.charAt(0)?.toUpperCase() ?? "?"}
-            {/if}
+            <ProfilAvatar {profil} alt={$t("profil.avatar_alt")} />
         </span>
         <span class="hidden lg:block text-sm font-medium text-neutral-900 dark:text-neutral-100 max-w-24 truncate">
             {profil?.name ?? $t("profil.fallback_name")}
@@ -117,13 +100,7 @@
                 <div class="px-4 py-3 border-b border-neutral-200/60 dark:border-white/6">
                     <div class="flex items-center gap-2.5">
                         <div class="w-8 h-8 rounded-full shrink-0 overflow-hidden flex items-center justify-center text-[11px] font-bold text-white" style="background: {profilColor};">
-                            {#if avatar}
-                                <img src={avatar} alt="" class="w-full h-full object-cover" draggable="false" />
-                            {:else if profil?.icon}
-                                <ProfilIcon id={profil.icon} class="w-[58%] h-[58%]" trait={2} />
-                            {:else}
-                                {profil?.name?.charAt(0)?.toUpperCase() ?? "?"}
-                            {/if}
+                            <ProfilAvatar {profil} />
                         </div>
                         <div class="min-w-0">
                             <p class="text-[13px] font-medium text-neutral-800 dark:text-neutral-200 truncate">{profil?.name ?? $t("profil.fallback_name")}</p>
@@ -189,7 +166,7 @@
                         role="menuitem"
                         class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left cursor-pointer text-[13px] text-red-600/80 dark:text-red-400/80
                                hover:bg-red-500/8 dark:hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50 transition-colors duration-100"
-                        onclick={logout}
+                        onclick={quit}
                         disabled={loggingOut}
                     >
                         <Icon icon={loggingOut ? "lucide:loader-circle" : "lucide:log-out"} width="15" class={loggingOut ? "animate-spin" : ""} />

@@ -3,11 +3,9 @@
   // du morceau : les playlists classiques du profil, et « Nouvelle playlist ».
   import Icon from "@iconify/svelte";
   import { page } from "$app/state";
-  import { invalidateAll } from "$app/navigation";
   import { t } from "$lib/i18n/i18n";
-  import { sendJson } from "$lib/api/json";
+  import { addToPlaylist } from "$lib/actions/playlist/PlaylistAction";
   import { popinStore } from "$lib/stores/ui/popin/popin.store";
-  import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
   import Menu from "$lib/components/ui/menu/Menu.svelte";
   import MenuItem from "$lib/components/ui/menu/MenuItem.svelte";
   import PlaylistForm from "$lib/components/playlist/PlaylistForm.svelte";
@@ -20,21 +18,16 @@
   // Une intelligente se remplit seule : seules les classiques reçoivent un morceau.
   const playlists = $derived(((page.data.playlists ?? []) as Playlist[]).filter((p) => !p.is_smart && !p.is_mix));
 
-  async function ajouter(pl: Playlist) {
+  async function ajouter(pl: Playlist, morceau = track) {
     open = false;
-    const { result, error } = await sendJson(`/api/playlists/${pl.id}/tracks`, "POST", { track_id: track.id });
-    if (!result?.valid) {
-      toasts.push({ type: "error", title: $t("notify.error"), message: error ?? Object.values(result?.errors ?? {})[0] ?? "" });
-      return;
-    }
-    // Compteurs de la barre latérale
-    await invalidateAll();
-    toasts.push({ type: "success", title: $t("notify.added"), message: $t("notify.added_to", { name: pl.name }) });
+    await addToPlaylist(pl, [morceau]);
   }
 
   function creer() {
     open = false;
-    popinStore.open($t("playlist.new"), PlaylistForm, { oncreated: (pl: Playlist) => ajouter(pl) }, { icon: "lucide:list-music" });
+    // Le temps de nommer la playlist, le lecteur a pu passer au suivant
+    const morceau = track;
+    popinStore.open($t("playlist.new"), PlaylistForm, { oncreated: (pl: Playlist) => ajouter(pl, morceau) }, { icon: "lucide:list-music" });
   }
 </script>
 

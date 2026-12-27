@@ -1,24 +1,19 @@
 <script lang="ts">
 // Ligne de compositeur de la liste (0.4) : pastille (lecture au survol), nom, albums, titres, durée, actions.
 import Icon from "@iconify/svelte";
-import { t } from "$lib/i18n/i18n";
+import { t, tc } from "$lib/i18n/i18n";
 import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
 import ArtistAvatar from "$lib/components/ui/image/ArtistAvatar.svelte";
 import { handleComposerAddToQueue, handleComposerPlay } from "$lib/actions/library/PlayAction";
 import { listenDuration } from "$lib/utils/date";
 import ComposerMenu from "./ComposerMenu.svelte";
 import type { ComposerView } from "$lib/types/response/library";
+import { menuPoint, withoutNavigating } from "$lib/utils/cardEvents";
 
 let { libraryId, composer }: { libraryId: number; composer: ComposerView } = $props();
 
 let menu = $state<{ x: number; y: number } | null>(null);
 const href = $derived(`/library/${libraryId}/composers/${encodeURIComponent(composer.name)}`);
-
-function withoutNavigating(e: MouseEvent, action: () => void) {
-    e.preventDefault();
-    e.stopPropagation();
-    action();
-}
 
 const act = "w-8.5 h-8.5 flex items-center justify-center rounded-[9px] cursor-pointer transition-colors text-(--rg-mu) hover:bg-(--rg-s2) hover:text-(--rg-tx)";
 const chiffre = "text-right text-[13px] tabular-nums whitespace-nowrap text-(--rg-mu)";
@@ -30,7 +25,7 @@ const chiffre = "text-right text-[13px] tabular-nums whitespace-nowrap text-(--r
            hover:before:opacity-0 [&:hover+a]:before:opacity-0
            grid-cols-[56px_minmax(0,1fr)_90px_90px_90px_110px] max-[900px]:grid-cols-[48px_minmax(0,1fr)_80px_40px]"
     {href}
-    oncontextmenu={(e) => { e.preventDefault(); menu = { x: e.clientX, y: e.clientY }; }}
+    oncontextmenu={(e) => { e.preventDefault(); menu = menuPoint(e); }}
 >
     <div class="relative w-14 h-14 max-[900px]:w-12 max-[900px]:h-12 rounded-full overflow-hidden bg-(--rg-s2) shadow-[0_4px_12px_rgba(0,0,0,0.2)] dark:shadow-[0_4px_12px_rgba(0,0,0,0.35)]">
         {#if composer.thumbnail_path}
@@ -49,8 +44,8 @@ const chiffre = "text-right text-[13px] tabular-nums whitespace-nowrap text-(--r
 
     <p class="min-w-0 truncate text-base font-semibold text-(--rg-tx)">{composer.name}</p>
 
-    <span class={chiffre}><b class="font-medium text-(--rg-tx2)">{composer.total_albums}</b> {$t(composer.total_albums === 1 ? "library_head.albums_one" : "library_head.albums_n")}</span>
-    <span class="{chiffre} max-[900px]:hidden"><b class="font-medium text-(--rg-tx2)">{composer.total_tracks}</b> {$t(composer.total_tracks === 1 ? "library_head.tracks_one" : "library_head.tracks_n")}</span>
+    <span class={chiffre}><b class="font-medium text-(--rg-tx2)">{composer.total_albums}</b> {$tc(composer.total_albums, "library_head.albums_one", "library_head.albums_n")}</span>
+    <span class="{chiffre} max-[900px]:hidden"><b class="font-medium text-(--rg-tx2)">{composer.total_tracks}</b> {$tc(composer.total_tracks, "library_head.tracks_one", "library_head.tracks_n")}</span>
     <span class="{chiffre} max-[900px]:hidden">{composer.total_duration ? listenDuration(composer.total_duration, $t) : ""}</span>
 
     <div class="flex items-center justify-end gap-0.5">
@@ -59,7 +54,7 @@ const chiffre = "text-right text-[13px] tabular-nums whitespace-nowrap text-(--r
             <Icon icon="material-symbols:queue-music-rounded" width="19" />
         </button>
         <button type="button" class="{act} opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-[900px]:hidden" title={$t("artists_view.more")} aria-label={$t("artists_view.more")}
-                onclick={(e) => withoutNavigating(e, () => (menu = { x: e.clientX, y: e.clientY }))}>
+                onclick={(e) => withoutNavigating(e, () => (menu = menuPoint(e)))}>
             <Icon icon="material-symbols:more-horiz" width="19" />
         </button>
         <span class="w-8.5 h-8.5 flex items-center justify-center text-(--rg-mu2) group-hover:text-(--rg-tx2)" title={$t("artists_view.open")}>

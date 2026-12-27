@@ -4,10 +4,10 @@
   // Les outils sont ceux du serveur : numérotation, nettoyage, source en ligne,
   // renommage, « tout modifier » (TagEditor), journal des lots, écriture par lot suivie.
   import Icon from "@iconify/svelte";
-  import { tick } from "svelte";
+  import { onDestroy, tick, untrack } from "svelte";
   import { slide } from "svelte/transition";
   import { goto, invalidate, invalidateAll, beforeNavigate } from "$app/navigation";
-  import { t } from "$lib/i18n/i18n";
+  import { t, tc } from "$lib/i18n/i18n";
   import { sendJson } from "$lib/api/json";
   import Menu from "$lib/components/ui/menu/Menu.svelte";
   import MenuAction from "$lib/components/ui/menu/MenuAction.svelte";
@@ -24,6 +24,7 @@
   import type { LibraryDir } from "$lib/types/response/library";
   import { GUESS_FIELDS, guessTagsFromPath } from "$lib/utils/pathTags";
   import { fileLabel, filePath, isCueTrack } from "$lib/utils/trackPath";
+  import { changedFields, freshRows, type TagValues, type WorkshopRow } from "$lib/utils/workshopRows";
 
   let { data } = $props();
 
@@ -35,7 +36,6 @@
   type Column = TagField | "file";
   const ALL_COLUMNS: Column[] = ["track_number", "title", "artist", "album", "album_artist", "disc_number", "year", "genre", "composer", "total_tracks", "total_discs", "comment", "file"];
   const DEFAULT: Column[] = ["track_number", "title", "artist", "album", "album_artist", "disc_number", "year", "genre"];
-  const FIELDS: TagField[] = ["track_number", "title", "artist", "album", "album_artist", "disc_number", "year", "genre", "composer", "total_tracks", "total_discs", "comment"];
   const NARROW = new Set<Column>(["track_number", "disc_number", "total_tracks", "total_discs", "year"]);
   let shown = $state<Column[]>(readStored<Column[]>("atelier:colonnes:v2", DEFAULT).filter((c) => ALL_COLUMNS.includes(c)));
   $effect(() => {
@@ -53,31 +53,34 @@
   ];
 
   // ─── Lignes de travail ───
-  type Values = Record<TagField, string>;
-  type Row = { path: string; cover: string | null; readable: boolean; writable: boolean; values: Values; original: Values };
-
-  const toValues = (tags: Record<string, unknown>) => Object.fromEntries(FIELDS.map((f) => [f, tags[f] == null ? "" : String(tags[f])])) as Values;
-
-  let rows = $state<Row[]>([]);
+  let rows = $state<WorkshopRow[]>([]);
   let selected = $state<Set<string>>(new Set());
-  let undoStack = $state<Values[][]>([]);
-  // Un nouveau jeu (après écriture, ou depuis l'inventaire) repart de zéro.
+  let undoStack = $state<TagValues[][]>([]);
+  // Un nouveau relevé (après écriture, depuis l'inventaire, ou relu pendant un scan) : les corrections en cours restent.
   $effect(() => {
-    rows = data.tracks.map((tr) => ({ path: tr.path, cover: tr.cover, readable: tr.readable, writable: tr.writable && isAdmin, values: toValues(tr.tags), original: toValues(tr.tags) }));
-    selected = new Set();
-    undoStack = [];
+    const tracks = data.tracks;
+    const admin = isAdmin;
+    untrack(() => {
+      const next = freshRows(rows, tracks, admin);
+      const same = next.length === rows.length && next.every((r, i) => r.path === rows[i].path);
+      rows = next;
+      if (same) return;
+      const paths = new Set(next.map((r) => r.path));
+      selected = new Set([...selected].filter((p) => paths.has(p)));
+      undoStack = []; // les instantanés suivent l'ordre des lignes
+    });
   });
 
   const editable = $derived(rows.filter((r) => r.readable && r.writable));
-  const dirty = (r: Row) => FIELDS.some((f) => r.values[f].trim() !== r.original[f].trim());
+  const dirty = (r: WorkshopRow) => changedFields(r).length > 0;
   const pending = $derived(rows.filter(dirty));
-  const changes = $derived(pending.reduce((n, r) => n + FIELDS.filter((f) => r.values[f].trim() !== r.original[f].trim()).length, 0));
+  const changes = $derived(pending.reduce((n, r) => n + changedFields(r).length, 0));
   /** Ce que vise un outil : la sélection, sinon tous les morceaux modifiables. */
   const scope = $derived(selected.size ? editable.filter((r) => selected.has(r.path)) : editable);
 
   // ─── Annuler : un instantané des valeurs avant chaque geste ───
   const snapshot = () => rows.map((r) => ({ ...r.values }));
-  function remember(before: Values[] = snapshot()) {
+  function remember(before: TagValues[] = snapshot()) {
     undoStack = [...undoStack.slice(-49), before];
   }
   function undo() {
@@ -88,7 +91,7 @@
     say($t("workshop.undone"));
   }
   // Une saisie dans une cellule compte pour un geste, à la sortie du champ.
-  let avantSaisie: Values[] | null = null;
+  let avantSaisie: TagValues[] | null = null;
   function focusCell() {
     avantSaisie = snapshot();
   }
@@ -100,15 +103,16 @@
   // ─── Avis passagers (avec « Annuler ») ───
   let notice = $state<{ text: string; undoable: boolean; error?: boolean } | null>(null);
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(noticeTimer));
   function say(text: string, undoable = false, error = false) {
     notice = { text, undoable, error };
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => (notice = null), undoable || error ? 4500 : 2600);
   }
 
-  const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
-  const tracksLabel = (n: number) => plural(n, $t("workshop.track_one"), $t("workshop.track_many"));
-  const filesLabel = (n: number) => plural(n, $t("workshop.file_one"), $t("workshop.file_many"));
+  const plural = (n: number, one: string, many: string) => `${n} ${$tc(n, one, many, {}, true)}`;
+  const tracksLabel = (n: number) => plural(n, "workshop.track_one", "workshop.track_many");
+  const filesLabel = (n: number) => plural(n, "workshop.file_one", "workshop.file_many");
 
   // ─── Suggestions tirées des noms de fichiers et de dossiers ───
   // Les racines de la bibliothèque ne sont pas des noms d'artiste : on les écarte.
@@ -119,8 +123,8 @@
   });
   const guesses = $derived(new Map(rows.map((r) => [r.path, guessTagsFromPath(r.path, roots)])));
   /** Ce que propose le chemin pour une cellule vide. */
-  const suggestion = (r: Row, f: TagField) => (r.values[f].trim() === "" ? (guesses.get(r.path)?.[f as (typeof GUESS_FIELDS)[number]] ?? "") : "");
-  const guessable = (r: Row) => GUESS_FIELDS.some((f) => suggestion(r, f) !== "");
+  const suggestion = (r: WorkshopRow, f: TagField) => (r.values[f].trim() === "" ? (guesses.get(r.path)?.[f as (typeof GUESS_FIELDS)[number]] ?? "") : "");
+  const guessable = (r: WorkshopRow) => GUESS_FIELDS.some((f) => suggestion(r, f) !== "");
 
   function fillFromPath() {
     const avant = snapshot();
@@ -138,9 +142,9 @@
 
   // ─── Points à vérifier ───
   const FEAT = /\s(feat\.?|ft\.?|featuring)\s/i;
-  const empty = (r: Row, f: TagField) => r.values[f].trim() === "";
-  const incomplete = (r: Row) => empty(r, "title") || empty(r, "artist") || empty(r, "album");
-  const hasIssue = (r: Row) => incomplete(r) || empty(r, "genre") || empty(r, "album_artist") || FEAT.test(r.values.artist);
+  const empty = (r: WorkshopRow, f: TagField) => r.values[f].trim() === "";
+  const incomplete = (r: WorkshopRow) => empty(r, "title") || empty(r, "artist") || empty(r, "album");
+  const hasIssue = (r: WorkshopRow) => incomplete(r) || empty(r, "genre") || empty(r, "album_artist") || FEAT.test(r.values.artist);
   let onlyIssues = $state(false);
   const shownRows = $derived(onlyIssues ? rows.filter((r) => !r.readable || hasIssue(r)) : rows);
   const issueCount = $derived(editable.filter(hasIssue).length);
@@ -250,16 +254,18 @@
   async function write() {
     if (pending.length === 0 || saving || !isAdmin) return;
     saving = true;
+    // Ce qui part : une correction tapée pendant l'écriture n'est pas écrite, et reste à écrire.
+    const sent = new Map(pending.map((r) => [r.path, { ...r.values }]));
     const items = pending.map((r) => ({
       path: r.path,
-      edit: Object.fromEntries(FIELDS.filter((f) => r.values[f].trim() !== r.original[f].trim()).map((f) => [f, r.values[f].trim()])),
+      edit: Object.fromEntries(changedFields(r).map((f) => [f, r.values[f].trim()])),
     }));
     const report = await runBatch("/api/tags/each", { items }, (p) => (progress = `${p.done} / ${p.total}`));
     saving = false;
     progress = null;
     if (!report) return say($t("msg.ecriture_impossible"), false, true);
     const failed = new Set(report.failures.map((f) => f.path));
-    for (const r of rows) if (!failed.has(r.path)) r.original = { ...r.values };
+    for (const r of rows) if (sent.has(r.path) && !failed.has(r.path)) r.original = sent.get(r.path)!;
     if (failed.size) say($t("msg.p0_fichier_s_non_modifie_s_p1", { p0: failed.size, p1: report.failures[0].error }), false, true);
     await invalidateAll();
   }
@@ -292,21 +298,28 @@
   // Sortie protégée : des corrections non écrites ne partent pas sans le dire.
   let confirmingLeave = $state(false);
   let sortieAccordee = false;
+  // Le lien suivi, repris si l'abandon est confirmé ; vide : le bouton retour de l'atelier.
+  let destination: URL | null = null;
   beforeNavigate((navigation) => {
     if (pending.length === 0 || sortieAccordee) return;
     navigation.cancel();
+    if (navigation.willUnload) return; // onglet fermé ou rechargé : le navigateur demande lui-même
+    destination = navigation.to?.url ?? null;
     confirmingLeave = true;
   });
 
   const backHref = $derived(data.from);
+  /** Le bouton retour demande d'abord ; « Abandonner » quitte. */
   function leave() {
     if (pending.length > 0 && !confirmingLeave) {
+      destination = null;
       confirmingLeave = true;
       return;
     }
     sortieAccordee = true;
     tagWorkshop.set(null);
-    if (backHref) goto(backHref);
+    if (destination) goto(destination);
+    else if (backHref) goto(backHref);
     else history.back();
   }
 
@@ -375,7 +388,7 @@
         {#if changes > 0}
           <div class="h-10 flex items-center gap-2 pl-3 pr-1 rounded-[10px] border border-(--rg-gbd) bg-(--rg-gbg) text-[13px] whitespace-nowrap text-(--rg-tx2)">
             <span class="w-2 h-2 rounded-full bg-(--rg-g) shadow-[0_0_0_4px_color-mix(in_oklch,var(--rg-g)_15%,transparent)]"></span>
-            <b class="text-(--rg-tx)">{plural(changes, $t("workshop.change_one"), $t("workshop.change_many"))}</b>
+            <b class="text-(--rg-tx)">{plural(changes, "workshop.change_one", "workshop.change_many")}</b>
             <button type="button" onclick={revertAll}
                     class="h-8 px-2.5 rounded-[7px] text-[13px] font-semibold cursor-pointer transition-colors text-(--rg-tx2) hover:bg-black/10 dark:hover:bg-white/6 hover:text-(--rg-tx)">
               {$t("workshop.revert_all")}
@@ -409,7 +422,7 @@
     {#if confirmingLeave}
       <div class="mx-5 mb-3 flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-(--rg-ambd) bg-(--rg-ambg) text-[13.5px]">
         <Icon icon="material-symbols:warning-outline-rounded" width="19" class="shrink-0 text-(--rg-am)" />
-        <span class="flex-1 min-w-0 text-(--rg-amtx)">{pending.length} {pending.length > 1 ? $t("workshop.pending_files") : $t("workshop.pending_file")}</span>
+        <span class="flex-1 min-w-0 text-(--rg-amtx)">{pending.length} {$tc(pending.length, "workshop.pending_file", "workshop.pending_files", {}, true)}</span>
         <button type="button" onclick={leave} class="h-8 px-3 rounded-lg font-semibold cursor-pointer text-(--rg-am) hover:bg-black/10 dark:hover:bg-white/6">{$t("tags.discard")}</button>
         <button type="button" onclick={() => (confirmingLeave = false)} class="h-8 px-3 rounded-lg font-bold cursor-pointer bg-(--rg-am) text-black">{$t("tags.keep_editing")}</button>
       </div>
@@ -471,7 +484,7 @@
                            ? 'bg-(--rg-ambg) border-(--rg-ambd) text-(--rg-am)'
                            : 'border-(--rg-ambd) text-(--rg-am) hover:bg-(--rg-ambg)'}">
           <Icon icon={issues.length === 0 ? "material-symbols:done-all-rounded" : "material-symbols:warning-outline-rounded"} width="17" />
-          {issues.length === 0 ? $t("workshop.consistent") : plural(issues.length, $t("workshop.issue_one"), $t("workshop.issue_many"))}
+          {issues.length === 0 ? $t("workshop.consistent") : plural(issues.length, "workshop.issue_one", "workshop.issue_many")}
           {#if onlyIssues}<Icon icon="material-symbols:filter-alt" width="15" />{/if}
         </button>
         <Menu bind:open={issuesOpen} class="w-90">
@@ -581,7 +594,8 @@
               <td class="sticky left-0 pl-5 pr-2 h-11 border-b border-(--rg-line) {coche ? 'bg-(--rg-creux-on)' : 'bg-(--rg-champ) group-hover:bg-(--rg-carte)'}">
                 <span class="flex items-center gap-1.5">
                   {#if isAdmin}
-                    <input type="checkbox" class="checkbox-app" checked={coche} disabled={!row.writable || !row.readable} onchange={() => toggleRow(row.path)} />
+                    <input type="checkbox" class="checkbox-app" checked={coche} disabled={!row.writable || !row.readable} onchange={() => toggleRow(row.path)}
+                           aria-label={fileLabel(row.path)} />
                   {/if}
                   {#if modifie}<span class="w-1.5 h-1.5 rounded-full bg-(--rg-am)" title={$t("workshop.modified")}></span>{/if}
                 </span>
@@ -599,6 +613,7 @@
                     {@const propose = row.writable && row.readable ? suggestion(row, col) : ""}
                     <!-- Cellule vide : le chemin propose une valeur, Entrée l'accepte. -->
                     <input bind:value={row.values[col]} disabled={!row.writable || !row.readable} onfocus={focusCell} onblur={blurCell}
+                           aria-label={`${columnLabel(col)} · ${fileLabel(row.path)}`}
                            onkeydown={(e) => { if (e.key === "Enter" && propose) { e.preventDefault(); row.values[col] = propose; } }}
                            placeholder={propose || (manque ? $t("workshop.missing") : "")}
                            title={propose ? $t("workshop.suggestion_hint") : change ? `${$t("workshop.before")} : ${row.original[col] || $t("workshop.was_empty")}` : undefined}

@@ -4,7 +4,7 @@
   import Icon from "@iconify/svelte";
   import { page } from "$app/state";
   import { goto } from "$app/navigation";
-  import { t, lang } from "$lib/i18n/i18n";
+  import { t, tc, lang } from "$lib/i18n/i18n";
   import { sendOrToast } from "$lib/api/notify";
   import { exportM3u, refreshPlaylists, removePlaylist, setPinned } from "$lib/actions/playlist/PlaylistAction";
   import { popinStore } from "$lib/stores/ui/popin/popin.store";
@@ -42,7 +42,8 @@
     retires = new Set([...retires, track.id]);
     await sendOrToast(`/api/playlists/items/${itemId}`, "DELETE");
     await refreshPlaylists();
-    retires = new Set();
+    // Celui-là seulement : un autre retrait est peut-être encore en route.
+    retires = new Set([...retires].filter((id) => id !== track.id));
   }
 
   function edit() {
@@ -57,7 +58,7 @@
   let confirmDelete = $state(false);
   const confirmParts = $derived.by(() => {
     const n = tracks.length;
-    return $t(n === 1 ? "playlist_page.delete_confirm_one" : "playlist_page.delete_confirm_n")
+    return $tc(n, "playlist_page.delete_confirm_one", "playlist_page.delete_confirm_n")
       .replace("{n}", n.toLocaleString($lang))
       .split("{name}");
   });

@@ -19,8 +19,8 @@
   import ProfilIcon from "$lib/components/profil/ProfilIcon.svelte";
   import LogoRustMusic from "$lib/components/ui/logo/LogoRustMusic.svelte";
   import { tick } from "svelte";
-
-  // Une couleur venue d'ailleurs (ancien profil) reste proposée en tête.
+  import { switchProfil } from "$lib/actions/profil/ProfilAction";
+  import { avatarUrl } from "$lib/components/profil/ProfilAvatar.svelte";
 
   const me = $derived(page.data.me as MeData | undefined);
   const profils = $derived(me?.profils ?? []);
@@ -49,15 +49,16 @@
 
   const glow = $derived(`${color}99`);
   const initiale = $derived((name.trim().charAt(0) || "?").toUpperCase());
+  // Une couleur venue d'ailleurs (ancien profil) reste proposée en tête.
   const couleurs = $derived(PALETTE.includes(color) ? PALETTE : [color, ...PALETTE]);
   // Mot à taper pour supprimer, et l'avertissement coupé autour de lui.
   const motSuppression = $derived($t("profil.delete_word").toLowerCase());
+  const motTape = $derived(deleteConfirmText.toLowerCase().trim() === motSuppression);
   const avertissement = $derived([...$t("profil.delete_warning").split("{word}"), ""]);
   // Le profil 1 et le dernier du compte restent (règle du serveur).
   const supprimable = $derived(mode === "edit" && editId !== null && editId !== 1 && profils.length > 1);
 
-  const avatarUrl = (p: ProfilData) => (p.avatar ? `/api/account/profils/${p.id}/avatar?v=${encodeURIComponent(p.avatar)}` : null);
-  const imageFiche = $derived(apercu ?? (!retirerAvatar && editId && avatarActuel ? `/api/account/profils/${editId}/avatar?v=${encodeURIComponent(avatarActuel)}` : null));
+  const imageFiche = $derived(apercu ?? (!retirerAvatar && editId ? avatarUrl({ id: editId, avatar: avatarActuel }) : null));
 
   function resetImage() {
     if (apercu) URL.revokeObjectURL(apercu);
@@ -106,9 +107,7 @@
 
   async function selectProfile(p: ProfilData) {
     if (p.id === courant?.id) return close();
-    activeProfil.set(p.id);
-    close();
-    await invalidateAll();
+    await switchProfil(p.id);
   }
 
   // Image choisie sur l'appareil : aperçu tout de suite, envoi à l'enregistrement.
@@ -185,6 +184,11 @@
     } else {
       const id = mode === "edit" ? editId : (result.data as number | null);
       const ok = id ? await syncAvatar(id) : true;
+      if (!ok) {
+        // Profil créé, image refusée : valider de nouveau le modifie, sans en créer un second
+        mode = "edit";
+        editId = id;
+      }
       await invalidateAll();
       if (ok) back();
     }
@@ -200,7 +204,7 @@
       errorName = error ?? result?.errors.profil ?? $t("msg.ce_profil_n_a_pas_pu_etre_supprime");
       return;
     }
-    if ($activeProfil === editId) activeProfil.set(null);
+    if (courant?.id === editId) return void switchProfil(null);
     back();
     await invalidateAll();
   }
@@ -502,15 +506,20 @@
                   placeholder={$t("profil.delete_placeholder", { word: motSuppression })}
                   aria-label={$t("profil.delete_placeholder", { word: motSuppression })}
                   bind:value={deleteConfirmText}
+                  onkeydown={(e) => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault(); // sans quoi Entrée enregistrerait la fiche
+                    if (motTape && !isSubmitting) void handleDelete();
+                  }}
                 />
                 <div class="flex items-center gap-2">
                   <button
                     type="button"
                     class="flex-1 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-all duration-200
-                           {deleteConfirmText.toLowerCase().trim() === motSuppression
+                           {motTape
                              ? 'bg-red-500 text-white hover:bg-red-600 active:scale-97'
                              : 'bg-(--rg-s2) text-(--rg-mu2) dark:bg-white/4 dark:text-white/15 cursor-not-allowed'}"
-                    disabled={deleteConfirmText.toLowerCase().trim() !== motSuppression || isSubmitting}
+                    disabled={!motTape || isSubmitting}
                     onclick={handleDelete}
                   >
                     {$t("profil.delete_forever")}

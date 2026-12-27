@@ -3,7 +3,7 @@ import { get } from "svelte/store";
 import { t as tr, lang } from "$lib/i18n/i18n";
 import { parseServerDate } from "$lib/utils/date";
 import { formatSize } from "$lib/utils/format";
-import { formatBitrate, formatChannels, formatCourt, formatRate, trackTier } from "$lib/utils/audioFormat";
+import { formatBitrate, formatChannels, formatCourt, formatRate, minutesSeconds, trackTier } from "$lib/utils/audioFormat";
 import type { TrackListRow } from "$lib/types/response/library";
 
 /**
@@ -36,6 +36,12 @@ export type TrackColumn = {
 };
 
 export type SortDir = "asc" | "desc";
+
+/** La flèche du critère `key` dans un menu de tri ; rien si la liste suit un autre critère. */
+export function sortArrow(key: string, current: string | null, dir: SortDir): string | null {
+    if (key !== current) return null;
+    return dir === "asc" ? "material-symbols:arrow-upward-rounded" : "material-symbols:arrow-downward-rounded";
+}
 
 /** Compare deux pistes selon une colonne ; les vides finissent toujours en bas. */
 export function comparateur(col: TrackColumn, dir: SortDir): (a: TrackListRow, b: TrackListRow) => number {
@@ -79,19 +85,15 @@ function instant(iso: string | null | undefined): number | null {
 
 // ─── Lecture des tags du fichier ───
 // `track.tags` porte le jeu complet des tags en JSON : l'analyser à chaque cellule
-// serait absurde, d'où ce cache par piste, vidé quand la liste change.
+// serait absurde, d'où ce cache, tenu par la ligne elle-même : des données relues
+// (autres objets) y ont leur propre lecture, et rien n'est à vider.
 
 type TagBag = { champs: Record<string, unknown>; libres: Record<string, string> };
 
-const cacheTags = new Map<string, TagBag | null>();
-
-/** À appeler quand la liste change : le cache ne doit pas survivre aux données. */
-export function resetTagCache(): void {
-    cacheTags.clear();
-}
+const cacheTags = new WeakMap<TrackListRow, TagBag | null>();
 
 function readTags(track: TrackListRow): TagBag | null {
-    const connu = cacheTags.get(track.id);
+    const connu = cacheTags.get(track);
     if (connu !== undefined) return connu;
 
     let sac: TagBag | null = null;
@@ -116,7 +118,7 @@ function readTags(track: TrackListRow): TagBag | null {
             sac = null;
         }
     }
-    cacheTags.set(track.id, sac);
+    cacheTags.set(track, sac);
     return sac;
 }
 
@@ -133,11 +135,6 @@ export function tagValue(track: TrackListRow, cle: string): string | null {
 }
 
 // ─── Mise en forme ───
-
-function formatDuration(secondes: number | null): string | null {
-    if (!secondes) return null;
-    return `${Math.floor(secondes / 60)}:${String(Math.floor(secondes % 60)).padStart(2, "0")}`;
-}
 
 function date(iso: string | null | undefined): string | null {
     if (!iso) return null;
@@ -157,7 +154,7 @@ export const COLONNES_FIXES: TrackColumn[] = [
     { key: "year", label: "Année", width: 56, numeric: true, value: (t) => t.year },
     { key: "genre", label: "Genre", width: 112, value: (t) => t.genre },
     { key: "rating", label: "Notation", width: 80, widget: "rating", sortOn: (t) => t.rating, sortKind: "number" },
-    { key: "duration", label: "Durée", width: 48, align: "right", numeric: true, value: (t) => formatDuration(t.duration), sortOn: (t) => t.duration, sortKind: "number" },
+    { key: "duration", label: "Durée", width: 48, align: "right", numeric: true, value: (t) => minutesSeconds(t.duration) || null, sortOn: (t) => t.duration, sortKind: "number" },
     { key: "track_number", label: "N° piste", width: 48, align: "right", numeric: true, value: (t) => (t.track_number ? String(t.track_number) : null), sortOn: (t) => t.track_number, sortKind: "number" },
     { key: "disc_number", label: "N° disque", width: 48, align: "right", numeric: true, value: (t) => (t.disc_number ? String(t.disc_number) : null), sortOn: (t) => t.disc_number, sortKind: "number" },
     { key: "play_count", label: "Écoutes", width: 56, align: "right", numeric: true, value: (t) => (t.play_count ? String(t.play_count) : null), sortOn: (t) => t.play_count || null, sortKind: "number" },

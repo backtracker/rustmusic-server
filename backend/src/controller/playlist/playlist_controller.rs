@@ -4,9 +4,11 @@
 //!   GET/PUT/DEL  /api/playlists/{id}             → fiche / renommer / supprimer
 //!   GET          /api/playlists/{id}/tracks      → ses morceaux (règles évaluées pour une intelligente)
 //!   POST         /api/playlists/{id}/tracks      → ajoute un morceau
+//!   POST         /api/playlists/{id}/tracks/batch → en ajoute plusieurs
 //!   DELETE       /api/playlists/items/{item_id}  → retire un morceau
 //!   PUT          /api/playlists/order | {id}/pinned | {id}/auto-export
 //!   GET/POST/DEL /api/playlists/liked            → titres aimés
+//!   POST         /api/playlists/liked/batch      → en aime plusieurs
 //!   …/smart/*                                    → playlists intelligentes (règles, aperçu)
 //!   GET          /api/playlists/{id}/m3u         → export M3U (téléchargement)
 //!   POST         /api/playlists/m3u              → import M3U ou XSPF (fichier envoyé)
@@ -23,7 +25,7 @@ use crate::service::playlist::playlist_service::{self, CreatePlaylistPayload, Up
 use crate::service::playlist::{auto_export, playlist_view, smart_playlist};
 use crate::request::playlist::playlist::{
     EnabledRequest, PathRequest, PinnedRequest, PlaylistRequest, PlaylistTrackRequest, ReorderRequest,
-    SmartPlaylistRequest, SmartRulesRequest,
+    SmartPlaylistRequest, SmartRulesRequest, TrackIdsRequest,
 };
 use crate::security::guard::{ActiveProfil, ensure_path, ensure_playlist, ensure_playlist_item, ensure_track};
 use crate::utils::http::http_response::{FieldErrors, HttpResponse};
@@ -39,7 +41,7 @@ const M3U_MAX_BYTES: usize = 5 * 1024 * 1024;
 fn validate(name: &str, color_value: Option<&str>) -> Option<Json<HttpResponse<Value>>> {
     let mut errors = FieldErrors::new();
 
-    if !string::validate_length(name, 1, 128) || !string::validate_no_control_chars(name) {
+    if !string::validate_label(name, 1, 128) {
         errors.add("name", "name_length_1_128", "Le nom doit faire entre 1 et 128 caractères.");
     }
 
@@ -107,13 +109,19 @@ impl PlaylistController {
             Ok(rows) => rows.into_iter().map(|row| row.path).collect(),
             Err(e) => return json(Err::<(), _>(e)),
         };
-        json(playlist_view::get_tracks_view_by_paths(state.db.pool(), paths).await)
+        json(playlist_view::get_tracks_view_by_paths(state.db.pool(), profil.id, paths).await)
     }
 
     #[karbon::post("/liked")]
     async fn like(State(state): State<AppState>, profil: ActiveProfil, Json(payload): Json<PathRequest>) -> Reply {
         ensure_path(&state, &profil, &payload.path).await?;
         json(playlist_service::add_track_liked(state.db.pool(), payload.path, profil.id).await)
+    }
+
+    /// Aime plusieurs morceaux d'un coup : `{ added, missing }`.
+    #[karbon::post("/liked/batch")]
+    async fn like_all(State(state): State<AppState>, profil: ActiveProfil, Json(payload): Json<TrackIdsRequest>) -> Reply {
+        json(playlist_service::add_tracks_liked(state.db.pool(), &payload.track_ids, profil.id).await)
     }
 
     #[karbon::post("/liked/remove")]
@@ -237,7 +245,14 @@ impl PlaylistController {
             (None, None) => return Err(CommandError::invalid("track_reference_missing", "Aucun morceau désigné.").into()),
         }
 
-        json(playlist_service::add_track_to_playlist(state.db.pool(), id, payload.track_id, payload.path).await)
+        json(playlist_service::add_track_to_playlist(state.db.pool(), id, payload.track_id, payload.path, profil.id).await)
+    }
+
+    /// Ajoute plusieurs morceaux d'un coup, dans l'ordre reçu : `{ added, missing }`.
+    #[karbon::post("/{id}/tracks/batch")]
+    async fn add_tracks(State(state): State<AppState>, profil: ActiveProfil, Path(id): Path<i64>, Json(payload): Json<TrackIdsRequest>) -> Reply {
+        ensure_playlist(&state, &profil, id).await?;
+        json(playlist_service::add_tracks_to_playlist(state.db.pool(), id, &payload.track_ids, profil.id).await)
     }
 
     #[karbon::delete("/items/{item_id}")]

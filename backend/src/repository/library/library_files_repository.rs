@@ -177,56 +177,19 @@ impl LibraryFilesRepository {
         Ok(result)
     }
 
-    pub async fn find_by_path<'e, E>(
-        exec: E,
-        library_id: i64,
-        path: &str,
-    ) -> Result<Option<LibraryFile>, sqlx::Error>
+    /// Les bibliothèques qui contiennent un fichier, avec leur profil : plusieurs quand
+    /// des profils partagent le même dossier.
+    pub async fn libraries_of_path<'e, E>(exec: E, path: &str) -> Result<Vec<(i64, i64)>, sqlx::Error>
     where
-        E: sqlx::Executor<'e, Database = sqlx::Sqlite>
+        E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
     {
-        sqlx::query_as::<_, LibraryFile>(
-            r#"
-            SELECT
-                id, library_id, library_dir_id, cache_id,
-                path, filename, extension, size,
-                file_hash, CAST(modified_at AS TEXT) AS modified_at,
-                status, is_available, error_message,
-                created_at, updated_at, last_verified_at
-            FROM library_files
-            WHERE library_id = ? AND path = ?
-            LIMIT 1
-            "#
-        )
-        .bind(library_id)
-        .bind(path)
-        .fetch_optional(exec)
-        .await
-    }
-
-    // Chercher un fichier par chemin dans toutes les bibliothèques
-    pub async fn find_by_path_any<'e, E>(
-        exec: E,
-        path: &str,
-    ) -> Result<Option<LibraryFile>, sqlx::Error>
-    where
-        E: sqlx::Executor<'e, Database = sqlx::Sqlite>
-    {
-        sqlx::query_as::<_, LibraryFile>(
-            r#"
-            SELECT
-                id, library_id, library_dir_id, cache_id,
-                path, filename, extension, size,
-                file_hash, CAST(modified_at AS TEXT) AS modified_at,
-                status, is_available, error_message,
-                created_at, updated_at, last_verified_at
-            FROM library_files
-            WHERE path = ?
-            LIMIT 1
-            "#
+        sqlx::query_as(
+            "SELECT l.id, l.profil_id FROM library_files lf
+             JOIN library l ON l.id = lf.library_id
+             WHERE lf.path = ? ORDER BY l.id",
         )
         .bind(path)
-        .fetch_optional(exec)
+        .fetch_all(exec)
         .await
     }
 
@@ -281,17 +244,6 @@ impl LibraryFilesRepository {
         .bind(audio_path)
         .fetch_all(exec)
         .await
-    }
-
-    /// Les pistes CUE d'un fichier audio, dans l'ordre de leur numéro.
-    pub async fn cue_track_paths<'e, E>(exec: E, library_id: i64, audio_path: &str) -> Result<Vec<String>, sqlx::Error>
-    where
-        E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
-    {
-        let rows = Self::find_audio_rows(exec, library_id, audio_path).await?;
-        let mut paths: Vec<String> = rows.into_iter().map(|row| row.path).filter(|path| path != audio_path).collect();
-        paths.sort_by_key(|path| crate::utils::files::track_path::part_order(path));
-        Ok(paths)
     }
 
     /// Les pistes CUE des fichiers posés dans ce dossier (séparateur final compris) ou dessous.

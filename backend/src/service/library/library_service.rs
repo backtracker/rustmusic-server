@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use rayon::prelude::*;
 use sqlx::SqlitePool;
@@ -20,7 +21,7 @@ use crate::repository::library::library_files_repository::LibraryFilesRepository
 use crate::repository::settings::settings_repository::SettingsRepository;
 use crate::query::track::track_list_row::TrackListRow;
 use crate::service::library::scan_analysis::{FolderCovers, ScanIndex, Step, analyse_or_reuse, analyse_track_sync};
-use crate::service::library::scan_progress::{ImportComplete, ImportListing, ImportProgress, ImportStart, RescanProgress};
+use crate::service::library::scan_progress::{forget_previous_scan, ImportComplete, ImportListing, ImportProgress, ImportStart, RescanProgress};
 use crate::service::library::scan_store::store_file;
 use crate::service::library::track_store::save_analysed_to_db;
 
@@ -79,9 +80,10 @@ pub async fn save_dir_to_library(
 
     // Enregistré avant le listage pour apparaître tout de suite.
     let library_dir = find_or_create_dir(pool_api, library_id, &directory).await?;
+    forget_previous_scan();
     crate::app::events::emit("import-start", ImportStart { library_id, directory: directory.clone() });
 
-    let Some(listing) = list_files(library_id, &directory).await else {
+    let Some(listing) = list_files(library_id, &directory, 0).await else {
         if let Err(e) = LibraryDirRepository::update_scan_result(
             pool_api, &library_dir.id, 0, 0, "cancelled", None,
         ).await {
@@ -111,12 +113,13 @@ pub async fn save_dir_to_library(
 pub async fn list_files(
     library_id: i64,
     directory: &str,
+    already_found: usize,
 ) -> Option<Listing> {
     let directory = directory.to_string();
     crate::app::platform::runtime::spawn_blocking(move || {
         let emit = |found: usize| {
             crate::app::events::emit("import-listing", ImportListing {
-                library_id, directory: directory.clone(), found,
+                library_id, directory: directory.clone(), found: already_found + found,
             });
         };
         let mut listing = Listing::default();
@@ -207,6 +210,8 @@ pub async fn save_files_to_library(
     //   - Mémoire (max 8 AudioFile + covers en RAM simultanément)
     //   - Latence de progression (pause max = temps d'analyse de 8 fichiers)
 
+    // L'analyse se fait sur un fil bloquant : sur la boucle asynchrone, elle gelait un des
+    // fils du serveur le temps de chaque lot (un NAS n'en a que deux).
     const BATCH_SIZE: usize = 8;
     let mut processed: usize = 0;
     let mut skipped: Vec<(PathBuf, String)> = Vec::new();
@@ -215,7 +220,7 @@ pub async fn save_files_to_library(
     let mut added_items: usize = 0;
     // Pistes d'images SACD disparues au cours du lot : albums et compteurs à refaire.
     let mut removed_tracks: usize = 0;
-    let covers = FolderCovers::default();
+    let covers = Arc::new(FolderCovers::default());
     // Vide au premier import ; au rescan, les fichiers inchangés ne sont pas relus.
     // Les fichiers écartés (`.iso` qui n'est pas un SACD) ne sont pas relus non plus.
     let index = ScanIndex::new(
@@ -234,7 +239,7 @@ pub async fn save_files_to_library(
         Ok(None) if !index.is_empty() => LibraryFilesRepository::find_long_paths(pool_api, library_id, RECHECK_SECONDS).await.unwrap_or_default(),
         _ => HashSet::new(),
     };
-    let index = index.with_sheets(CueSheets::new(files, &listing.sheets, &listing.unreadable), recheck.clone());
+    let index = Arc::new(index.with_sheets(CueSheets::new(files, &listing.sheets, &listing.unreadable), recheck.clone()));
     // Progression : au plus une toutes les 100 ms (l'interface se redessine à chacune).
     let mut last_emit: Option<Instant> = None;
 
@@ -247,29 +252,10 @@ pub async fn save_files_to_library(
         }
 
         // ── Phase 1 : Analyse parallèle (CPU-bound, sync, rayon) ──
-        // Double protection :
-        // 1. catch_unwind dans analyse_file_sync (par fichier)
-        // 2. catch_unwind autour du batch rayon entier (si un thread crash malgré tout)
-        // Si le batch crash → on retente les fichiers un par un (séquentiel)
-        let analyses: Vec<(PathBuf, Step)> = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            chunk
-                .par_iter()
-                .map(|file| {
-                    let step = analyse_or_reuse(file, &index, &covers_dir, &covers);
-                    (file.clone(), step)
-                })
-                .collect::<Vec<_>>()
-        })) {
-            Ok(results) => results,
-            Err(_) => {
-                tracing::error!("⛔ PANIC batch rayon — fallback séquentiel pour {:?}",
-                    chunk.iter().filter_map(|f| f.file_name().map(|n| n.to_string_lossy().to_string())).collect::<Vec<_>>());
-                chunk.iter().map(|file| {
-                    let step = analyse_or_reuse(file, &index, &covers_dir, &covers);
-                    (file.clone(), step)
-                }).collect()
-            }
-        };
+        let (batch, shared_index, shared_covers, target) = (chunk.to_vec(), index.clone(), covers.clone(), covers_dir.clone());
+        let analyses = tokio::task::spawn_blocking(move || analyse_batch(batch, &shared_index, &target, &shared_covers))
+            .await
+            .map_err(|e| format!("Analyse interrompue : {e}"))?;
 
         // ── Phase 2 : Écriture DB séquentielle (async, transaction du lot) ──
         // On itère les résultats un par un et on écrit dans la transaction
@@ -285,9 +271,12 @@ pub async fn save_files_to_library(
                 .unwrap_or("?")
                 .to_string();
 
-            // Émettre la progression (le premier et le dernier fichier passent toujours)
-            let due = last_emit.is_none_or(|t| t.elapsed() >= Duration::from_millis(100));
-            if due || processed == total {
+            // Rescan : seule la progression de toute la bibliothèque est annoncée. Celle du dossier
+            // en plus repartait de zéro à chaque dossier.
+            if let Some(p) = progression.as_deref_mut() {
+                p.advance(&directory, &file_name);
+            } else if last_emit.is_none_or(|t| t.elapsed() >= Duration::from_millis(100)) || processed == total {
+                // Le premier et le dernier fichier passent toujours.
                 last_emit = Some(Instant::now());
                 crate::app::events::emit("import-progress", ImportProgress {
                     library_id,
@@ -298,10 +287,6 @@ pub async fn save_files_to_library(
                     file_name: file_name.clone(),
                     added: added_items,
                 });
-            }
-
-            if let Some(p) = progression.as_deref_mut() {
-                p.advance();
             }
 
             let stored = store_file(
@@ -383,6 +368,18 @@ pub async fn save_files_to_library(
     });
 
     Ok(tracks)
+}
+
+/// Analyse un lot de fichiers sur tous les cœurs. Double protection : `analyse_file_sync`
+/// attrape la panique d'un fichier ; si le lot entier tombe malgré tout, ses fichiers sont
+/// repris un par un.
+fn analyse_batch(batch: Vec<PathBuf>, index: &ScanIndex, covers_dir: &PathBuf, covers: &FolderCovers) -> Vec<(PathBuf, Step)> {
+    let analyse = |file: &PathBuf| (file.clone(), analyse_or_reuse(file, index, covers_dir, covers));
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| batch.par_iter().map(analyse).collect::<Vec<_>>())).unwrap_or_else(|_| {
+        tracing::error!("⛔ PANIC batch rayon — fallback séquentiel pour {:?}",
+            batch.iter().filter_map(|f| f.file_name().map(|n| n.to_string_lossy().to_string())).collect::<Vec<_>>());
+        batch.iter().map(analyse).collect()
+    })
 }
 
 /// Import d'un fichier seul (après une édition de tags) : même analyse et même

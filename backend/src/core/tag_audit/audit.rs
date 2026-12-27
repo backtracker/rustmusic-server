@@ -26,6 +26,7 @@
 
 use std::collections::HashMap;
 
+use crate::core::audio_metadata::injector::injector::writes_extension;
 use crate::core::metadata_source::matching::normalize;
 
 /// Tolérance de durée entre deux copies d'un même morceau.
@@ -36,12 +37,6 @@ use crate::core::metadata_source::matching::normalize;
 /// couvrent ces écarts sans confondre deux versions réellement différentes —
 /// une édition longue ou un live se distinguent de bien plus.
 const DURATION_TOLERANCE: f64 = 2.0;
-
-/// Formats dont on sait réécrire les tags.
-///
-/// Le reste — WAV, AIFF, Opus, AAC brut — se lit mais ne se corrige pas. Le
-/// dire évite qu'on charge dans l'atelier des fichiers qu'il refusera d'écrire.
-const WRITABLE: [&str; 7] = ["mp3", "flac", "dsf", "dff", "m4a", "m4b", "mp4"];
 
 /// Un morceau tel que l'inventaire a besoin de le connaître.
 #[derive(Debug, Clone, Default)]
@@ -191,7 +186,8 @@ pub fn analyse(rows: &[TrackRow]) -> Vec<AuditGroup> {
         if !row.has_cover {
             no_cover.push(&row.path, &name);
         }
-        if !WRITABLE.contains(&row.extension.as_str()) {
+        // Le dire évite qu'on charge dans l'atelier des fichiers qu'il refusera d'écrire.
+        if !writes_extension(&row.extension) {
             not_writable.push(&row.path, &name);
         }
     }
@@ -459,8 +455,8 @@ mod tests {
     #[test]
     fn non_rewritable_format() {
         let rows = vec![TrackRow {
-            extension: "wav".into(),
-            ..track("/a.wav", "Un", "Artiste", "Album")
+            extension: "iso".into(),
+            ..track("/a.iso", "Un", "Artiste", "Album")
         }];
         let groups = analyse(&rows);
         let blocked = find(&groups, "not_writable").expect("format bloqué");

@@ -24,7 +24,7 @@ fn rank_of_tier(tier: &str) -> Option<i64> {
 
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct TrackFacets {
-    /// Genres en minuscules.
+    /// Genres en minuscules ASCII, comme les rend le `LOWER` de SQLite (« Électro » garde son « É »).
     pub genres: Vec<String>,
     /// Seulement les titres sans genre.
     pub untagged: bool,
@@ -63,7 +63,7 @@ impl TrackFacets {
 
     /// Ajoute les genres (`Rock|Jazz`) et « sans genre ».
     pub fn with_genres(mut self, genres: Option<&str>, untagged: bool) -> Self {
-        self.genres = items(genres, '|').into_iter().map(|g| g.to_lowercase()).collect();
+        self.genres = items(genres, '|').into_iter().map(|g| g.to_ascii_lowercase()).collect();
         self.genres.sort();
         self.genres.dedup();
         self.untagged = untagged;
@@ -122,6 +122,9 @@ mod tests {
         let g = TrackFacets::default().with_genres(Some("Rock|Rock'n'Roll| rock "), false);
         assert_eq!(g.genres, ["rock", "rock'n'roll"]);
         assert_eq!(g.condition().unwrap(), "LOWER(TRIM(lc.genre)) IN ('rock', 'rock''n''roll')");
+        // `LOWER('Électro')` rend « Électro » : « électro » ne trouverait jamais rien.
+        let accent = TrackFacets::default().with_genres(Some("Électro"), false);
+        assert_eq!(accent.condition().unwrap(), "LOWER(TRIM(lc.genre)) IN ('Électro')");
         assert!(TrackFacets::default().condition().is_none());
         assert!(TrackFacets::default().with_genres(None, true).condition().unwrap().contains("lc.genre IS NULL"));
     }

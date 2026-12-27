@@ -1,4 +1,4 @@
-mod mdns_packet;
+pub(crate) mod mdns_packet;
 mod mdns_responder;
 
 pub use mdns_packet::Advert;

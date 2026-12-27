@@ -5,12 +5,12 @@
   import Icon from "@iconify/svelte";
   import type { Snippet } from "svelte";
   import { page } from "$app/state";
-  import { t, lang } from "$lib/i18n/i18n";
+  import { t, tc, lang } from "$lib/i18n/i18n";
   import { trackPrefs } from "$lib/stores/library/trackColumns.store";
   import { selectionStore } from "$lib/stores/library/selection.store";
   import { viewMode } from "$lib/stores/library/viewMode.store";
   import { handleTracksPlay } from "$lib/actions/library/PlayAction";
-  import { shownKeys, resolveColumns, readWidths, sortTracks, type SortDir } from "$lib/config/trackColumns";
+  import { shownKeys, resolveColumns, readWidths, sortTracks, sortArrow, type SortDir } from "$lib/config/trackColumns";
   import { listenDuration } from "$lib/utils/date";
   import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
   import DetailPage from "$lib/components/ui/layout/DetailPage.svelte";
@@ -27,8 +27,6 @@
   import CollectionFilterPanel from "$lib/components/library/common/CollectionFilterPanel.svelte";
   import { countFilters, listPills, NO_FILTERS } from "$lib/utils/listFilters";
   import { filterTracks, readPageFilters, writePageFilters } from "$lib/utils/pageFilters";
-  import { BEFORE, FIRST_DECADE } from "$lib/utils/genreFilter";
-  import { shortDecade } from "$lib/utils/period";
   import type { AlbumListRow, TrackListRow } from "$lib/types/response/library";
 
   let {
@@ -69,7 +67,7 @@
   const covers = $derived([...new Set(tracks.map((x) => x.thumbnail_path).filter((c): c is string => !!c))].slice(0, 4));
   const duration = $derived(tracks.reduce((sum, x) => sum + (x.duration ?? 0), 0));
   const count = (n: number) => n.toLocaleString($lang);
-  const tracksLabel = (n: number) => $t(n === 1 ? "library_head.tracks_one" : "library_head.tracks_n");
+  const tracksLabel = (n: number) => $tc(n, "library_head.tracks_one", "library_head.tracks_n");
 
   // ─── Filtres (pas d'albums ici : l'année et la pochette sont celles du titre) ───
   const SANS_ALBUMS = new Map<string, AlbumListRow>();
@@ -77,8 +75,7 @@
   const actif = $derived(countFilters(filtres) > 0);
   const gardes = $derived(filterTracks(tracks, filtres, SANS_ALBUMS));
   let panneau = $state(false);
-  const nomDecennie = (d: number) => (d === BEFORE ? $t("genres_view.before", { d: FIRST_DECADE }) : $t("home.decade_name", { d: shortDecade(d) }));
-  const pastilles = $derived(listPills(filtres, (f) => writePageFilters(f), $t, nomDecennie));
+  const pastilles = $derived(listPills(filtres, (f) => writePageFilters(f), $t));
   const dureeGardes = $derived(actif ? gardes.reduce((sum, x) => sum + (x.duration ?? 0), 0) : duration);
 
   // ─── Tri : l'ordre de la playlist d'abord ───
@@ -92,7 +89,6 @@
       sortDir = "asc";
     }
   }
-  const arrow = (key: string) => (sortKey === key ? (sortDir === "asc" ? "material-symbols:arrow-upward-rounded" : "material-symbols:arrow-downward-rounded") : null);
 
   const columns = $derived(resolveColumns(shownKeys($trackPrefs.track_columns)));
   const widths = $derived(readWidths($trackPrefs.track_column_widths));
@@ -170,10 +166,10 @@
       <span class="mr-auto text-[13px] text-(--rg-mu)"><b class="font-semibold text-(--rg-tx2)">{count(gardes.length)}</b> {tracksLabel(gardes.length)}{#if dureeGardes}{" · "}{listenDuration(dureeGardes, $t)}{/if}</span>
       <SegmentedControl variant="discret" label={$t("common.sort")} value={sortKey} onchange={sortBy}
                         options={[
-                          { value: "order", label: $t("playlist_page.sort_order"), after: arrow("order") },
-                          { value: "title", label: $t("artist_view.sort_title"), after: arrow("title") },
-                          { value: "artist", label: $t("genre_view.sort_artist"), after: arrow("artist") },
-                          { value: "album", label: $t("playlist_page.sort_album"), after: arrow("album") },
+                          { value: "order", label: $t("playlist_page.sort_order"), after: sortArrow("order", sortKey, sortDir) },
+                          { value: "title", label: $t("artist_view.sort_title"), after: sortArrow("title", sortKey, sortDir) },
+                          { value: "artist", label: $t("genre_view.sort_artist"), after: sortArrow("artist", sortKey, sortDir) },
+                          { value: "album", label: $t("playlist_page.sort_album"), after: sortArrow("album", sortKey, sortDir) },
                         ]} />
       {#if !grid}<TrackColumnsButton {libraryId} avecLibelle />{/if}
     </div>

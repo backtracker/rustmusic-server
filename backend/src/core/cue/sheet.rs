@@ -1,11 +1,11 @@
 //! Lecture d'une feuille CUE : tolérante sur la forme, muette sur ce qu'elle ne connaît pas.
 
 use super::model::{Sheet, SheetTrack, FRAMES_PER_SECOND};
-use super::text;
+use crate::utils::string::encoding;
 
 /// Fichier `.cue` : BOM, sinon UTF-8, sinon un vieux code page Windows.
 pub fn parse_bytes(bytes: &[u8]) -> Sheet {
-    parse(&text::decode(bytes))
+    parse(&encoding::decode(bytes))
 }
 
 pub fn parse(text: &str) -> Sheet {

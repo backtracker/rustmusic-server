@@ -4,16 +4,13 @@
 // sélection multiple et rail A–Z.
 import Icon from "@iconify/svelte";
 import { onDestroy } from "svelte";
-import { goto } from "$app/navigation";
 import { page } from "$app/state";
-import { t, lang } from "$lib/i18n/i18n";
+import { t } from "$lib/i18n/i18n";
 import { libraryHeader } from "$lib/stores/library/libraryHeader";
 import { handleRandomMix } from "$lib/actions/library/PlayAction";
 import { formatNumber } from "$lib/utils/format";
 import { searchFold } from "$lib/utils/text";
 import { sendJson } from "$lib/api/json";
-import { shortDecade } from "$lib/utils/period";
-import { BEFORE, FIRST_DECADE } from "$lib/utils/genreFilter";
 import {
   artistMatches, countFilters, filtersQuery, listPills, narrowsArtistTracks, readListFilters, writeListFilters, NO_FILTERS, type ListFilters,
 } from "$lib/utils/listFilters";
@@ -35,6 +32,7 @@ import ArtistListRow from "$lib/components/library/artist/ArtistListRow.svelte";
 import ComposerListItem from "$lib/components/library/composer/ComposerListItem.svelte";
 import ComposerListRow from "$lib/components/library/composer/ComposerListRow.svelte";
 import type { ArtistFacets, ArtistListRow as Artist, ComposerView } from "$lib/types/response/library";
+import { replaceAddress } from "$lib/utils/address";
 
 let { data } = $props();
 
@@ -67,11 +65,10 @@ const filtresListe = $derived(readListFilters(page.url.searchParams));
 function appliquer(f: ListFilters) {
   const url = new URL(page.url.href);
   writeListFilters(url.searchParams, f);
-  goto(url.pathname + url.search, { replaceState: true, noScroll: true, keepFocus: true });
+  replaceAddress(url);
 }
 let panneau = $state(false);
-const nomDecennie = (d: number) => (d === BEFORE ? $t("genres_view.before", { d: FIRST_DECADE }) : $t("home.decade_name", { d: shortDecade(d) }));
-const pastilles = $derived(listPills(filtresListe, appliquer, $t, nomDecennie, (n) => $t("filters.pill_min_albums", { n })));
+const pastilles = $derived(listPills(filtresListe, appliquer, $t, (n) => $t("filters.pill_min_albums", { n })));
 const nbFiltres = $derived(countFilters(filtresListe));
 const filtresActifs = $derived(!!recherche.trim() || nbFiltres > 0);
 function clearFilters() {
@@ -99,7 +96,7 @@ function setTab(v: string) {
     writeListFilters(url.searchParams, NO_FILTERS);
   }
   url.searchParams.set("mode", v);
-  goto(url.pathname + url.search, { replaceState: true, noScroll: true, keepFocus: true });
+  replaceAddress(url);
 }
 
 // Clés calculées une fois par liste et par tri : la frappe ne fait plus que filtrer.

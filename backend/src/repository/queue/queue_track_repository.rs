@@ -1,5 +1,3 @@
-use sqlx::SqlitePool;
-
 use crate::entity::queue::queue_track::QueueTrack;
 
 
@@ -39,42 +37,48 @@ impl QueueTrackRepository {
         Ok(tracks)
     }
 
-    pub async fn replace_all(pool: &SqlitePool, profile_id: i64, tracks: Vec<QueueTrack>) -> Result<(), sqlx::Error>
+    /// Remplace les morceaux de la file d'un profil. À appeler dans une transaction.
+    ///
+    /// `queue_id` vient du client et doit être unique dans toute la base : un client qui
+    /// change de profil peut renvoyer ceux de l'autre file. Un identifiant déjà pris en
+    /// reçoit un neuf, plutôt que de faire échouer l'enregistrement.
+    pub async fn replace_all(conn: &mut sqlx::SqliteConnection, profile_id: i64, tracks: &[QueueTrack]) -> Result<(), sqlx::Error>
     {
-        // On ouvre la transaction !
-        let mut tx = pool.begin().await?;
-
-        // 1. On nettoie tout pour ce profil
         sqlx::query("DELETE FROM queue_tracks WHERE profil_id = ?")
             .bind(profile_id)
-            .execute(&mut *tx)
+            .execute(&mut *conn)
             .await?;
 
-        // 2. On insère la nouvelle liste
         for track in tracks {
-            sqlx::query(
-                r#"
-                INSERT INTO queue_tracks
-                (queue_id, profil_id, position, path, title, artist, duration, cover)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                "#
-            )
-            .bind(&track.queue_id)
-            .bind(profile_id)
-            .bind(track.position)
-            .bind(&track.path)
-            .bind(&track.title)
-            .bind(&track.artist)
-            .bind(track.duration)
-            .bind(&track.cover)
-            .execute(&mut *tx)
-            .await?;
+            if !Self::insert(conn, profile_id, &track.queue_id, track).await? {
+                Self::insert(conn, profile_id, &uuid::Uuid::new_v4().to_string(), track).await?;
+            }
         }
 
-        // 3. On valide la transaction (si ça a planté avant, rien n'est appliqué en base)
-        tx.commit().await?;
-
         Ok(())
+    }
+
+    /// Ajoute un morceau à la file ; `false` si cet identifiant est déjà pris.
+    async fn insert(conn: &mut sqlx::SqliteConnection, profile_id: i64, queue_id: &str, track: &QueueTrack) -> Result<bool, sqlx::Error> {
+        sqlx::query(
+            r#"
+            INSERT INTO queue_tracks
+            (queue_id, profil_id, position, path, title, artist, duration, cover)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(queue_id) DO NOTHING
+            "#
+        )
+        .bind(queue_id)
+        .bind(profile_id)
+        .bind(track.position)
+        .bind(&track.path)
+        .bind(&track.title)
+        .bind(&track.artist)
+        .bind(track.duration)
+        .bind(&track.cover)
+        .execute(conn)
+        .await
+        .map(|r| r.rows_affected() == 1)
     }
 
     /// Titre et artiste des morceaux de la file repris des tags relus par un scan de la

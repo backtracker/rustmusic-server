@@ -12,12 +12,10 @@ use serde::Serialize;
 use sqlx::SqlitePool;
 
 use crate::core::audio_analyser::audio_analyser::{AudioAnalyser, ARTISTS_TAG};
-use crate::entity::artist::artist::ArtistCreate;
 use crate::entity::library::artist_split::{ArtistCheckRun, ArtistRelinkRow, ArtistSplitRule};
-use crate::entity::library::library_artist::LibraryArtistCreate;
 use crate::entity::library::library_track_artist::LibraryTrackArtistCreate;
-use crate::utils::string::string::{normalize_name, normalize_sort_name, split_artists};
-use crate::repository::artist::artist_repository::ArtistRepository;
+use crate::service::library::album_merge::resolve_artist;
+use crate::utils::string::string::{normalize_name, split_artists};
 use crate::repository::library::artist_split_repository::{key, ArtistSplitRepository};
 use crate::repository::library::library_artist_repository::LibraryArtistRepository;
 use crate::repository::library::library_track_artist_repository::LibraryTrackArtistRepository;
@@ -89,7 +87,9 @@ pub fn doubtful(name: &str) -> bool {
 
 /// « Akhenaton, Freeman & Le Rat » → ([Akhenaton, Freeman, Le Rat], [", ", " & "]).
 fn atoms(name: &str) -> (Vec<String>, Vec<String>) {
-    let lower = name.to_lowercase();
+    // Repli ASCII seulement : `to_lowercase` allonge certaines lettres (« İ »), et les positions
+    // de `name` tomberaient alors au milieu d'un caractère.
+    let lower = name.to_ascii_lowercase();
     let (mut atoms, mut seps) = (Vec::new(), Vec::new());
     let mut start = 0;
     let mut i = 0;
@@ -249,7 +249,8 @@ async fn tag_for(pool: &SqlitePool, name: &str) -> Vec<String> {
     .unwrap_or_default()
 }
 
-fn tag_of_row(row: &ArtistRelinkRow) -> Vec<String> {
+/// Le tag `ARTISTS` gardé en base pour cette piste.
+pub(super) fn tag_of_row(row: &ArtistRelinkRow) -> Vec<String> {
     let custom: Vec<(String, String)> = row
         .tags
         .as_deref()
@@ -364,6 +365,7 @@ pub async fn relink(pool: &SqlitePool, names: &[String]) -> Result<(), String> {
         }
     }
     let mut libraries = HashSet::new();
+    let mut known: HashMap<String, String> = HashMap::new();
     let mut tx = pool.begin().await.map_err(|e| e.to_string())?;
     for row in rows.values() {
         let Some(raw) = row.artist.as_deref().filter(|a| !a.trim().is_empty()) else { continue };
@@ -371,19 +373,14 @@ pub async fn relink(pool: &SqlitePool, names: &[String]) -> Result<(), String> {
         ArtistSplitRepository::delete_track_links(&mut *tx, &row.id).await.map_err(|e| e.to_string())?;
         let mut first: Option<String> = None;
         for n in &names {
-            let artist = ArtistRepository::insert_artist(&mut *tx, ArtistCreate { name: n.clone(), name_normalized: normalize_name(n), sort_name: normalize_sort_name(n) })
-                .await
-                .map_err(|e| e.to_string())?;
-            LibraryArtistRepository::insert_library_artist(&mut *tx, LibraryArtistCreate { library_id: row.library_id, artist_id: artist.id.clone() })
-                .await
-                .map_err(|e| e.to_string())?;
+            let artist_id = resolve_artist(&mut tx, &mut known, n, row.library_id).await?;
             LibraryTrackArtistRepository::insert_library_track_artist(
                 &mut *tx,
-                LibraryTrackArtistCreate { library_id: row.library_id, artist_id: artist.id.clone(), library_track_id: row.id.clone() },
+                LibraryTrackArtistCreate { library_id: row.library_id, artist_id: artist_id.clone(), library_track_id: row.id.clone() },
             )
             .await
             .map_err(|e| e.to_string())?;
-            first.get_or_insert(artist.id);
+            first.get_or_insert(artist_id);
         }
         if let Some(main) = first.filter(|m| row.artist_id.as_deref() != Some(m.as_str())) {
             LibraryTrackRepository::set_artist(&mut *tx, &row.id, &main).await.map_err(|e| e.to_string())?;
@@ -544,6 +541,8 @@ mod tests {
         assert_eq!(atoms("Radiohead").0, s(&["Radiohead"]));
         assert_eq!(atoms("Max/").0, s(&["Max/"]), "un séparateur en bord ne coupe pas");
         assert!(doubtful("AC/DC") && !doubtful("Pink Floyd") && !doubtful("Xavier"), "« x » seul, pas dans un mot");
+        // « İ » s'allonge en minuscules : la découpe paniquait, et la vérification restait « en cours » à jamais.
+        assert_eq!(atoms("İbrahim Tatlıses & Şivan Perwer").0, s(&["İbrahim Tatlıses", "Şivan Perwer"]));
     }
 
     #[test]

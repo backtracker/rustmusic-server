@@ -1,6 +1,7 @@
 import type { PageLoad } from "./$types";
 
 import { sendJson } from "$lib/api/json";
+import { fetchList } from "$lib/api/notify";
 import { versions } from "$lib/stores/library/versions.store";
 import type { AlbumListRow, ArtistListRow, PaginatedTracks, TrackListRow } from "$lib/types/response/library";
 
@@ -21,7 +22,7 @@ export const load: PageLoad = async ({ params, fetch }) => {
     const [albums, tracks, similar] = await Promise.all([
         versions.albums(`${base}/artist-albums/${id}`, fetch),
         sendJson<PaginatedTracks>(`${base}/artist-tracks/${id}?limit=${ARTIST_TRACKS_PAGE}`, "GET", undefined, fetch),
-        sendJson<ArtistListRow[]>(`${base}/artist-similar/${id}?limit=12`, "GET", undefined, fetch),
+        fetchList<ArtistListRow>(`${base}/artist-similar/${id}?limit=12`, fetch),
     ]);
 
     return {
@@ -29,6 +30,6 @@ export const load: PageLoad = async ({ params, fetch }) => {
         albums,
         tracks: tracks.result?.data?.tracks ?? [],
         totalTracks: tracks.result?.data?.total ?? 0,
-        similar: similar.result?.data ?? [],
+        similar,
     };
 };

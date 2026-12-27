@@ -1,7 +1,7 @@
 import { derived, get, writable } from "svelte/store";
 
 import { sendJson } from "$lib/api/json";
-import { sendOrToast } from "$lib/api/notify";
+import { fetchList, sendOrToast } from "$lib/api/notify";
 import { player } from "$lib/stores/player/player.store";
 import { settingsStore } from "$lib/stores/settings/settings.store";
 import { discOrder } from "$lib/utils/sortKey";
@@ -34,18 +34,17 @@ function load(fetchFn: typeof fetch = fetch): Promise<AlbumVersions> {
 
 /** Une liste d'albums (GET), une seule fiche par album. */
 async function albums(url: string, fetchFn: typeof fetch = fetch): Promise<AlbumListRow[]> {
-    const [list, versions] = await Promise.all([sendJson<AlbumListRow[]>(url, "GET", undefined, fetchFn), load(fetchFn)]);
-    return versions.groupAlbums(list.result?.data ?? []);
+    const [list, versions] = await Promise.all([fetchList<AlbumListRow>(url, fetchFn), load(fetchFn)]);
+    return versions.groupAlbums(list);
 }
 
 /** Tous les fichiers d'un album, ceux des fiches réunies avec lui compris. */
 async function albumFiles(libraryId: number | string, albumId: string, fetchFn: typeof fetch = fetch): Promise<TrackListRow[]> {
     const base = `/api/libraries/${libraryId}`;
     const cards = get(view).cardsOf(albumId);
-    const outcome = cards.length > 1
-        ? await sendJson<TrackListRow[]>(`${base}/album-tracks`, "POST", { albums: cards }, fetchFn)
-        : await sendJson<TrackListRow[]>(`${base}/albums/${albumId}/tracks`, "GET", undefined, fetchFn);
-    const files = outcome.result?.data ?? [];
+    const files = cards.length > 1
+        ? await fetchList<TrackListRow>(`${base}/album-tracks`, fetchFn, { albums: cards })
+        : await fetchList<TrackListRow>(`${base}/albums/${albumId}/tracks`, fetchFn);
     // Servies fiche par fiche : remises dans l'ordre de l'album.
     return cards.length > 1 ? files.sort(discOrder) : files;
 }

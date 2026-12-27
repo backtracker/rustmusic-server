@@ -180,7 +180,8 @@ impl ExplorerService {
             .into_iter()
             .flatten()
             .flatten()
-            .filter(|entry| entry.file_type().map(|t| t.is_dir()).unwrap_or(false))
+            //Un lien vers un dossier compte comme un dossier (musique liée depuis un autre disque)
+            .filter(|entry| entry.file_type().is_ok_and(|t| t.is_dir() || (t.is_symlink() && entry.path().is_dir())))
             .map(|entry| BrowseDirEntry {
                 name: entry.file_name().to_string_lossy().into_owned(),
                 path: entry.path().to_string_lossy().into_owned(),

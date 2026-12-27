@@ -1,6 +1,10 @@
 // Dates renvoyées par le serveur (UTC, format SQLite « AAAA-MM-JJ HH:MM:SS »)
 // affichées à l'heure locale.
 
+import { get } from "svelte/store";
+
+import { lang } from "$lib/i18n/i18n";
+
 /**
  * Une date du serveur : « AAAA-MM-JJ HH:MM:SS » (SQLite, sans fuseau) est en UTC ;
  * une date ISO garde son fuseau. `null` si elle est absente ou illisible.
@@ -19,7 +23,7 @@ export function formatDateTime(value: string | null): string {
 
     const date = parseServerDate(value);
 
-    return date ? date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : value;
+    return date ? date.toLocaleString(get(lang), { dateStyle: "medium", timeStyle: "short" }) : value;
 }
 
 /** Instant (ms) d'une date du serveur, `NaN` si illisible. */
@@ -41,6 +45,21 @@ export function ilYA(value: string | null | undefined, locale: string, style: "l
     if (abs < 86400 * 30) return fmt.format(Math.round(seconds / 86400), "day");
     if (abs < 86400 * 365) return fmt.format(Math.round(seconds / (86400 * 30)), "month");
     return fmt.format(Math.round(seconds / (86400 * 365)), "year");
+}
+
+/** « 21 décembre 2026 », « December 21, 2026 », « 21 декабря 2026 г. » : mois au génitif après le jour. */
+export function formatLongDate(date: Date, locale: string, timeZone?: string): string {
+    return date.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone });
+}
+
+/** « 21 décembre », « 21 декабря ». */
+export function formatDayMonth(date: Date, locale: string, timeZone?: string): string {
+    return date.toLocaleDateString(locale, { day: "numeric", month: "long", timeZone });
+}
+
+/** « décembre 2026 », « декабрь 2026 г. » : mois seul, au nominatif. */
+export function formatMonthYear(date: Date, locale: string, timeZone?: string): string {
+    return date.toLocaleDateString(locale, { month: "long", year: "numeric", timeZone });
 }
 
 /** « 1998-05-12 », « 1998 » → « 1998 » ; rien de plausible → « ». */

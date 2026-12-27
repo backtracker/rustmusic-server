@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { t } from "$lib/i18n/i18n";
+    import { lang, t } from "$lib/i18n/i18n";
     import { parseServerDate } from "$lib/utils/date";
     import { onMount } from "svelte";
 
@@ -15,6 +15,7 @@
     let entries = $state<JournalEntry[]>([]);
     let busy = $state<string | null>(null);
     let message = $state<string | null>(null);
+    let failed = $state(false);
 
     async function load() {
         const { result } = await sendJson<JournalEntry[]>("/api/tags/journal?limit=20");
@@ -25,6 +26,7 @@
         busy = entry.id;
         const { result, error } = await sendJson<MoveOutcome>(`/api/tags/journal/${entry.id}/undo`, "POST");
         busy = null;
+        failed = !result?.data;
         message = error ?? (result?.data ? $t("msg.p0_fichier_s_restaure_s", { p0: result.data.succeeded }) : $t("msg.annulation_impossible"));
         await load();
         ondone();
@@ -34,11 +36,11 @@
 </script>
 
 <section class="flex flex-col gap-2 p-4 rounded-xl border border-neutral-200/60 dark:border-neutral-800/60 text-xs">
-    {#if message}<p class="text-emerald-600">{message}</p>{/if}
+    {#if message}<p class={failed ? "text-red-500" : "text-emerald-600"}>{message}</p>{/if}
     {#each entries as entry (entry.id)}
         <div class="flex items-center gap-3 py-1.5 border-t first:border-t-0 border-neutral-200/60 dark:border-neutral-800/60">
             <span class="w-20 font-medium">{KINDS[entry.kind] ?? entry.kind}</span>
-            <span class="w-36 text-neutral-500 tabular-nums">{parseServerDate(entry.created_at)?.toLocaleString() ?? entry.created_at}</span>
+            <span class="w-36 text-neutral-500 tabular-nums">{parseServerDate(entry.created_at)?.toLocaleString($lang) ?? entry.created_at}</span>
             <span class="flex-1 truncate font-mono text-neutral-500">{entry.pattern ?? ""}</span>
             <span class="tabular-nums">{entry.succeeded}/{entry.total}</span>
             {#if entry.undone_at}

@@ -7,6 +7,7 @@
     import { t } from "$lib/i18n/i18n";
     import { player } from "$lib/stores/player/player.store";
     import { settingsStore } from "$lib/stores/settings/settings.store";
+    import { closeOnOutside } from "$lib/utils/portal";
 
     let {
         buttonClass,
@@ -27,16 +28,8 @@
     const apply = (v: number) => player.setVolume(Math.min(100, Math.max(0, v)) / 100);
 
     let open = $state(false);
-    let previous = 80;
-    let root: HTMLElement | null = $state(null);
 
-    function toggleMute() {
-        if (muted) apply(previous > 0 ? previous : 80);
-        else {
-            previous = volume;
-            apply(0);
-        }
-    }
+    let root: HTMLElement | null = $state(null);
 
     function onWheel(e: WheelEvent) {
         e.stopPropagation();
@@ -73,20 +66,7 @@
 
     // Fermeture au clic extérieur ou sur Échap — dans le document du composant (fenêtre d'incrustation comprise).
     $effect(() => {
-        if (!open || !root) return;
-        const doc = root.ownerDocument;
-        const outside = (e: MouseEvent) => {
-            if (root && !root.contains(e.target as Node)) open = false;
-        };
-        const escape = (e: KeyboardEvent) => {
-            if (e.key === "Escape") open = false;
-        };
-        doc.addEventListener("pointerdown", outside);
-        doc.addEventListener("keydown", escape);
-        return () => {
-            doc.removeEventListener("pointerdown", outside);
-            doc.removeEventListener("keydown", escape);
-        };
+        if (open && root) return closeOnOutside(() => [root], () => (open = false), root.ownerDocument);
     });
 </script>
 
@@ -115,7 +95,7 @@
                        {muted ? 'text-red-500/85 dark:text-red-400/85' : 'text-(--lc-ic-fort)'}"
                 title={muted ? $t("player.unmute") : $t("player.mute")}
                 aria-label={muted ? $t("player.unmute") : $t("player.mute")}
-                onclick={toggleMute}
+                onclick={() => player.toggleMute()}
             >
                 <Icon {icon} width="20" />
             </button>
@@ -173,7 +153,7 @@
                        {muted ? 'text-red-500/85 dark:text-red-400/85' : 'text-(--lc-ic-fort)'}"
                 title={muted ? $t("player.unmute") : $t("player.mute")}
                 aria-label={muted ? $t("player.unmute") : $t("player.mute")}
-                onclick={toggleMute}
+                onclick={() => player.toggleMute()}
             >
                 <Icon {icon} width="20" />
             </button>

@@ -1,10 +1,11 @@
 <script lang="ts">
   import { popinStore } from "$lib/stores/ui/popin/popin.store";
+  import { t } from "$lib/i18n/i18n";
 
   let {
     message = "",
-    confirmText = "Confirmer",
-    cancelText = "Annuler",
+    confirmText = $t("common.confirm"),
+    cancelText = $t("common.cancel"),
     onConfirm = () => {},
     onCancel = () => {},
     variant = "primary"

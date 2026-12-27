@@ -19,7 +19,11 @@ let loaded: Promise<void> | null = null;
 /** Lit les préférences une fois par session (les vues l'appellent à leur montage). */
 function load(): Promise<void> {
     loaded ??= sendJson<Record<string, string>>("/api/account/settings").then(({ result }) => {
-        if (!result?.valid || !result.data) return;
+        if (!result?.valid || !result.data) {
+            // Session pas encore ouverte, serveur injoignable : la prochaine vue redemandera
+            loaded = null;
+            return;
+        }
         const { track_columns, track_column_widths, single_click_play } = result.data;
         writer.update((s) => ({ ...s, track_columns, track_column_widths, single_click_play }));
     });

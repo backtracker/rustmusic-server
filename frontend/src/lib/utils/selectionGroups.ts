@@ -1,6 +1,7 @@
 import { get } from "svelte/store";
 
 import { sendJson } from "$lib/api/json";
+import { fetchList, toastFailure } from "$lib/api/notify";
 import { selectionStore } from "$lib/stores/library/selection.store";
 import { versions } from "$lib/stores/library/versions.store";
 import type { PaginatedTracks, TrackListRow } from "$lib/types/response/library";
@@ -10,6 +11,13 @@ import type { PaginatedTracks, TrackListRow } from "$lib/types/response/library"
 
 export type GroupKind = "album" | "artist" | "genre" | "composer" | "path" | "playlist";
 
+/** Tous les titres d'un artiste ; un échec est annoncé. */
+async function artistTracks(url: string): Promise<TrackListRow[]> {
+    const outcome = await sendJson<PaginatedTracks>(url);
+    toastFailure(outcome);
+    return outcome.result?.data?.tracks ?? [];
+}
+
 /** Les pistes d'un groupe, par l'API du serveur ; un titre en plusieurs qualités n'y est qu'une fois (sauf dossier et playlist). */
 export async function groupTracks(kind: GroupKind, libraryId: number, id: string): Promise<TrackListRow[]> {
     const base = `/api/libraries/${libraryId}`;
@@ -18,15 +26,15 @@ export async function groupTracks(kind: GroupKind, libraryId: number, id: string
         case "album":
             return get(versions).shown(await versions.albumFiles(libraryId, id));
         case "artist":
-            return get(versions).shown((await sendJson<PaginatedTracks>(`${base}/artist-tracks/${id}?limit=5000`)).result?.data?.tracks ?? []);
+            return get(versions).shown(await artistTracks(`${base}/artist-tracks/${id}?limit=5000`));
         case "genre":
-            return get(versions).shown((await sendJson<TrackListRow[]>(`${base}/genre-tracks?genre=${q}`)).result?.data ?? []);
+            return get(versions).shown(await fetchList<TrackListRow>(`${base}/genre-tracks?genre=${q}`));
         case "composer":
-            return get(versions).shown((await sendJson<TrackListRow[]>(`${base}/composer-tracks?name=${q}`)).result?.data ?? []);
+            return get(versions).shown(await fetchList<TrackListRow>(`${base}/composer-tracks?name=${q}`));
         case "path":
-            return (await sendJson<TrackListRow[]>(`${base}/folder-tracks?path=${q}`)).result?.data ?? [];
+            return fetchList<TrackListRow>(`${base}/folder-tracks?path=${q}`);
         case "playlist":
-            return (await sendJson<TrackListRow[]>(`/api/playlists/${id}/tracks`)).result?.data ?? [];
+            return fetchList<TrackListRow>(`/api/playlists/${id}/tracks`);
     }
 }
 
@@ -47,5 +55,6 @@ export async function toggleTracksGroup(cle: string, load: () => Promise<TrackLi
         return;
     }
     const tracks = await load();
+    if (!tracks.length) return; // panne, ou groupe vide : rien à cocher
     selectionStore.toggleGroup(cle, tracks.map((t) => ({ id: t.id, track: t })));
 }

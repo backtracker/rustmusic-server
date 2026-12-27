@@ -9,9 +9,7 @@ pub mod sheet;
 pub mod sheets;
 pub mod split;
 pub mod stream;
-pub mod text;
 pub mod virtual_path;
-pub mod wav;
 
 #[cfg(test)]
 mod decoder_tests;

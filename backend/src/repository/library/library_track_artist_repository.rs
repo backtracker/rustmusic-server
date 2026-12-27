@@ -9,7 +9,7 @@ pub struct LibraryTrackArtistRepository;
 
 impl LibraryTrackArtistRepository {
 
-    // ✅ Upsert (évite doublon UNIQUE(library_track_id, artist_id))
+    /// Lie une piste et un artiste ; le même lien réinséré ne fait pas de doublon.
     pub async fn insert_library_track_artist<'e, E>(
         exec: E,
         data: LibraryTrackArtistCreate,
@@ -40,8 +40,6 @@ impl LibraryTrackArtistRepository {
         Ok(record)
     }
 
-    // ✅ Trouver tous les artistes d'un track
-    // ✅ Trouver tous les tracks d'un artiste
     /// Les artistes d'une piste, dans l'ordre du tag. `rowid` = ordre
     /// d'insertion ; `created_at` ne descend pas sous la seconde.
     pub async fn find_artists_of_track<'e, E>(
@@ -70,8 +68,6 @@ impl LibraryTrackArtistRepository {
         .await
     }
 
-    // ✅ Delete par track
-    // ✅ Delete relation spécifique
     pub async fn exists<'e, E>(exec: E, track_id: &str, artist_id: &str) -> Result<bool, sqlx::Error>
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>,

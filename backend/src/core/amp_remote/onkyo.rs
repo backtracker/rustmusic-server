@@ -298,7 +298,11 @@ impl OnkyoCodec {
                         }
                         if part == '2' {
                             if let Some((t, hex)) = self.jacket.take() {
-                                let bytes: Vec<u8> = (0..hex.len() / 2).filter_map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).ok()).collect();
+                                let bytes: Vec<u8> = hex
+                                    .as_bytes()
+                                    .chunks_exact(2)
+                                    .filter_map(|pair| u8::from_str_radix(std::str::from_utf8(pair).ok()?, 16).ok())
+                                    .collect();
                                 let mime = if t == '0' { "image/bmp" } else { "image/jpeg" };
                                 *cover = (!bytes.is_empty()).then(|| (mime.to_string(), bytes));
                                 net.cover_rev = net.cover_rev.wrapping_add(1);
@@ -367,7 +371,7 @@ impl Codec for OnkyoCodec {
         frame("PWRQSTN")
     }
 
-    fn encode(&self, cmd: &Command, status: &Status) -> Vec<Vec<u8>> {
+    fn encode(&self, cmd: &Command, status: &mut Status) -> Vec<Vec<u8>> {
         let caps = &status.caps;
         // Les flèches pilotent la liste réseau sur NET/USB, le menu à l'écran sinon.
         let on_net = status.state.main.input.as_deref().is_some_and(|i| NET_INPUTS.contains(&i));
@@ -508,12 +512,13 @@ mod tests {
         OnkyoCodec::default().apply("NLT0001000éé00000000000Titre", &mut s);
         OnkyoCodec::default().apply("NLT00é", &mut s);
         assert_eq!(parse_tone("é"), None);
+        OnkyoCodec::default().apply("NJA12FéFD9", &mut s);
     }
 
     #[test]
     fn encodes_commands() {
         let mut st = status();
-        let text = |c: Command, st: &Status| String::from_utf8(OnkyoCodec::default().encode(&c, st)[0][16..].to_vec()).unwrap();
+        let text = |c: Command, st: &Status| String::from_utf8(OnkyoCodec::default().encode(&c, &mut st.clone())[0][16..].to_vec()).unwrap();
         assert_eq!(text(Command::Power { zone: Zone::Main, on: true }, &st), "!1PWR01\r");
         assert_eq!(text(Command::Power { zone: Zone::Zone2, on: false }, &st), "!1ZPW00\r");
         assert_eq!(text(Command::Volume { zone: Zone::Main, value: 42.0 }, &st), "!1MVL2A\r");

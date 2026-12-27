@@ -4,7 +4,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use chrono::{Duration, Utc};
-use karbon::error::AppResult;
+use karbon::error::{AppError, AppResult};
 use karbon::http::AppState;
 use karbon::security::{Crypto, Password, anti_timing_delay};
 
@@ -20,6 +20,18 @@ const RECOVERY_CODES: usize = 10;
 
 /// Durée laissée pour saisir le code après le mot de passe.
 const CHALLENGE_MINUTES: i64 = 5;
+
+/// Issue de l'étape « code » d'une connexion.
+pub enum ChallengeOutcome {
+    /// Code TOTP ou code de secours juste.
+    Passed { user_id: String },
+    /// Code faux : la tentative compte comme un échec de connexion du compte.
+    WrongCode { user_id: String },
+    /// Code TOTP juste, mais qui a déjà servi : il faut attendre le suivant.
+    UsedCode { user_id: String },
+    /// Défi inconnu, expiré ou épuisé, ou compte verrouillé.
+    Closed,
+}
 
 pub struct TwoFactorService;
 
@@ -41,10 +53,14 @@ impl TwoFactorService {
     }
 
     /// Génère un secret en attente : il ne protège rien tant qu'un premier
-    /// code n'a pas prouvé que l'application l'a bien enregistré.
+    /// code n'a pas prouvé que l'application l'a bien enregistré. Refusé quand la
+    /// double authentification est active : la remplacer reviendrait à la désactiver
+    /// sans le mot de passe.
     pub async fn setup(state: &AppState, user_id: &str, username: &str) -> AppResult<TwoFactorSetupData> {
         let secret = totp::base32_encode(&totp::generate_secret());
-        TwoFactorRepository::save_pending(state, user_id, &secret).await?;
+        if !TwoFactorRepository::save_pending(state, user_id, &secret).await? {
+            return Err(AppError::Conflict("La double authentification est déjà active : désactivez-la d'abord.".into()));
+        }
 
         let issuer = SettingsRepository::get(state.db.pool(), SettingsRepository::SERVER_NAME)
             .await?
@@ -62,16 +78,16 @@ impl TwoFactorService {
             return Ok(None);
         };
 
-        if !Self::check_code(&pending.secret, code) {
+        let Some(step) = Self::matching_step(&pending.secret, code) else {
             anti_timing_delay().await;
             return Ok(None);
-        }
+        };
 
         let codes: Vec<String> = (0..RECOVERY_CODES).map(|_| recovery_code()).collect();
         let hashes: Vec<String> = codes.iter().map(|code| Self::hash(state, code)).collect();
 
         let mut tx = state.db.pool().begin().await?;
-        TwoFactorRepository::enable(&mut tx, user_id).await?;
+        TwoFactorRepository::enable(&mut tx, user_id, step).await?;
         TwoFactorRepository::replace_recovery_codes(&mut tx, user_id, &hashes).await?;
         tx.commit().await?;
 
@@ -104,6 +120,8 @@ impl TwoFactorService {
     /// Ouvre l'étape « code » de la connexion. Rend le jeton du défi, que le
     /// client renvoie avec le code.
     pub async fn open_challenge(state: &AppState, user_id: &str) -> AppResult<String> {
+        TwoFactorRepository::delete_expired_challenges(state).await?;
+
         let challenge = Crypto::random_token(48);
         let expires_at = sql_datetime(Utc::now() + Duration::minutes(CHALLENGE_MINUTES));
 
@@ -112,37 +130,39 @@ impl TwoFactorService {
         Ok(challenge)
     }
 
-    /// Le compte d'un défi réussi : code TOTP ou code de secours. `None` si
-    /// le défi est inconnu, expiré, épuisé, ou le code faux.
-    pub async fn complete_challenge(state: &AppState, challenge: &str, code: &str) -> AppResult<Option<String>> {
+    /// Vérifie le code d'un défi : code TOTP ou code de secours.
+    pub async fn complete_challenge(state: &AppState, challenge: &str, code: &str) -> AppResult<ChallengeOutcome> {
         let challenge_hash = Self::hash(state, challenge);
 
         let Some(user_id) = TwoFactorRepository::attempt_challenge(state, &challenge_hash).await? else {
             anti_timing_delay().await;
-            return Ok(None);
+            return Ok(ChallengeOutcome::Closed);
         };
 
         let Some(tf) = TwoFactorRepository::find(state, &user_id).await?.filter(|tf| tf.is_enabled) else {
-            return Ok(None);
+            return Ok(ChallengeOutcome::Closed);
         };
 
-        let valid = Self::check_code(&tf.secret, code)
-            || TwoFactorRepository::consume_recovery_code(state, &user_id, &Self::hash(state, &normalize(code))).await?;
-
-        if !valid {
+        if let Some(step) = Self::matching_step(&tf.secret, code) {
+            if !TwoFactorRepository::consume_step(state, &user_id, step).await? {
+                return Ok(ChallengeOutcome::UsedCode { user_id });
+            }
+        } else if !TwoFactorRepository::consume_recovery_code(state, &user_id, &Self::hash(state, &normalize(code))).await? {
             anti_timing_delay().await;
-            return Ok(None);
+            return Ok(ChallengeOutcome::WrongCode { user_id });
         }
 
         TwoFactorRepository::close_challenge(state, &challenge_hash).await?;
 
-        Ok(Some(user_id))
+        Ok(ChallengeOutcome::Passed { user_id })
     }
 
-    fn check_code(secret_base32: &str, code: &str) -> bool {
+    /// Le pas de temps d'un code juste en ce moment ; `None` s'il est faux.
+    fn matching_step(secret_base32: &str, code: &str) -> Option<i64> {
         let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        let secret = totp::base32_decode(secret_base32)?;
 
-        totp::base32_decode(secret_base32).is_some_and(|secret| totp::verify(&secret, code, now))
+        totp::matching_step(&secret, code, now).map(|step| step as i64)
     }
 
     /// Empreinte à clé (le secret JWT), comme pour les autres jetons.

@@ -7,13 +7,12 @@
     import { page } from "$app/state";
     import { untrack } from "svelte";
 
-    import { lang, t } from "$lib/i18n/i18n";
+    import { lang, t, tc } from "$lib/i18n/i18n";
     import { sendJson } from "$lib/api/json";
     import { sendOrToast } from "$lib/api/notify";
     import AddLibraryForm from "$lib/components/library/AddLibraryForm.svelte";
     import AddPlaylistPopin from "$lib/components/playlist/popin/AddPlaylistPopin.svelte";
     import SmartPlaylistPopin from "$lib/components/playlist/smart/SmartPlaylistPopin.svelte";
-    import { libraryStore } from "$lib/stores/library/library.store";
     import { player } from "$lib/stores/player/player.store";
     import { couverturesPlaylists } from "$lib/stores/playlist/covers.store";
     import { liked } from "$lib/stores/playlist/like.store";
@@ -79,13 +78,18 @@
     const likedCount = $derived($liked.count);
     const recentCount = $derived($recent.length);
 
+    let pinsOf: number | null = null;
     async function loadPins(id: number | null) {
         if (id == null) {
             pins = [];
+            pinsOf = null;
             return;
         }
+        // Celles d'une autre bibliothèque ne restent pas le temps de la réponse ; une panne garde les siennes
+        if (pinsOf !== id) pins = [];
+        pinsOf = id;
         const { result } = await sendJson<LibraryPin[]>(`/api/libraries/${id}/pins`);
-        if (libraryId === id) pins = result?.data ?? [];
+        if (libraryId === id && result?.data) pins = result.data;
     }
 
     $effect(() => {
@@ -226,7 +230,7 @@
 
     function genreLabel(genre: string, n: number): string {
         if (n === 0) return `${genre} · ${$t("sidebar.empty")}`;
-        const titres = n === 1 ? $t("home.track_one") : $t("home.tracks_n").replace("{n}", n.toLocaleString($lang));
+        const titres = $tc(n, "home.track_one", "home.tracks_n", { n: n.toLocaleString($lang) });
         return `${genre} · ${titres}`;
     }
 

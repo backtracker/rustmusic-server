@@ -26,9 +26,16 @@ let rapideJusqua = 0;
 const COMPTEURS_MS = 5000;
 let compteursLus = 0;
 
+// Change à chaque relevé demandé et à l'arrêt du suivi : un relevé parti avant s'arrête là,
+// sinon chacun reposerait sa minuterie et les sondages s'additionneraient.
+let turn = 0;
+
 /** Interroge le serveur : vite pendant une tâche, rarement sinon. */
 async function poll() {
+    const mine = ++turn;
+    if (timer !== null) clearTimeout(timer);
     const { result } = await sendJson<LibraryTasks>("/api/libraries/tasks");
+    if (mine !== turn) return;
     const tasks = result?.data ?? null;
     let finished = false;
 
@@ -44,6 +51,7 @@ async function poll() {
         compteursLus = Date.now();
         await invalidate("app:libraries");
     }
+    if (mine !== turn) return;
 
     // Pochettes, portraits ou lot de tags en cours : suivis de près aussi
     // Vérification des artistes multiples aussi : son bilan s'affiche en direct (0.4).
@@ -64,6 +72,7 @@ export const libraryStore = {
             poll();
         }
         return () => {
+            turn++;
             if (timer !== null) clearTimeout(timer);
             timer = null;
         };
@@ -73,13 +82,11 @@ export const libraryStore = {
     poke() {
         if (timer === null) return;
         rapideJusqua = Date.now() + 8000;
-        clearTimeout(timer);
         poll();
     },
 
     /** Une tâche vient d'être lancée : on suit tout de suite. */
     refresh() {
-        if (timer !== null) clearTimeout(timer);
         rapideJusqua = Date.now() + 8000;
         libraryWriter.update((state) => ({ ...state, isImporting: true }));
         poll();

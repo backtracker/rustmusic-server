@@ -2,7 +2,7 @@
   import Icon from "@iconify/svelte";
   import { onMount } from "svelte";
   import { page } from "$app/state";
-  import { t, lang } from "$lib/i18n/i18n";
+  import { t, tc, lang } from "$lib/i18n/i18n";
   import { sendJson } from "$lib/api/json";
   import { refreshPlaylists } from "$lib/actions/playlist/PlaylistAction";
   import { forget } from "$lib/stores/mix/mix.store";
@@ -14,6 +14,8 @@
   import RuleGroup from "./RuleGroup.svelte";
   import { PRESETS, type Preset } from "./presets";
   import { fieldLabel, pruneGroup, type FieldOption, type Group, type Limit, type Vocabulary } from "./types";
+  import PlaylistLook from "$lib/components/playlist/popin/PlaylistLook.svelte";
+  import { failureOf } from "$lib/api/notify";
 
   /**
    * Composer une playlist intelligente (0.4).
@@ -82,7 +84,6 @@
       chargement = false;
       return;
     }
-    vocabulary = voc;
 
     // Les tags viennent s'ajouter aux champs bâtis. Ceux du recensement
     // seulement : proposer la liste théorique noierait les utiles.
@@ -99,7 +100,14 @@
     fields = [...voc.fields, ...tags];
 
     if (playlistId != null) {
-      const enregistrees = (await sendJson<(Group & { limit?: Limit | null }) | null>(`/api/playlists/smart/${playlistId}/rules`)).result?.data ?? null;
+      const lues = await sendJson<(Group & { limit?: Limit | null }) | null>(`/api/playlists/smart/${playlistId}/rules`);
+      // Règles illisibles : sans vocabulaire, rien ne s'enregistre par-dessus
+      erreur = failureOf(lues);
+      if (erreur !== null) {
+        chargement = false;
+        return;
+      }
+      const enregistrees = lues.result?.data ?? null;
       if (enregistrees) {
         group = { match: enregistrees.match, rules: enregistrees.rules };
         if (enregistrees.limit) limit = enregistrees.limit;
@@ -121,6 +129,7 @@
     if (group.rules.length === 0) {
       group = { match: "all", rules: [{ field: "rating", op: "gte", value: "4" }] };
     }
+    vocabulary = voc;
     chargement = false;
   }
 
@@ -160,7 +169,7 @@
       compte = c.result.data ?? 0;
     } else {
       compte = null;
-      erreur = c.error ?? Object.values(c.result?.errors ?? {})[0] ?? $t("forms.error_generic");
+      erreur = failureOf(c, $t("forms.error_generic"));
     }
     apercu = p.result?.valid ? (p.result.data ?? []).slice(0, 8) : [];
   }
@@ -212,21 +221,19 @@
     };
     const body = { name: name.trim(), color, icon: icon.id, rules: regles, is_mix: mix };
 
-    const { result, error } =
+    const outcome =
       playlistId != null
         ? await sendJson<unknown>(`/api/playlists/smart/${playlistId}`, "PUT", body)
         : await sendJson<number>("/api/playlists/smart", "POST", body);
     enregistrement = false;
 
-    if (!result?.valid) {
-      erreur = error ?? Object.values(result?.errors ?? {})[0] ?? $t("forms.error_generic");
-      return;
-    }
+    erreur = failureOf<unknown>(outcome, $t("forms.error_generic"));
+    if (erreur) return;
     // Les règles ont changé : le tirage du jour ne vaut plus.
     if (mix && playlistId != null) forget(`perso:${playlistId}`);
 
     await refreshPlaylists();
-    close(playlistId ?? (typeof result.data === "number" ? result.data : null));
+    close(playlistId ?? (typeof outcome.result?.data === "number" ? outcome.result.data : null));
   }
 </script>
 
@@ -256,28 +263,7 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-3.5">
-        <span class="text-[11px] font-bold uppercase tracking-[0.1em] text-(--rg-mu)">{$t("smart.color")}</span>
-        <div class="flex flex-wrap gap-2">
-          {#each PLAYLIST_COLORS as c, i (c)}
-            <button type="button" onclick={() => (colorIndex = i)} aria-label={$t("smart.color")} aria-pressed={colorIndex === i}
-                    class="w-6 h-6 rounded-full cursor-pointer transition-transform hover:scale-110
-                           {colorIndex === i ? 'ring-2 ring-offset-2 ring-(--rg-tx) ring-offset-(--rg-carte) scale-110' : ''}"
-                    style="background: {c}"></button>
-          {/each}
-        </div>
-        <span class="text-[11px] font-bold uppercase tracking-[0.1em] text-(--rg-mu)">{$t("smart.icon")}</span>
-        <div class="flex flex-wrap gap-1">
-          {#each PLAYLIST_ICONS as ic, i (ic.id)}
-            <button type="button" onclick={() => (iconIndex = i)} aria-label={$t(ic.cle)} title={$t(ic.cle)} aria-pressed={iconIndex === i}
-                    class="w-9 h-9 flex items-center justify-center rounded-xl cursor-pointer transition-colors
-                           {iconIndex === i ? 'text-white' : 'text-(--rg-mu) hover:bg-(--rg-hover) hover:text-(--rg-tx)'}"
-                    style={iconIndex === i ? `background: ${color}` : ""}>
-              <Icon icon={ic.id} width="18" />
-            </button>
-          {/each}
-        </div>
-      </div>
+      <PlaylistLook bind:colorIndex bind:iconIndex />
 
       <!-- Recettes : un point de départ en un clic, modifiable ensuite. -->
       <section>
@@ -318,7 +304,7 @@
                       class="relative h-18 flex flex-col items-center justify-center rounded-xl border cursor-pointer transition-colors
                              {limit.count === n ? 'border-(--rg-g) bg-(--rg-creux-on)' : 'border-(--rg-bd) bg-(--rg-creux) hover:border-(--rg-bd2)'}">
                 <span class="text-[22px] font-extrabold leading-none tabular-nums {limit.count === n ? 'text-(--rg-gtx)' : 'text-(--rg-tx)'}">{n}</span>
-                <span class="mt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-(--rg-mu)">{$t("library_head.tracks_n")}</span>
+                <span class="mt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-(--rg-mu)">{$tc(n, "library_head.tracks_one", "library_head.tracks_n")}</span>
                 {#if limit.count === n}
                   <Icon icon="material-symbols:check-circle-rounded" width="18" class="absolute top-2 right-2 text-(--rg-g)" />
                 {/if}
@@ -382,7 +368,7 @@
         {:else if compte !== null}
           <p class="flex items-baseline gap-2 text-(--rg-tx)">
             <span class="text-[22px] font-extrabold tabular-nums leading-none">{compte.toLocaleString($lang)}</span>
-            <span class="text-sm text-(--rg-tx2)">{$t(new Intl.PluralRules($lang).select(compte) === "one" ? "smart.matching_one" : "smart.matching_n")}</span>
+            <span class="text-sm text-(--rg-tx2)">{$lang !== "ru" && new Intl.PluralRules($lang).select(compte) === "one" ? $t("smart.matching_one") : $tc(compte, "smart.matching_one", "smart.matching_n")}</span>
           </p>
           {#if mix && compte === 0}
             <p class="mt-1 text-xs text-(--rg-am)">{$t("mix_view.empty_pool")}</p>

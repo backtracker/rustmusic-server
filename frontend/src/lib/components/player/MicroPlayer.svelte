@@ -98,7 +98,7 @@
         <div class="flex items-center gap-1.5 pl-3 pr-1.5 pb-3.5">
             <div class="flex-1 min-w-0">
                 {#if media?.kind !== "radio"}
-                    <PlayerProgressBar position={percent} onseek={(p) => duration && player.seek((p / 100) * duration)} />
+                    <PlayerProgressBar position={percent} disabled={!duration} onseek={(p) => duration && player.seek((p / 100) * duration)} />
                 {/if}
             </div>
             <MiniVolume buttonClass={topButton} placement="above" forceVertical />

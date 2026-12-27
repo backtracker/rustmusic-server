@@ -118,18 +118,13 @@ impl Controller {
             .map(drop)
     }
 
-    /// Formats acceptés (`http-get:*:audio/flac:*`…), vide si le lecteur ne le dit pas.
-    pub async fn sink_protocols(&self) -> Vec<String> {
-        let Some(url) = self.renderer.connection_manager.as_deref() else { return Vec::new() };
-        match call(&self.client, url, CONNECTION_MANAGER, "GetProtocolInfo", &[]).await {
-            Ok(body) => xml::text(&body, "Sink")
-                .unwrap_or_default()
-                .split(',')
-                .map(|p| p.trim().to_string())
-                .filter(|p| !p.is_empty())
-                .collect(),
-            Err(_) => Vec::new(),
-        }
+    /// Formats acceptés (`http-get:*:audio/flac:*`…), vide si le lecteur ne le dit pas ;
+    /// erreur s'il n'a pas répondu.
+    pub async fn sink_protocols(&self) -> Result<Vec<String>, String> {
+        let Some(url) = self.renderer.connection_manager.as_deref() else { return Ok(Vec::new()) };
+        let body = call(&self.client, url, CONNECTION_MANAGER, "GetProtocolInfo", &[]).await?;
+        let sinks = xml::text(&body, "Sink").unwrap_or_default();
+        Ok(sinks.split(',').map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).collect())
     }
 
     async fn av(&self, action: &str, args: &[(&str, &str)]) -> Result<String, String> {

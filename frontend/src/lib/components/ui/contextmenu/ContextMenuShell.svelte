@@ -9,6 +9,8 @@
 
   import { t } from "$lib/i18n/i18n";
   import { portal } from "$lib/utils/portal";
+  import { dialogFocus } from "$lib/utils/dialogFocus";
+  import { menuKeys } from "$lib/utils/menuKeys";
 
   let {
     x,
@@ -61,7 +63,7 @@
   <button type="button" class="fixed inset-0 z-9998 cursor-default" onclick={onclose}
           oncontextmenu={(e) => { e.preventDefault(); onclose(); }} aria-label={$t("menu.close_menu")}></button>
 
-  <div role="menu" tabindex="-1" oncontextmenu={(e) => e.preventDefault()}
+  <div use:dialogFocus use:menuKeys role="menu" tabindex="-1" oncontextmenu={(e) => e.preventDefault()}
        class="fixed z-9999 py-1.5 bg-(--rg-carte) dark:bg-(--rg-s2) border border-(--rg-bd) dark:border-[#2a312d]
               rounded-xl shadow-[0_18px_40px_rgba(0,0,0,0.18)] dark:shadow-[0_18px_40px_rgba(0,0,0,0.6)]
               {defilant ? 'overflow-x-hidden overflow-y-auto scrollbar-app max-h-[calc(100vh-16px)]' : 'overflow-hidden'} {classe}"

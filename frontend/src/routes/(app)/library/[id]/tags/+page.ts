@@ -2,6 +2,7 @@ import { get } from "svelte/store";
 import type { PageLoad } from "./$types";
 
 import { sendJson } from "$lib/api/json";
+import { fetchList } from "$lib/api/notify";
 import { versions } from "$lib/stores/library/versions.store";
 import { tagWorkshop } from "$lib/stores/library/tagWorkshop.store";
 import type { AlbumDetailRow, TrackListRow } from "$lib/types/response/library";
@@ -34,8 +35,8 @@ export const load: PageLoad = async ({ params, url, fetch, depends }) => {
         const set = get(tagWorkshop);
         if (set?.paths.length) {
             // Les fiches donnent les durées, utiles pour associer une source en ligne
-            const { result } = await sendJson<TrackListRow[]>("/api/playback/tracks", "POST", { paths: set.paths }, fetch);
-            const byPath = new Map((result?.data ?? []).map((t) => [t.path, t]));
+            const found = await fetchList<TrackListRow>("/api/playback/tracks", fetch, { paths: set.paths });
+            const byPath = new Map(found.map((t) => [t.path, t]));
             rows = set.paths.map((p) => byPath.get(p)).filter((t): t is TrackListRow => !!t);
             label = set.label;
             from = set.from;
@@ -43,7 +44,7 @@ export const load: PageLoad = async ({ params, url, fetch, depends }) => {
     }
 
     const paths = albumId ? rows.map((t) => t.path) : (get(tagWorkshop)?.paths ?? []);
-    const tracks = paths.length ? await sendJson<WorkshopTrack[]>("/api/tags/workshop", "POST", { paths }, fetch) : null;
+    const tracks = paths.length ? await fetchList<WorkshopTrack>("/api/tags/workshop", fetch, { paths }) : [];
 
-    return { album, rows, tracks: tracks?.result?.data ?? [], label, from };
+    return { album, rows, tracks, label, from };
 };

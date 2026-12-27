@@ -24,7 +24,12 @@ export const radioStore = {
 
     async refresh() {
         const [radios, recent] = await Promise.all([sendJson<SavedRadio[]>("/api/radios"), sendJson<SavedRadio[]>("/api/radios/recent")]);
-        writer.set({ radios: radios.result?.data ?? [], recent: recent.result?.data ?? [], loaded: true });
+        // Une panne garde ce qui est affiché
+        writer.update((s) => ({
+            radios: radios.result?.valid ? (radios.result.data ?? []) : s.radios,
+            recent: recent.result?.valid ? (recent.result.data ?? []) : s.recent,
+            loaded: true,
+        }));
     },
 
     async add(station: RadioStation) {

@@ -117,6 +117,10 @@ fn browse_library_root(library_id: i64, server_base_url: &str, language: &str) -
     fixed_response(didl.build(), 3)
 }
 
+/// Nombre d'éléments annoncé pour un menu, faute de le compter : bien des amplis n'ouvrent pas
+/// un dossier annoncé vide.
+const MENU_CHILDREN: u32 = 1;
+
 /// Helper : emit Artists / Albums / Folders sub-containers for a given library
 /// under `parent_id`. Used for both library roots and the auto-collapsed root.
 fn emit_library_children(didl: &mut DidlBuilder, library_id: i64, parent_id: &str, language: &str) {
@@ -124,21 +128,21 @@ fn emit_library_children(didl: &mut DidlBuilder, library_id: i64, parent_id: &st
         &format!("0/lib/{}/artists", library_id),
         parent_id,
         menu_title(Menu::Artists, language),
-        0,
+        MENU_CHILDREN,
         "object.container",
     );
     didl.add_container(
         &format!("0/lib/{}/albums", library_id),
         parent_id,
         menu_title(Menu::Albums, language),
-        0,
+        MENU_CHILDREN,
         "object.container",
     );
     didl.add_container(
         &format!("0/lib/{}/folders", library_id),
         parent_id,
         menu_title(Menu::Folders, language),
-        0,
+        MENU_CHILDREN,
         "object.container.storageFolder",
     );
 }
@@ -157,15 +161,18 @@ fn menu_title(menu: Menu, language: &str) -> &'static str {
         (Menu::Artists, "es") => "Artistas",
         (Menu::Artists, "de") => "Künstler",
         (Menu::Artists, "it") => "Artisti",
+        (Menu::Artists, "ru") => "Исполнители",
         (Menu::Artists, _) => "Artists",
         (Menu::Albums, "es") => "Álbumes",
         (Menu::Albums, "de") => "Alben",
         (Menu::Albums, "it") => "Album",
+        (Menu::Albums, "ru") => "Альбомы",
         (Menu::Albums, _) => "Albums",
         (Menu::Folders, "fr") => "Dossiers",
         (Menu::Folders, "es") => "Carpetas",
         (Menu::Folders, "de") => "Ordner",
         (Menu::Folders, "it") => "Cartelle",
+        (Menu::Folders, "ru") => "Папки",
         (Menu::Folders, _) => "Folders",
     }
 }
@@ -317,7 +324,7 @@ fn paginate<T>(items: &[T], start: u32, count: u32) -> &[T] {
     if start >= items.len() {
         return &[];
     }
-    let end = (start + effective_limit(count)).min(items.len());
+    let end = start.saturating_add(effective_limit(count)).min(items.len());
     &items[start..end]
 }
 
@@ -420,7 +427,7 @@ fn metadata_for(object_id: &str, server_base_url: &str, language: &str) -> Brows
         "0".to_string()
     };
     let mut didl = DidlBuilder::new(server_base_url.to_string());
-    didl.add_container(object_id, &parent, title, 0, "object.container");
+    didl.add_container(object_id, &parent, title, MENU_CHILDREN, "object.container");
     fixed_response(didl.build(), 1)
 }
 
@@ -481,6 +488,14 @@ mod tests {
         assert!(r.didl_xml.contains("<item ") && r.didl_xml.contains("Titre 3"));
     }
 
+    #[test]
+    fn everything_from_the_second_item_on() {
+        // « 0 » demandé : sans limite, à partir de n'importe quel élément
+        assert_eq!(paginate(&[1, 2, 3], 1, 0), [2, 3]);
+        assert_eq!(paginate(&[1, 2, 3], 1, 1), [2]);
+        assert!(paginate(&[1, 2, 3], 3, 0).is_empty());
+    }
+
     #[tokio::test]
     async fn a_container_announces_its_real_size() {
         let r = metadata("0/lib/1/albums/a1").await;
@@ -500,6 +515,7 @@ mod tests {
         assert_eq!(menu_title(Menu::Artists, "fr"), "Artistes");
         assert_eq!(menu_title(Menu::Folders, "en"), "Folders");
         assert_eq!(menu_title(Menu::Albums, "de"), "Alben");
+        assert_eq!(menu_title(Menu::Artists, "ru"), "Исполнители");
         // Langue inconnue : anglais.
         assert_eq!(menu_title(Menu::Folders, "pt"), "Folders");
     }

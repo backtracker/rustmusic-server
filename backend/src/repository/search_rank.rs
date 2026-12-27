@@ -1,6 +1,6 @@
-//! Classement des résultats de la recherche rapide : liés en `?5`, `?6` et `?7` aux
-//! requêtes qui cherchent `?1` (`%texte%`), ils font passer le nom exact, puis celui qui
-//! commence par le texte, puis celui dont un mot commence par lui, avant le reste.
+//! Classement des résultats de la recherche rapide : liés à côté du motif `%texte%`, ils font
+//! passer le nom exact, puis celui qui commence par le texte, puis celui dont un mot commence
+//! par lui, avant le reste.
 
 /// Texte exact, `texte%` et `% texte%`, en minuscules comme `search_term`.
 pub fn terms(search_term: &str) -> (String, String, String) {

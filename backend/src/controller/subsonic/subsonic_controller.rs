@@ -25,9 +25,15 @@ use crate::service::library::{catalog, genre_mix, library_management, search_ser
 use crate::service::scrobble::scrobble_accounts;
 use crate::service::playlist::{playlist_service, playlist_view};
 use crate::entity::library::library::Library;
+use crate::entity::playlist::playlist::Playlist;
+use crate::entity::search::search_result::SearchResult;
+use crate::request::library::library::TracksQuery;
+use crate::service::library::search_service::SearchLimits;
+use crate::utils::date::sql_datetime::SQL_DATETIME;
 use crate::query::album::album_list_row::AlbumListRow;
 use crate::query::track::track_list_row::TrackListRow;
 use crate::repository::library::library_access_repository::LibraryAccessRepository;
+use crate::repository::library::library_dirs_repository::LibraryDirRepository;
 use crate::repository::subsonic::{SubsonicCredential, SubsonicRepository};
 use crate::service::subsonic::subsonic_service::{Params, SubsonicError, authenticate, respond};
 use crate::utils::files::track_path;
@@ -41,6 +47,8 @@ struct Caller {
     profile_id: i64,
     login: String,
     libraries: Vec<Library>,
+    /// Dossiers de ses bibliothèques : chemins relatifs des morceaux.
+    roots: Vec<String>,
 }
 
 impl Caller {
@@ -89,7 +97,21 @@ fn served_as_is(row: &TrackListRow) -> bool {
     }
 }
 
-pub(crate) fn song(row: &TrackListRow) -> Value {
+/// Chemin relatif au dossier de la bibliothèque, jamais absolu ; le nom seul hors des dossiers.
+/// Piste CUE : le dossier de son fichier, un nom propre à la piste.
+fn song_path(row: &TrackListRow, roots: &[String]) -> String {
+    let relative = track_path::relative_to_roots(track_path::fs_path(&row.path), roots);
+    if !virtual_path::is_virtual(&row.path) {
+        return relative.unwrap_or_else(|| row.filename.clone());
+    }
+    let name = download_name(&row.path, "audio/flac");
+    match relative.as_deref().and_then(|r| r.rsplit_once('/')) {
+        Some((dir, _)) => format!("{dir}/{name}"),
+        None => name,
+    }
+}
+
+pub(crate) fn song(row: &TrackListRow, roots: &[String]) -> Value {
     let suffix = row.extension.trim_start_matches('.').to_ascii_lowercase();
     let mut song = json!({
         "id": format!("tr-{}", row.id),
@@ -103,7 +125,7 @@ pub(crate) fn song(row: &TrackListRow) -> Value {
         "discNumber": row.disc_number,
         "playCount": row.play_count,
         "created": row.created_at.to_rfc3339(),
-        "path": row.filename,
+        "path": song_path(row, roots),
     });
     let map = song.as_object_mut().expect("objet");
     let mut put = |key: &str, value: Value| {
@@ -142,7 +164,6 @@ pub(crate) fn song(row: &TrackListRow) -> Value {
         // Aucun fichier d'origine : un FLAC, de taille inconnue, au nom propre à la piste.
         put("suffix", json!("flac"));
         put("contentType", json!("audio/flac"));
-        put("path", json!(download_name(&row.path, "audio/flac")));
         map.remove("size");
     }
     song
@@ -312,43 +333,112 @@ async fn album_list(pool: &SqlitePool, caller: &Caller, params: &Params, key: &s
 
 async fn liked_tracks(pool: &SqlitePool, caller: &Caller) -> Result<Vec<TrackListRow>, SubsonicError> {
     let liked = playlist_service::get_tracks_liked(pool, caller.profile_id).await.map_err(db)?;
-    playlist_view::get_tracks_view_by_paths(pool, liked.into_iter().map(|l| l.path).collect()).await.map_err(db)
+    playlist_view::get_tracks_view_by_paths(pool, caller.profile_id, liked.into_iter().map(|l| l.path).collect()).await.map_err(db)
+}
+
+/// Une page demandée par `{sorte}Count` et `{sorte}Offset`.
+struct Page {
+    offset: usize,
+    count: usize,
+}
+
+impl Page {
+    fn of(params: &Params, kind: &str) -> Self {
+        let read = |suffix: &str, default: i64| params.number(&format!("{kind}{suffix}"), default).max(0) as usize;
+        Self { offset: read("Offset", 0), count: read("Count", 20) }
+    }
+
+    fn cut<T>(&self, items: impl Iterator<Item = T>) -> Vec<T> {
+        items.skip(self.offset).take(self.count).collect()
+    }
+}
+
+/// Requête vide de `search2`/`search3` (synchronisation de certaines applications) :
+/// tous les artistes, albums et morceaux, page par page.
+async fn browse_all(pool: &SqlitePool, caller: &Caller, params: &Params, key: &str) -> Outcome {
+    let libraries = caller.scope(params);
+    let (artist_page, album_page, song_page) = (Page::of(params, "artist"), Page::of(params, "album"), Page::of(params, "song"));
+
+    let mut artists = Vec::new();
+    if artist_page.count > 0 {
+        for library in &libraries {
+            for artist in catalog::get_artists(pool, *library).await.map_err(db)? {
+                let id = format!("ar-{library}-{}", artist.id);
+                artists.push(json!({ "id": id, "name": artist.name, "albumCount": artist.total_albums, "coverArt": id }));
+            }
+        }
+    }
+
+    let mut albums = if album_page.count > 0 { albums_in(pool, &libraries).await? } else { Vec::new() };
+    albums.sort_by_key(|a| a.title.to_lowercase());
+
+    // Les bibliothèques se suivent : le décalage s'use d'abord sur les premières.
+    let mut songs: Vec<Value> = Vec::new();
+    let mut skip = song_page.offset as i64;
+    for library in &libraries {
+        let left = song_page.count.saturating_sub(songs.len()) as i64;
+        if left == 0 {
+            break;
+        }
+        let page = catalog::get_tracks_paginated(pool, *library, skip, left, &TracksQuery::default()).await.map_err(db)?;
+        songs.extend(page.tracks.iter().map(|row| song(row, &caller.roots)));
+        skip = (skip - page.total).max(0);
+    }
+
+    Ok(json!({ key: { "artist": artist_page.cut(artists.into_iter()), "album": album_page.cut(albums.iter()).into_iter().map(album).collect::<Vec<_>>(), "song": songs } }))
 }
 
 async fn search(pool: &SqlitePool, caller: &Caller, params: &Params, key: &str) -> Outcome {
-    let query = params.get("query").unwrap_or("").trim_matches('"').to_string();
-    let counts = (params.number("artistCount", 20), params.number("albumCount", 20), params.number("songCount", 20));
-    let libraries = caller.scope(params);
-
-    // Requête vide (synchronisation de certaines applications) : tout, page par page
+    let query = params.get("query").unwrap_or("").trim_matches('"');
     if query.is_empty() {
-        let mut albums = albums_in(pool, &libraries).await?;
-        albums.sort_by_key(|a| a.title.to_lowercase());
-        let offset = params.number("albumOffset", 0).max(0) as usize;
-        let page: Vec<Value> = albums.iter().skip(offset).take(counts.1.max(0) as usize).map(album).collect();
-        return Ok(json!({ key: { "album": page } }));
+        return browse_all(pool, caller, params, key).await;
     }
 
-    let results = search_service::search(pool, query, Some(counts.0.max(counts.1).max(counts.2).clamp(1, 200)), caller.profile_id).await.map_err(db)?;
-    let mut artists = Vec::new();
-    let mut album_ids = Vec::new();
-    let mut track_ids = Vec::new();
-    for result in results.iter().filter(|r| r.library_id.is_none_or(|l| caller.owns(l))) {
-        match result.result_type.as_str() {
-            "artist" if (artists.len() as i64) < counts.0 => {
-                if let Some(library) = result.library_id {
-                    artists.push(json!({ "id": format!("ar-{library}-{}", result.id), "name": result.title, "coverArt": format!("ar-{library}-{}", result.id) }));
-                }
-            }
-            "album" if (album_ids.len() as i64) < counts.1 => album_ids.push(result.id.clone()),
-            "track" if (track_ids.len() as i64) < counts.2 => track_ids.push(result.id.clone()),
-            _ => {}
-        }
-    }
-    let all_albums = albums_in(pool, &libraries).await?;
+    let libraries = caller.scope(params);
+    let (artist_page, album_page, song_page) = (Page::of(params, "artist"), Page::of(params, "album"), Page::of(params, "song"));
+    // Une seule bibliothèque visée : le tri se fait ici, sur tous les résultats.
+    let filtered = libraries.len() < caller.libraries.len();
+    let limit = |page: &Page| if filtered { -1 } else { page.offset.saturating_add(page.count).min(100_000) as i64 };
+    let limits = SearchLimits { tracks: limit(&song_page), albums: limit(&album_page), artists: limit(&artist_page) };
+    let found = search_service::search_by_kind(pool, query, limits, caller.profile_id).await.map_err(db)?;
+    let in_scope = |r: &SearchResult| r.library_id.is_some_and(|l| libraries.contains(&l));
+
+    let artists: Vec<Value> = artist_page
+        .cut(found.artists.into_iter().filter(in_scope))
+        .into_iter()
+        .map(|r| {
+            let id = format!("ar-{}-{}", r.library_id.unwrap_or_default(), r.id);
+            json!({ "id": id, "name": r.title, "coverArt": id })
+        })
+        .collect();
+
+    let album_ids: Vec<String> = album_page.cut(found.albums.into_iter().filter(in_scope).map(|r| r.id));
+    let all_albums = if album_ids.is_empty() { Vec::new() } else { albums_in(pool, &libraries).await? };
     let albums: Vec<Value> = album_ids.iter().filter_map(|id| all_albums.iter().find(|a| &a.id == id)).map(album).collect();
-    let songs: Vec<Value> = SubsonicRepository::tracks_by_ids(pool, &track_ids).await.map_err(db)?.iter().map(song).collect();
+
+    let track_ids: Vec<String> = song_page.cut(found.tracks.into_iter().filter(in_scope).map(|r| r.id));
+    let songs: Vec<Value> = SubsonicRepository::tracks_by_ids(pool, &track_ids).await.map_err(db)?.iter().map(|row| song(row, &caller.roots)).collect();
     Ok(json!({ key: { "artist": artists, "album": albums, "song": songs } }))
+}
+
+/// Une date de la base (`CURRENT_TIMESTAMP`, UTC) au format ISO 8601 du protocole.
+fn iso_date(sql: &str) -> String {
+    chrono::NaiveDateTime::parse_from_str(sql, SQL_DATETIME).map_or_else(|_| sql.to_string(), |date| date.and_utc().to_rfc3339())
+}
+
+/// Une playlist telle que `getPlaylists` et `getPlaylist` la décrivent.
+fn playlist_entry(playlist: &Playlist, owner: &str) -> Value {
+    json!({
+        "id": format!("pl-{}", playlist.id),
+        "name": playlist.name,
+        "comment": playlist.description,
+        "owner": owner,
+        "public": false,
+        "songCount": playlist.track_count,
+        "duration": playlist.duration,
+        "created": iso_date(&playlist.created_at),
+        "changed": iso_date(playlist.updated_at.as_deref().unwrap_or(&playlist.created_at)),
+    })
 }
 
 async fn call(state: &AppState, caller: &Caller, method: &str, params: &Params) -> Outcome {
@@ -372,7 +462,7 @@ async fn call(state: &AppState, caller: &Caller, method: &str, params: &Params) 
         "getArtist" | "getMusicDirectory" if params.require("id")?.starts_with("ar-") => {
             let id = params.require("id")?;
             let (library, artist) = owned_artist(pool, caller, id).await?;
-            let info = catalog::get_artist(pool, artist.clone()).await.ok();
+            let info = catalog::get_artist(pool, artist.clone(), &[library]).await.ok();
             let albums: Vec<Value> = catalog::get_albums_by_artist(pool, library, artist).await.map_err(db)?.iter().map(album).collect();
             let name = info.map(|a| a.name).unwrap_or_default();
             Ok(if method == "getArtist" {
@@ -385,7 +475,7 @@ async fn call(state: &AppState, caller: &Caller, method: &str, params: &Params) 
             let id = params.require("id")?;
             let album_id = owned_album(pool, caller, id).await?;
             let detail = catalog::get_album(pool, album_id.clone()).await.map_err(|_| SubsonicError::not_found("Album"))?;
-            let songs: Vec<Value> = catalog::get_tracks_by_album(pool, detail.library_id, album_id).await.map_err(db)?.iter().map(song).collect();
+            let songs: Vec<Value> = catalog::get_tracks_by_album(pool, detail.library_id, album_id).await.map_err(db)?.iter().map(|row| song(row, &caller.roots)).collect();
             Ok(if method == "getAlbum" {
                 json!({ "album": {
                     "id": id, "name": detail.title, "artist": detail.artist, "artistId": format!("ar-{}-{}", detail.library_id, detail.artist_id),
@@ -396,7 +486,7 @@ async fn call(state: &AppState, caller: &Caller, method: &str, params: &Params) 
                 json!({ "directory": { "id": id, "name": detail.title, "parent": format!("ar-{}-{}", detail.library_id, detail.artist_id), "child": songs } })
             })
         }
-        "getSong" => Ok(json!({ "song": song(&owned_track(pool, caller, params.require("id")?).await?) })),
+        "getSong" => Ok(json!({ "song": song(&owned_track(pool, caller, params.require("id")?).await?, &caller.roots) })),
         "getAlbumList" => album_list(pool, caller, params, "albumList").await,
         "getAlbumList2" => album_list(pool, caller, params, "albumList2").await,
         "getRandomSongs" => {
@@ -407,7 +497,7 @@ async fn call(state: &AppState, caller: &Caller, method: &str, params: &Params) 
             }
             use rand::seq::SliceRandom;
             songs.shuffle(&mut rand::rng());
-            Ok(json!({ "randomSongs": { "song": songs.iter().take(size as usize).map(song).collect::<Vec<_>>() } }))
+            Ok(json!({ "randomSongs": { "song": songs.iter().take(size as usize).map(|row| song(row, &caller.roots)).collect::<Vec<_>>() } }))
         }
         "getGenres" => {
             let mut genres: BTreeMap<String, (i64, i64)> = BTreeMap::new();
@@ -428,12 +518,12 @@ async fn call(state: &AppState, caller: &Caller, method: &str, params: &Params) 
             for library in caller.scope(params) {
                 songs.extend(genre_mix::get_tracks_by_genre(pool, library, genre.clone()).await.map_err(db)?);
             }
-            Ok(json!({ "songsByGenre": { "song": songs.iter().skip(offset).take(count).map(song).collect::<Vec<_>>() } }))
+            Ok(json!({ "songsByGenre": { "song": songs.iter().skip(offset).take(count).map(|row| song(row, &caller.roots)).collect::<Vec<_>>() } }))
         }
         "search2" => search(pool, caller, params, "searchResult2").await,
         "search3" => search(pool, caller, params, "searchResult3").await,
         "getStarred" | "getStarred2" => {
-            let songs: Vec<Value> = liked_tracks(pool, caller).await?.iter().map(song).collect();
+            let songs: Vec<Value> = liked_tracks(pool, caller).await?.iter().map(|row| song(row, &caller.roots)).collect();
             let key = if method == "getStarred" { "starred" } else { "starred2" };
             Ok(json!({ key: { "song": songs, "album": [], "artist": [] } }))
         }
@@ -451,13 +541,15 @@ async fn call(state: &AppState, caller: &Caller, method: &str, params: &Params) 
         }
         "scrobble" => {
             let submission = params.get("submission") != Some("false");
-            for id in params.all("id") {
-                let track = owned_track(pool, caller, &id).await?;
+            // Un `time` par `id`, dans le même ordre (écoutes hors ligne envoyées d'un coup).
+            let times = params.all("time");
+            for (i, id) in params.all("id").iter().enumerate() {
+                let track = owned_track(pool, caller, id).await?;
                 if submission {
-                    if let Err(e) = catalog::mark_track_played(pool, track.path.clone()).await {
+                    if let Err(e) = catalog::mark_track_played(pool, caller.profile_id, track.path.clone()).await {
                         tracing::warn!("Subsonic : écoute de {} non comptée : {e}", track.path);
                     }
-                    let at = params.get("time").and_then(|t| t.parse::<i64>().ok()).map(|ms| ms / 1000).unwrap_or_else(|| chrono::Utc::now().timestamp());
+                    let at = times.get(i).and_then(|t| t.parse::<i64>().ok()).map(|ms| ms / 1000).unwrap_or_else(|| chrono::Utc::now().timestamp());
                     // Jamais en erreur : les envois ratés sont journalisés par le service.
                     let _ = scrobble_accounts::scrobble_listen(pool, caller.profile_id, track.path, at).await;
                 } else {
@@ -468,10 +560,7 @@ async fn call(state: &AppState, caller: &Caller, method: &str, params: &Params) 
         }
         "getPlaylists" => {
             let playlists = playlist_service::get_playlists(pool, caller.profile_id).await.map_err(db)?;
-            let list: Vec<Value> = playlists
-                .iter()
-                .map(|p| json!({ "id": format!("pl-{}", p.id), "name": p.name, "comment": p.description, "owner": caller.login, "public": false, "songCount": p.track_count, "duration": p.duration, "created": p.created_at, "changed": p.updated_at.clone().unwrap_or_else(|| p.created_at.clone()) }))
-                .collect();
+            let list: Vec<Value> = playlists.iter().map(|p| playlist_entry(p, &caller.login)).collect();
             Ok(json!({ "playlists": { "playlist": list } }))
         }
         "getPlaylist" => {
@@ -480,8 +569,11 @@ async fn call(state: &AppState, caller: &Caller, method: &str, params: &Params) 
             let playlist = playlist_service::get_playlist(pool, playlist_id).await.map_err(db)?;
             let rows = playlist_service::get_playlist_tracks(pool, playlist_id).await.map_err(db)?;
             let ids: Vec<String> = rows.into_iter().map(|r| r.library_track_id).collect();
-            let songs: Vec<Value> = SubsonicRepository::tracks_by_ids(pool, &ids).await.map_err(db)?.iter().map(song).collect();
-            Ok(json!({ "playlist": { "id": id, "name": playlist.name, "owner": caller.login, "public": false, "songCount": songs.len(), "duration": playlist.duration, "entry": songs } }))
+            let songs: Vec<Value> = SubsonicRepository::tracks_by_ids(pool, &ids).await.map_err(db)?.iter().map(|row| song(row, &caller.roots)).collect();
+            let mut entry = playlist_entry(&playlist, &caller.login);
+            entry["songCount"] = json!(songs.len());
+            entry["entry"] = json!(songs);
+            Ok(json!({ "playlist": entry }))
         }
         "getArtistInfo" | "getArtistInfo2" | "getAlbumInfo" | "getAlbumInfo2" => {
             let key = match method {
@@ -517,8 +609,8 @@ async fn cover(state: &AppState, caller: &Caller, params: &Params) -> Result<Res
     } else if id.starts_with("tr-") {
         owned_track(pool, caller, id).await?.thumbnail_path
     } else {
-        let (_, artist) = owned_artist(pool, caller, id).await?;
-        catalog::get_artist(pool, artist).await.ok().and_then(|a| a.thumbnail_path)
+        let (library, artist) = owned_artist(pool, caller, id).await?;
+        catalog::get_artist(pool, artist, &[library]).await.ok().and_then(|a| a.thumbnail_path)
     };
     let path = path.ok_or_else(|| SubsonicError::not_found("Pochette"))?;
 
@@ -551,7 +643,7 @@ async fn dispatch(state: AppState, method: String, query: Option<String>, header
         Ok(libraries) => libraries,
         Err(e) => return respond(json_format, Err(db(e))),
     };
-    let caller = Caller { profile_id: credential.profil_id, login: credential.login, libraries };
+    let mut caller = Caller { profile_id: credential.profil_id, login: credential.login, libraries, roots: Vec::new() };
 
     match method.as_str() {
         "stream" | "download" => {
@@ -575,8 +667,12 @@ async fn dispatch(state: AppState, method: String, query: Option<String>, header
                 ..StreamOptions::default()
             };
             if method == "stream" {
-                // Jamais en erreur : les envois ratés sont journalisés par le service.
-                let _ = scrobble_accounts::scrobble_now_playing(pool, caller.profile_id, track.path.clone()).await;
+                // À part : le son n'attend pas la réponse de ListenBrainz ou de Last.fm.
+                let (pool, profile, path) = (pool.clone(), caller.profile_id, track.path.clone());
+                tokio::spawn(async move {
+                    // Jamais en erreur : les envois ratés sont journalisés par le service.
+                    let _ = scrobble_accounts::scrobble_now_playing(&pool, profile, path).await;
+                });
             }
             let (source, client) = (track_path::track_ref(&track.path), karbon_audio::streaming::ClientFormats::browser());
             // Sans fichier d'origine, le téléchargement part du cache : complet, avec sa taille.
@@ -587,7 +683,14 @@ async fn dispatch(state: AppState, method: String, query: Option<String>, header
             served.unwrap_or_else(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Lecture impossible").into_response())
         }
         "getCoverArt" => cover(&state, &caller, &params).await.unwrap_or_else(|error| respond(json_format, Err(error))),
-        _ => respond(json_format, call(&state, &caller, &method, &params).await),
+        _ => {
+            // Lus une fois par requête ; sans eux, le nom du fichier seul.
+            caller.roots = LibraryDirRepository::paths_of_profile(pool, caller.profile_id).await.unwrap_or_else(|e| {
+                tracing::warn!("Subsonic : dossiers des bibliothèques illisibles : {e}");
+                Vec::new()
+            });
+            respond(json_format, call(&state, &caller, &method, &params).await)
+        }
     }
 }
 

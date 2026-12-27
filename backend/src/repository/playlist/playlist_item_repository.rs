@@ -1,47 +1,12 @@
 use sqlx::Error;
 
 use crate::entity::playlist::playlist::TrackRefRow;
-use crate::query::track::track_list_row::{TrackListRow, TRACK_VIEW_FROM, TRACK_VIEW_SELECT};
+use crate::query::track::track_list_row::{TrackListRow, track_view_sql};
 use crate::{entity::playlist::playlist_item::PlaylistItem, query::playlist::playlist_track_row::PlaylistTrackRow};
 
 pub struct PlaylistItemRepository;
 
 impl PlaylistItemRepository {
-
- pub async fn insert_playlist_item<'e, E>(
-        exec: E,
-        playlist_id: i64,
-        library_track_id: String,
-        sort_index: i64,
-    ) -> Result<PlaylistItem, Error>
-    where
-        E: sqlx::Executor<'e, Database = sqlx::Sqlite>
-    {
-        let item = sqlx::query_as::<_, PlaylistItem>(
-            r#"
-            INSERT INTO playlist_items (
-                playlist_id,
-                library_track_id,
-                sort_index
-            )
-            VALUES (?, ?, ?)
-            RETURNING
-                id,
-                playlist_id,
-                library_track_id,
-                sort_index,
-                created_at
-            "#,
-        )
-        .bind(playlist_id)
-        .bind(library_track_id)
-        .bind(sort_index)
-        .fetch_one(exec)
-        .await?;
-
-        Ok(item)
-    }
-
 
     pub async fn find_by_id<'e, E>(exec: E, id: i64) -> Result<Option<PlaylistItem>, Error>
     where
@@ -119,24 +84,6 @@ impl PlaylistItemRepository {
 
 
 
-    pub async fn get_next_sort_index<'e, E>(exec: E, playlist_id: i64) -> Result<i64, Error>
-    where
-        E: sqlx::Executor<'e, Database = sqlx::Sqlite>
-    {
-        let next_index: i64 = sqlx::query_scalar(
-            r#"
-            SELECT COALESCE(MAX(sort_index), -1) + 1
-            FROM playlist_items
-            WHERE playlist_id = ?
-            "#,
-        )
-        .bind(playlist_id)
-        .fetch_one(exec)
-        .await?;
-
-        Ok(next_index)
-    }
-
     /// Morceaux de la playlist, dans l'ordre.
     pub async fn track_ids<'e, E>(exec: E, playlist_id: i64) -> Result<Vec<String>, Error>
     where
@@ -208,6 +155,29 @@ impl PlaylistItemRepository {
             .map(|_| ())
     }
 
+    /// Ajoute à la suite, dans l'ordre reçu, les pistes de `track_ids` (tableau JSON) qui sont au
+    /// profil ; celles qui sont déjà dans la playlist n'y bougent pas. Rend le nombre d'ajouts.
+    pub async fn insert_all<'e, E>(exec: E, playlist_id: i64, track_ids: &str, profile_id: i64) -> Result<u64, Error>
+    where
+        E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
+    {
+        sqlx::query(
+            "INSERT OR IGNORE INTO playlist_items (playlist_id, library_track_id, sort_index)
+             SELECT ?1, lt.id, (SELECT COALESCE(MAX(sort_index), -1) + 1 FROM playlist_items WHERE playlist_id = ?1) + asked.key
+               FROM json_each(?2) asked
+               JOIN library_tracks lt ON lt.id = asked.value
+               JOIN library l ON l.id = lt.library_id
+              WHERE l.profil_id = ?3
+           ORDER BY asked.key",
+        )
+        .bind(playlist_id)
+        .bind(track_ids)
+        .bind(profile_id)
+        .execute(exec)
+        .await
+        .map(|done| done.rows_affected())
+    }
+
     /// Dans chaque playlist qui contient une des pistes `old`, met `new` d'un bloc à la place de la
     /// première et retire les autres. Rend le nombre de playlists touchées.
     pub async fn replace_tracks(conn: &mut sqlx::SqliteConnection, old: &[String], new: &[String]) -> Result<usize, Error> {
@@ -244,14 +214,14 @@ impl PlaylistItemRepository {
     where
         E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
     {
-        let sql = format!(
-            "{TRACK_VIEW_SELECT}
-             {TRACK_VIEW_FROM}
-             INNER JOIN playlist_items pi ON pi.library_track_id = lt.id
+        sqlx::query_as::<_, TrackListRow>(track_view_sql(
+            "INNER JOIN playlist_items pi ON pi.library_track_id = lt.id
              WHERE pi.playlist_id = ?
-             ORDER BY pi.sort_index ASC, pi.id ASC"
-        );
-        sqlx::query_as::<_, TrackListRow>(sqlx::AssertSqlSafe(sql)).bind(playlist_id).fetch_all(exec).await
+             ORDER BY pi.sort_index ASC, pi.id ASC",
+        ))
+        .bind(playlist_id)
+        .fetch_all(exec)
+        .await
     }
 
 }

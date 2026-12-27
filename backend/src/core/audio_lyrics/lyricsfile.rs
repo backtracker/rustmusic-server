@@ -123,9 +123,14 @@ struct Row {
     text: String,
 }
 
+/// Blocs imbriqués acceptés : le format en a trois. Au-delà le fichier est abîmé ou
+/// forgé, et le suivre épuiserait la pile.
+const MAX_DEPTH: usize = 16;
+
 struct Reader {
     rows: Vec<Row>,
     at: usize,
+    depth: usize,
 }
 
 impl Reader {
@@ -139,7 +144,7 @@ impl Reader {
                 Row { indent: l.len() - text.len(), text: text.trim_end().to_string() }
             })
             .collect();
-        Self { rows, at: 0 }
+        Self { rows, at: 0, depth: 0 }
     }
 
     /// Ligne utile suivante : ni vide, ni commentaire, ni séparateur de document.
@@ -162,7 +167,13 @@ impl Reader {
     }
 
     fn block(&mut self, indent: usize) -> Option<Value> {
-        if is_item(&self.peek()?.text) { self.sequence(indent) } else { self.mapping(indent) }
+        if self.depth == MAX_DEPTH {
+            return None;
+        }
+        self.depth += 1;
+        let value = if is_item(&self.peek()?.text) { self.sequence(indent) } else { self.mapping(indent) };
+        self.depth -= 1;
+        value
     }
 
     fn sequence(&mut self, indent: usize) -> Option<Value> {
@@ -429,6 +440,11 @@ plain: |
         assert_eq!(parse(src), None);
         let src = "version: '1.0'\nmetadata: {}\nlines:\n  - start_ms: 0\n    words:\n      - text: 'Hel'\n        start_ms: 0\n      - text: 'lo'\n        start_ms: 300\n";
         assert_eq!(parse(src).unwrap().lines[0].text, "Hello");
+    }
+
+    #[test]
+    fn endless_nesting_is_refused() {
+        assert_eq!(parse(&format!("version: '1.0'\nlines:\n{}x", "- ".repeat(200_000))), None);
     }
 
     #[test]

@@ -106,7 +106,7 @@ règles :
    Docker interne) : sinon un client pourrait prétendre venir en HTTPS.
 
 Déclarez le proxy dans `TRUSTED_PROXIES` pour que l'IP réelle des clients apparaisse
-dans **Réglages › Appareils** et dans l'historique de connexion.
+dans **Réglages › Appareils** et dans l'historique de connexion. L'historique est gardé 90 jours.
 
 Le streaming (morceaux, radios) est long : le proxy ne doit ni le mettre en tampon,
 ni le couper au bout de 60 s.

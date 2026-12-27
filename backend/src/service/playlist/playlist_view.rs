@@ -65,20 +65,24 @@ pub async fn get_playlist_tracks_view(
 /// Sert les titres aimés et l'historique, qui désignent leurs morceaux par
 /// chemin. Un fichier absent de la bibliothèque n'a pas de ligne à rendre : il
 /// disparaît simplement de la vue tableau, qui n'a de toute façon aucune de ses
-/// colonnes à afficher.
+/// colonnes à afficher. Seules comptent les bibliothèques du profil ; un fichier rangé
+/// dans deux d'entre elles ne sort qu'une fois.
 pub async fn get_tracks_view_by_paths(
     pool: &SqlitePool,
+    profile_id: i64,
     paths: Vec<String>,
 ) -> Result<Vec<TrackListRow>, String> {
     if paths.is_empty() {
         return Ok(Vec::new());
     }
 
-    let found_items = LibraryTrackRepository::find_views_by_paths(pool, &paths)
+    let found_items = LibraryTrackRepository::find_views_by_paths(pool, profile_id, &paths)
         .await
         .map_err(|e| format!("Pistes par chemin : {e}"))?;
 
-    Ok(arrange_by(found_items, &paths, |t| t.path.clone()))
+    let mut tracks = arrange_by(found_items, &paths, |t| t.path.clone());
+    tracks.dedup_by(|a, b| a.path == b.path);
+    Ok(tracks)
 }
 
 /// Remplit des identifiants en conservant l'ordre demandé.

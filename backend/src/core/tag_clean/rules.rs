@@ -114,52 +114,47 @@ fn featuring(text: &str) -> String {
     out
 }
 
-/// Position et longueur de la prochaine variante de « featuring ».
+/// Position et longueur de la prochaine variante de « featuring », la première du texte.
 ///
 /// Le point final fait partie de la correspondance quand il est là. Sans ça,
 /// `feat.` se faisait reconnaître comme `feat` — dont le point suivant n'est
 /// pas alphanumérique, donc frontière de mot valide — et devenait `feat..`.
 fn find_featuring(text: &str) -> Option<(usize, usize)> {
-    let lower = text.to_lowercase();
-    let bytes = lower.as_bytes();
+    // L'ASCII seul : `to_lowercase` change la longueur de certaines lettres (« İ »),
+    // et les positions trouvées ne vaudraient plus dans le texte d'origine.
+    let lower = text.to_ascii_lowercase();
+    ["featuring", "feat", "ft"]
+        .iter()
+        .filter_map(|needle| find_variant(text, &lower, needle))
+        .min_by_key(|(start, _)| *start)
+}
 
-    // Du plus long au plus court : « featuring » d'abord, sinon on ne
-    // remplacerait que son préfixe « feat ».
-    for needle in ["featuring", "feat", "ft"] {
-        let mut from = 0usize;
-        while let Some(found) = lower[from..].find(needle) {
-            let start = from + found;
-            let mut end = start + needle.len();
+/// Première occurrence d'une variante, en mot entier et pas déjà écrite `feat.`.
+fn find_variant(text: &str, lower: &str, needle: &str) -> Option<(usize, usize)> {
+    let is_word = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+    let mut from = 0usize;
+    while let Some(found) = lower[from..].find(needle) {
+        let start = from + found;
+        let mut end = start + needle.len();
 
-            // Frontière avant : sans elle, « Defeat » serait mutilé.
-            let before_ok = start == 0
-                || !lower[..start]
-                    .chars()
-                    .next_back()
-                    .is_some_and(|c| c.is_alphanumeric());
+        // Frontière avant : sans elle, « Defeat » serait mutilé.
+        let before_ok = !is_word(lower[..start].chars().next_back());
 
-            // Le point appartient à la variante : « feat. » se remplace en
-            // entier, pas seulement ses quatre premières lettres.
-            if bytes.get(end) == Some(&b'.') {
-                end += 1;
-            }
-
-            // Frontière après : « Feature » ne doit pas passer pour « feat ».
-            let after_ok = end >= lower.len()
-                || !lower[end..]
-                    .chars()
-                    .next()
-                    .is_some_and(|c| c.is_alphanumeric());
-
-            if before_ok && after_ok {
-                // Déjà sous la forme voulue : on passe, sinon on tournerait en
-                // rond en la remplaçant par elle-même.
-                if &text[start..end] != "feat." {
-                    return Some((start, end - start));
-                }
-            }
-            from = end.max(start + 1);
+        // Le point appartient à la variante : « feat. » se remplace en
+        // entier, pas seulement ses quatre premières lettres.
+        if lower.as_bytes().get(end) == Some(&b'.') {
+            end += 1;
         }
+
+        // Frontière après : « Feature » ne doit pas passer pour « feat ».
+        let after_ok = !is_word(lower[end..].chars().next());
+
+        // Déjà sous la forme voulue : on passe, sinon on tournerait en
+        // rond en la remplaçant par elle-même.
+        if before_ok && after_ok && &text[start..end] != "feat." {
+            return Some((start, end - start));
+        }
+        from = end;
     }
     None
 }
@@ -275,6 +270,12 @@ mod tests {
         assert_eq!(apply("Titre FT. Angèle", &r), "Titre feat. Angèle");
         assert_eq!(apply("Titre Featuring Angèle", &r), "Titre feat. Angèle");
         assert_eq!(apply("Titre Feat Angèle", &r), "Titre feat. Angèle");
+    }
+
+    #[test]
+    fn every_variant_of_a_title_is_replaced_whatever_the_alphabet() {
+        assert_eq!(apply("A ft. B feat C", &[Rule::Featuring]), "A feat. B feat. C");
+        assert_eq!(apply("İİİ ft é", &[Rule::Featuring]), "İİİ feat. é");
     }
 
     #[test]

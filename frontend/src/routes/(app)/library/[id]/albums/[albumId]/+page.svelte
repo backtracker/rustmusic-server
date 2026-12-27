@@ -5,10 +5,10 @@
 // par le menu « … » de l'album.
 import Icon from "@iconify/svelte";
 import { goto } from "$app/navigation";
-import { t, lang } from "$lib/i18n/i18n";
+import { t, tc, lang } from "$lib/i18n/i18n";
 import { sendJson } from "$lib/api/json";
 import { sendOrToast } from "$lib/api/notify";
-import { listenDuration } from "$lib/utils/date";
+import { formatLongDate, listenDuration } from "$lib/utils/date";
 import { formatSize, formatNumber } from "$lib/utils/format";
 import { bestQuality } from "$lib/utils/audioFormat";
 import { groupTracks } from "$lib/utils/selectionGroups";
@@ -17,15 +17,13 @@ import { readLocal, writeLocal } from "$lib/utils/storage";
 import { sortKey, comparerNaturel, discOrder } from "$lib/utils/sortKey";
 import { handleTracksPlay } from "$lib/actions/library/PlayAction";
 import { liked } from "$lib/stores/playlist/like.store";
-import { pinsStore } from "$lib/stores/library/pins.store";
 import { ordreAlbums } from "$lib/stores/library/albumOrder.store";
 import { versions } from "$lib/stores/library/versions.store";
 import { selectionStore } from "$lib/stores/library/selection.store";
 import { viewMode } from "$lib/stores/library/viewMode.store";
-import { rowDensity } from "$lib/stores/library/rowDensity.store";
 import { trackPrefs } from "$lib/stores/library/trackColumns.store";
 import { toasts } from "$lib/stores/ui/popin/toast/toast.store";
-import { shownKeys, resolveColumns, readWidths, resetTagCache, sortTracks, type SortDir } from "$lib/config/trackColumns";
+import { shownKeys, resolveColumns, readWidths, sortTracks, sortArrow, type SortDir } from "$lib/config/trackColumns";
 import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
 import ImgZoom from "$lib/components/ui/tools/ImgZoom.svelte";
 import QualityBadge from "$lib/components/ui/text/QualityBadge.svelte";
@@ -67,21 +65,14 @@ const plusieurs = $derived((groupe?.offers.length ?? 0) > 1);
 const seuls = $derived.by(() => {
   const noms = tracks.map((x) => $versions.mark(x)).filter((m) => m && !m.several).map((m) => soundName(m!.sound, $t));
   if (!noms.length || noms.some((n) => n !== noms[0])) return null;
-  return $t(noms.length === 1 ? "versions.only_note_one" : "versions.only_note_n", { n: noms.length, name: noms[0] });
+  return $tc(noms.length, "versions.only_note_one", "versions.only_note_n", { n: noms.length, name: noms[0] });
 });
 let defilement = $state<HTMLDivElement | null>(null);
 
-// Les épingles de la bibliothèque : le menu de l'album dit « Épingler » ou « Retirer ».
-$effect(() => {
-  if ($pinsStore.libraryId !== libraryId) pinsStore.load(libraryId);
-});
-
-// Un autre album : tri d'origine, haut de page, cache des tags vidé.
+// Un autre album : tri d'origine, haut de page.
 let albumVu: string | null = null;
 $effect(() => {
   const id = album?.id ?? null;
-  void tracks;
-  resetTagCache();
   if (id === albumVu) return;
   albumVu = id;
   tri = null;
@@ -112,7 +103,7 @@ const menuTracks = async () => (album ? groupTracks("album", libraryId, album.id
 const duree = $derived(tracks.reduce((s, x) => s + (x.duration ?? 0), 0) || album?.total_duration || 0);
 const poids = $derived(tracks.reduce((s, x) => s + (x.file_size ?? x.size ?? 0), 0));
 const nbTitres = $derived(tracks.length || album?.total_tracks || 0);
-const titresLibelle = $derived(`${formatNumber(nbTitres)} ${$t(nbTitres === 1 ? "library_head.tracks_one" : "library_head.tracks_n")}`);
+const titresLibelle = $derived(`${formatNumber(nbTitres)} ${$tc(nbTitres, "library_head.tracks_one", "library_head.tracks_n")}`);
 const qualite = $derived(bestQuality(tracks));
 
 // Genres des titres (l'album n'en porte qu'un), chacun mène à sa page.
@@ -152,7 +143,7 @@ const fiche = $derived.by(() => {
 const sortie = $derived.by(() => {
   if (fiche.date) {
     const d = new Date(fiche.date.slice(0, 10) + "T12:00:00");
-    if (!isNaN(d.getTime())) return $t("album_view.released_on", { d: d.toLocaleDateString($lang, { day: "numeric", month: "long", year: "numeric" }) });
+    if (!isNaN(d.getTime())) return $t("album_view.released_on", { d: formatLongDate(d, $lang) });
   }
   return album?.year ? $t("album_view.released_in", { d: album.year }) : null;
 });
@@ -176,8 +167,7 @@ const dossier = $derived.by(() => {
 const tousAimes = $derived(tracks.length > 0 && tracks.every((x) => $liked.paths.has(x.path)));
 async function toggleFavorite() {
   const aimer = !tousAimes;
-  // Seuls les titres qui changent d'état sont envoyés au serveur.
-  await Promise.all(tracks.filter((x) => $liked.paths.has(x.path) !== aimer).map((x) => liked.toggle(x.path)));
+  if (!(await liked.setAll(tracks.map((x) => x.path), aimer))) return;
   toasts.push({ type: "success", title: $t(aimer ? "album_view.fav_added" : "album_view.fav_removed"), message: album?.title ?? "" });
 }
 
@@ -198,7 +188,6 @@ function changeSort(cle: string) {
     sens = "asc";
   }
 }
-const sortArrow = (cle: string) => (tri === cle ? (sens === "asc" ? "material-symbols:arrow-upward-rounded" : "material-symbols:arrow-downward-rounded") : null);
 
 // Dans l'ordre du disque, un album en plusieurs disques se lit disque par disque.
 const disques = $derived.by(() => {
@@ -420,14 +409,14 @@ const albumType = $derived(album && ["single", "ep", "compilation"].includes(alb
 
   <!-- ─── Titres ─── -->
   <div class="flex flex-wrap items-center gap-2.5 pt-1 pb-3.5">
-    <span class="mr-auto text-[13px] text-(--rg-mu)"><b class="font-semibold text-(--rg-tx2)">{formatNumber(nbTitres)}</b> {$t(nbTitres === 1 ? "library_head.tracks_one" : "library_head.tracks_n")}{#if duree}{" · "}{listenDuration(duree, $t)}{/if}</span>
+    <span class="mr-auto text-[13px] text-(--rg-mu)"><b class="font-semibold text-(--rg-tx2)">{formatNumber(nbTitres)}</b> {$tc(nbTitres, "library_head.tracks_one", "library_head.tracks_n")}{#if duree}{" · "}{listenDuration(duree, $t)}{/if}</span>
 
     {#if tracks.length > 1}
       <SegmentedControl variant="discret" label={$t("common.sort")} value={tri ?? "n"} onchange={changeSort}
                         options={[
                           { value: "n", label: $t("album_view.sort_number") },
-                          { value: "title", label: $t("album_view.sort_title"), after: sortArrow("title") },
-                          { value: "duration", label: $t("album_view.sort_duration"), after: sortArrow("duration") },
+                          { value: "title", label: $t("album_view.sort_title"), after: sortArrow("title", tri, sens) },
+                          { value: "duration", label: $t("album_view.sort_duration"), after: sortArrow("duration", tri, sens) },
                         ]} />
     {/if}
     {#if grille}
@@ -475,7 +464,7 @@ const albumType = $derived(album && ["single", "ep", "compilation"].includes(alb
 
   {#if autresAlbums.length > 0}
     <CarouselSection titre={album.artist ? $t("album_view.other_albums", { a: album.artist }) : $t("album_view.other_albums_same")}
-                     sousTitre={`${formatNumber(autresAlbums.length)} ${$t(autresAlbums.length === 1 ? "library_head.albums_one" : "library_head.albums_n")}`}
+                     sousTitre={`${formatNumber(autresAlbums.length)} ${$tc(autresAlbums.length, "library_head.albums_one", "library_head.albums_n")}`}
                      {grille} items={autresAlbums} cle={(a) => a.id} carte={carteAlbum} ligne={ligneAlbum} extra={triAutresSeg} reinit={triAutres} />
   {/if}
   {#if similaires.length > 0}

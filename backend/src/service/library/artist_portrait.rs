@@ -4,21 +4,27 @@
 
 use serde::Serialize;
 use sqlx::SqlitePool;
-use std::path::PathBuf;
 
+use crate::app::platform::paths::covers_dir;
 use crate::repository::artist::artist_repository::ArtistRepository;
 use crate::repository::library::composer_repository::ComposerRepository;
 use crate::service::library::composer;
 use crate::utils::http::command_reply::CommandError;
 use crate::utils::http::public_url::{is_public_url, public_redirects, PublicResolver};
-use crate::utils::library::image_fetch::{download, search_first, PORTRAIT_FETCH};
+use crate::utils::library::image_fetch::{download, first_image, PORTRAIT_FETCH};
 use crate::utils::library::thumbnail_helper::save_artist_image;
 
-pub(crate) fn portraits_dir() -> PathBuf {
-    let mut folder = crate::app::platform::paths::app_data_dir();
-    folder.push("covers");
-    folder.push("artists");
-    folder
+/// Enregistre un portrait et ses miniatures. Réduire une grande image occupe un cœur un bon
+/// moment : hors de la boucle asynchrone.
+pub(crate) async fn save_portrait(name: String, bytes: Vec<u8>) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || save_artist_image(&covers_dir().join("artists"), &name, &bytes))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Le fichier du portrait trouvé en ligne, stable d'une passe à l'autre.
+fn portrait_file(artist_id: &str) -> String {
+    format!("artist_{}.jpg", artist_id.replace('-', ""))
 }
 
 pub(crate) fn client_deezer(seconds: u64) -> Result<reqwest::Client, String> {
@@ -33,8 +39,7 @@ const PORTRAIT_FIELDS: &[&str] = &["picture_xl", "picture_big", "picture_medium"
 /// Portrait Deezer d'un nom : `Ok(None)` introuvable, `Err` passager (réseau, quota, téléchargement).
 pub(crate) async fn deezer_portrait(client: &reqwest::Client, name: &str) -> Result<Option<Vec<u8>>, String> {
     let url = format!("https://api.deezer.com/search/artist?q={}&limit=1", urlencoding::encode(name));
-    let Some(image) = search_first(client, &url, PORTRAIT_FIELDS).await? else { return Ok(None) };
-    download(client, &image).await.map(Some).ok_or_else(|| "téléchargement".to_string())
+    first_image(client, &url, PORTRAIT_FIELDS).await
 }
 
 /// Ce qu'une passe de récupération rapporte à l'interface.
@@ -61,30 +66,19 @@ pub async fn fetch_artist_image(
         None => {}
     }
 
-    let client = client_deezer(3)?;
-    let url = format!("https://api.deezer.com/search/artist?q={}&limit=1", urlencoding::encode(&artist_name));
-    let image = match search_first(&client, &url, PORTRAIT_FIELDS).await {
-        Ok(Some(image)) => image,
-        Ok(None) => {
-            ArtistRepository::update_image_url(pool, &artist_id, "")
-                .await
-                .map_err(|e| format!("Mise à jour du portrait impossible : {}", e))?;
-            return Ok(None);
-        }
+    let image_url = match deezer_portrait(&client_deezer(3)?, &artist_name).await {
+        Ok(Some(bytes)) => save_portrait(portrait_file(&artist_id), bytes).await?,
+        Ok(None) => String::new(),
+        // Panne passagère : rien d'enregistré, la prochaine visite réessaiera.
         Err(e) => {
             tracing::warn!("[portraits] '{}' : {}", artist_name, e);
             return Ok(None);
         }
     };
-
-    // Téléchargement raté : rien d'enregistré, la prochaine visite réessaiera.
-    let Some(bytes) = download(&client, &image).await else { return Ok(None) };
-    let name = format!("artist_{}.jpg", artist_id.replace('-', ""));
-    let path_part = save_artist_image(&portraits_dir(), &name, &bytes)?;
-    ArtistRepository::update_image_url(pool, &artist_id, &path_part)
+    ArtistRepository::update_image_url(pool, &artist_id, &image_url)
         .await
         .map_err(|e| format!("Mise à jour du portrait impossible : {}", e))?;
-    Ok(Some(path_part))
+    Ok(Some(image_url).filter(|url| !url.is_empty()))
 }
 
 /// Portraits manquants, en lot, avec progression. `force` : relance aussi les artistes
@@ -116,7 +110,6 @@ pub async fn fetch_all_artist_images(
     }
 
     let client = client_deezer(5)?;
-    let folder = portraits_dir();
     let mut found: u32 = 0;
     let mut errors: u32 = 0;
 
@@ -126,30 +119,22 @@ pub async fn fetch_all_artist_images(
         }
         crate::app::events::emit("artist-image-progress", serde_json::json!({ "current": i, "total": total, "name": artist.name }));
 
-        let url = format!("https://api.deezer.com/search/artist?q={}&limit=1", urlencoding::encode(&artist.name));
-        match search_first(&client, &url, PORTRAIT_FIELDS).await {
+        match deezer_portrait(&client, &artist.name).await {
             Ok(None) => {
                 if let Err(e) = ArtistRepository::update_image_url(pool, &artist.id, "").await {
                     tracing::warn!("[portraits] '{}' : absence de portrait non enregistrée : {e}", artist.name);
                 }
             }
-            Ok(Some(image)) => {
-                let name = format!("artist_{}.jpg", artist.id.replace('-', ""));
-                let saved = match download(&client, &image).await {
-                    Some(bytes) => save_artist_image(&folder, &name, &bytes).ok(),
-                    None => None,
-                };
-                match saved {
-                    Some(path_part) => {
-                        found += 1;
-                        if let Err(e) = ArtistRepository::update_image_url(pool, &artist.id, &path_part).await {
-                            tracing::warn!("[portraits] '{}' : portrait non enregistré : {e}", artist.name);
-                        }
-                        crate::app::events::emit("artist-image-ready", serde_json::json!({ "artist_id": artist.id, "image_url": path_part }));
+            Ok(Some(bytes)) => match save_portrait(portrait_file(&artist.id), bytes).await {
+                Ok(path_part) => {
+                    found += 1;
+                    if let Err(e) = ArtistRepository::update_image_url(pool, &artist.id, &path_part).await {
+                        tracing::warn!("[portraits] '{}' : portrait non enregistré : {e}", artist.name);
                     }
-                    None => errors += 1,
+                    crate::app::events::emit("artist-image-ready", serde_json::json!({ "artist_id": artist.id, "image_url": path_part }));
                 }
-            }
+                Err(_) => errors += 1,
+            },
             Err(e) => {
                 // Laissé à NULL : il sera recherché à la prochaine passe.
                 errors += 1;
@@ -175,7 +160,7 @@ pub async fn fetch_all_artist_images(
                     tracing::warn!("[portraits] compositeur '{}' : absence de portrait non enregistrée : {e}", name);
                 }
             }
-            Ok(Some(bytes)) => match save_artist_image(&folder, &composer::photo_file(name), &bytes) {
+            Ok(Some(bytes)) => match save_portrait(composer::photo_file(name), bytes).await {
                 Ok(path_part) => {
                     found += 1;
                     if let Err(e) = composer::save_photo(pool, name, &path_part).await {
@@ -231,19 +216,19 @@ fn client(seconds: u64) -> Result<reqwest::Client, String> {
 }
 
 /// Enregistre l'image (miniatures comprises), met la base à jour et prévient l'interface.
-async fn store(pool: &SqlitePool, artist_id: &str, bytes: &[u8]) -> Result<String, CommandError> {
-    image::guess_format(bytes).map_err(|_| CommandError::invalid("file_not_image", "Ce fichier n'est pas une image."))?;
+async fn store(pool: &SqlitePool, artist_id: &str, bytes: Vec<u8>) -> Result<String, CommandError> {
+    image::guess_format(&bytes).map_err(|_| CommandError::invalid("file_not_image", "Ce fichier n'est pas une image."))?;
     // Nom neuf à chaque fois : l'ancien fichier reste en cache dans l'interface.
     let name = format!("artist_{}_{}.jpg", artist_id.replace('-', ""), chrono::Utc::now().timestamp_millis());
-    let path = save_artist_image(&portraits_dir(), &name, bytes)?;
+    let path = save_portrait(name, bytes).await?;
     ArtistRepository::update_image_url(pool, artist_id, &path).await.map_err(|e| e.to_string())?;
     crate::app::events::emit("artist-image-ready", serde_json::json!({ "artist_id": artist_id, "image_url": path }));
     Ok(path)
 }
 
 pub async fn set_artist_image(pool: &SqlitePool, artist_id: String, image_path: String) -> Result<String, CommandError> {
-    let bytes = std::fs::read(&image_path).map_err(|e| format!("{image_path} : {e}"))?;
-    store(pool, &artist_id, &bytes).await
+    let bytes = tokio::fs::read(&image_path).await.map_err(|e| format!("{image_path} : {e}"))?;
+    store(pool, &artist_id, bytes).await
 }
 
 /// Une image choisie parmi les résultats de `search_artist_portraits`.
@@ -252,7 +237,7 @@ pub async fn apply_artist_image_url(pool: &SqlitePool, artist_id: String, url: S
         return Err(CommandError::invalid("image_url_refused", "Adresse d'image refusée : seules les images publiques en https sont acceptées."));
     }
     let bytes = download(&client(15)?, &url).await.ok_or_else(|| CommandError::unavailable("image_download_failed", "Téléchargement de l'image impossible."))?;
-    store(pool, &artist_id, &bytes).await
+    store(pool, &artist_id, bytes).await
 }
 
 /// Sans portrait : "" (cherché sans résultat), que les passes Deezer ne reprennent pas, sauf « Relancer ».
@@ -335,6 +320,7 @@ fn music_hint(lang: &str) -> &'static str {
         "es" => "música",
         "de" => "Musik",
         "it" => "musica",
+        "ru" => "музыка",
         _ => "music",
     }
 }

@@ -10,6 +10,8 @@
 //!
 //! D'où [`FieldEdit`], qui rend l'intention explicite à la lecture du code.
 
+use karbon_audio::tags::TagKey;
+
 /// Ce qu'on veut faire d'un champ.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum FieldEdit<T> {
@@ -185,23 +187,37 @@ pub struct TagEdit {
 }
 
 impl TagEdit {
+    /// Les champs de texte qu'on sait corriger.
+    pub const KEYS: [TagKey; 12] = [
+        TagKey::Title, TagKey::Artist, TagKey::Album, TagKey::AlbumArtist, TagKey::Date, TagKey::Genre,
+        TagKey::Comment, TagKey::Composer, TagKey::TrackNumber, TagKey::TrackTotal, TagKey::DiscNumber, TagKey::DiscTotal,
+    ];
+
     /// Vrai si aucune modification n'est demandée — auquel cas on ne touche
     /// pas au fichier du tout. Réécrire un fichier « pour rien » est le
     /// meilleur moyen de le corrompre sans raison.
     pub fn is_empty(&self) -> bool {
-        !self.title.is_change()
-            && !self.artist.is_change()
-            && !self.album.is_change()
-            && !self.album_artist.is_change()
-            && !self.year.is_change()
-            && !self.genre.is_change()
-            && !self.comment.is_change()
-            && !self.composer.is_change()
-            && !self.track_number.is_change()
-            && !self.total_tracks.is_change()
-            && !self.disc_number.is_change()
-            && !self.total_discs.is_change()
-            && !self.images.is_change()
+        self.changed_keys().is_empty() && !self.images.is_change()
+    }
+
+    /// Les champs de texte que cette modification touche.
+    pub fn changed_keys(&self) -> Vec<TagKey> {
+        // Dans l'ordre de `KEYS`.
+        let changed = [
+            self.title.is_change(),
+            self.artist.is_change(),
+            self.album.is_change(),
+            self.album_artist.is_change(),
+            self.year.is_change(),
+            self.genre.is_change(),
+            self.comment.is_change(),
+            self.composer.is_change(),
+            self.track_number.is_change(),
+            self.total_tracks.is_change(),
+            self.disc_number.is_change(),
+            self.total_discs.is_change(),
+        ];
+        Self::KEYS.into_iter().zip(changed).filter_map(|(key, changed)| changed.then_some(key)).collect()
     }
 }
 

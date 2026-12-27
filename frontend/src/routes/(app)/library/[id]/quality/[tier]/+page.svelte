@@ -3,15 +3,13 @@
 // celle d'un genre : mosaïque et chiffres, ce que contient le niveau (groupes, formats,
 // genres, époques), puis ses albums, ses morceaux ou ses artistes (`?vue=`).
 import { page } from "$app/state";
-import { goto } from "$app/navigation";
 import { untrack } from "svelte";
-import { t } from "$lib/i18n/i18n";
+import { t, tc } from "$lib/i18n/i18n";
 import { formatNumber, formatSize } from "$lib/utils/format";
 import { listenDuration } from "$lib/utils/date";
-import { sortKey, comparerNaturel } from "$lib/utils/sortKey";
 import { tierAccent } from "$lib/utils/quality";
 import { genreBars, eraBars, formatBars, yearSpan } from "$lib/utils/trackBreakdown";
-import { resetTagCache, sortTracks, type SortDir } from "$lib/config/trackColumns";
+import { sortTracks, type SortDir } from "$lib/config/trackColumns";
 import { selectionStore } from "$lib/stores/library/selection.store";
 import { handleTracksPlay, handleAlbumsMix } from "$lib/actions/library/PlayAction";
 import CoverImg from "$lib/components/ui/image/CoverImg.svelte";
@@ -22,10 +20,11 @@ import RoundButton from "$lib/components/ui/button/RoundButton.svelte";
 import ChipLink from "$lib/components/ui/link/ChipLink.svelte";
 import ViewModeSwitch from "$lib/components/ui/input/ViewModeSwitch.svelte";
 import SelectionToggle from "$lib/components/ui/selection/SelectionToggle.svelte";
-import CollectionBrowser, { type TriAlbums } from "$lib/components/library/common/CollectionBrowser.svelte";
+import CollectionBrowser from "$lib/components/library/common/CollectionBrowser.svelte";
 import { filterAlbums, filterTracks, readPageFilters, writePageFilters } from "$lib/utils/pageFilters";
 import BarsCard, { type Barre } from "$lib/components/library/common/BarsCard.svelte";
-import type { ArtistListRow as Artist } from "$lib/types/response/library";
+import { setAddressParam } from "$lib/utils/address";
+import { byPresence, sortAlbums, type AlbumSort } from "$lib/utils/collection";
 
 let { data } = $props();
 
@@ -39,12 +38,11 @@ const albumsF = $derived(filterAlbums(data.albums, filtres));
 const k = $derived(data.tierKey ?? "unknown");
 
 let defilement = $state<HTMLDivElement | null>(null);
-// Un autre niveau ou groupe : la sélection, le cache des tags et le défilement repartent de zéro.
+// Un autre niveau ou groupe : la sélection et le défilement repartent de zéro.
 $effect(() => {
-  void data.tracks;
+  void [libraryId, data.tierKey, data.groupe];
   untrack(() => {
     selectionStore.stop();
-    resetTagCache();
     defilement?.scrollTo({ top: 0 });
   });
 });
@@ -57,37 +55,22 @@ const surTitre = $derived(data.groupe == null
 const lienNiveau = $derived(`/library/${libraryId}/quality/${k}`);
 
 // ─── Albums et artistes ───
-const byTitle = (x: string, y: string) => comparerNaturel.compare(sortKey(x), sortKey(y));
-let triAlbums = $state<TriAlbums>("year");
-const albumsTries = $derived(
-  [...albumsF].sort((x, y) =>
-    triAlbums === "title" ? byTitle(x.title, y.title)
-    : triAlbums === "artist" ? byTitle(x.artist ?? "", y.artist ?? "") || (y.year ?? 0) - (x.year ?? 0)
-    : (y.year ?? 0) - (x.year ?? 0) || byTitle(x.title, y.title)),
-);
-const artistes = $derived.by((): Artist[] => {
-  const n = new Map<string, number>();
-  for (const x of tracks) if (x.artist_id) n.set(x.artist_id, (n.get(x.artist_id) ?? 0) + 1);
-  const parId = new Map(data.allArtists.map((a) => [a.id, a]));
-  return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => parId.get(id)).filter((a): a is Artist => !!a);
-});
+let triAlbums = $state<AlbumSort>("year");
+const albumsTries = $derived(sortAlbums(albumsF, triAlbums));
+const artistes = $derived(byPresence(tracks.map((x) => x.artist_id), data.allArtists));
 
 const vue = $derived.by(() => {
   const v = page.url.searchParams.get("vue");
   return v === "morceaux" || v === "artistes" || v === "albums" ? v : "albums";
 });
-function setVue(v: string) {
-  const url = new URL(page.url.href);
-  url.searchParams.set("vue", v);
-  goto(url.pathname + url.search, { replaceState: true, noScroll: true, keepFocus: true });
-}
+const setVue = (v: string) => setAddressParam(page.url, "vue", v);
 
 let tri = $state<string>("title");
 let sens = $state<SortDir>("asc");
 const tries = $derived(sortTracks(tracks, tri, sens));
 
 // ─── Chiffres ───
-const plural = (n: number, un: string, n_: string) => $t(n === 1 ? un : n_);
+const plural = (n: number, un: string, n_: string) => $tc(n, un, n_);
 const duree = $derived(tracks.reduce((s, x) => s + (x.duration ?? 0), 0));
 const taille = $derived(tracks.reduce((s, x) => s + (x.size ?? 0), 0));
 const periode = $derived(yearSpan(tracks));
@@ -114,7 +97,7 @@ const epoques = $derived(eraBars(tracks, libraryId, $t, $t("quality_view.undated
        style="--h: {niveau?.tier.hue ?? 230}; --c: {niveau?.tier.chroma ?? 0.15}">
     {#if pochettes.length >= 4}
       <div class="absolute inset-0 grid grid-cols-2 grid-rows-2 gap-0.5">
-        {#each pochettes as p (p)}<CoverImg path={p} alt="" class="w-full h-full object-cover" />{/each}
+        {#each pochettes as p, i (i)}<CoverImg path={p} alt="" class="w-full h-full object-cover" />{/each}
       </div>
     {:else if pochettes.length > 0}
       <CoverImg path={pochettes[0]} alt="" class="absolute inset-0 w-full h-full object-cover" />
@@ -156,7 +139,7 @@ const epoques = $derived(eraBars(tracks, libraryId, $t, $t("quality_view.undated
         <p class="text-[15px] text-(--rg-tx2)">{$t(`quality_view.rule_${k}`)}</p>
 
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] text-(--rg-mu)">
-          <span><b class="font-bold text-(--rg-tx)">{formatNumber(data.albums.length)}</b> {plural(data.albums.length, "library_head.albums_one", "library_head.albums_n")}</span>
+          <span><b class="font-bold text-(--rg-tx)">{formatNumber(albumsF.length)}</b> {plural(albumsF.length, "library_head.albums_one", "library_head.albums_n")}</span>
           <span class="text-(--rg-mu2)">·</span>
           <span><b class="font-bold text-(--rg-tx)">{formatNumber(tracks.length)}</b> {plural(tracks.length, "library_head.tracks_one", "library_head.tracks_n")}</span>
           {#if artistes.length}
@@ -180,8 +163,8 @@ const epoques = $derived(eraBars(tracks, libraryId, $t, $t("quality_view.undated
         <div class="flex flex-wrap items-center gap-2.5 mt-2">
           <PlayButton label={$t("artist_view.play_all")} disabled={!tracks.length} onclick={() => handleTracksPlay(tries, false, libraryId)} />
           <RoundButton icon="material-symbols:shuffle-rounded" title={$t("album_view.shuffle")} disabled={!tracks.length} onclick={() => handleTracksPlay(tracks, true, libraryId)} />
-          <RoundButton icon="material-symbols:auto-awesome-motion-outline-rounded" title={$t("quality_view.mix", { name: titre })} disabled={!data.albums.length}
-                       onclick={() => handleAlbumsMix(libraryId, data.albums.map((a) => a.id), data.sounds)} />
+          <RoundButton icon="material-symbols:auto-awesome-motion-outline-rounded" title={$t("quality_view.mix", { name: titre })} disabled={!albumsF.length}
+                       onclick={() => handleAlbumsMix(libraryId, albumsF.map((a) => a.id), data.sounds)} />
           <div class="flex flex-wrap gap-1.5 ml-1.5 @max-[760px]:ml-0">
             {#if data.groupe != null}
               <ChipLink href={lienNiveau} label={$t("quality_view.in_tier", { name: nomNiveau })} title={nomNiveau} />

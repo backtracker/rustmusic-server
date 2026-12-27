@@ -12,6 +12,7 @@
   import { fade } from "svelte/transition";
   import { t } from "$lib/i18n/i18n";
   import { sendJson } from "$lib/api/json";
+  import { failureOf } from "$lib/api/notify";
 
   type AuditReport = { scanned: number; groups: AuditGroup[] };
 
@@ -32,16 +33,17 @@
     run(libraryId);
   });
 
+  let turn = 0;
   async function run(id: number) {
+    const mine = ++turn;
     loading = true;
     error = null;
-    const { result, error: failure } = await sendJson<AuditReport>(`/api/libraries/${id}/audit`);
+    const outcome = await sendJson<AuditReport>(`/api/libraries/${id}/audit`);
+    // Une autre bibliothèque demandée entre-temps : son relevé arrive.
+    if (mine !== turn) return;
     loading = false;
-    if (!result?.valid || !result.data) {
-      error = failure ?? Object.values(result?.errors ?? {})[0] ?? null;
-      return;
-    }
-    report = result.data;
+    error = failureOf(outcome);
+    if (outcome.result?.valid) report = outcome.result.data;
   }
 
   const sections = $derived(

@@ -9,11 +9,9 @@
 
 use axum::Json;
 use axum::extract::{Multipart, Path, Query, State};
-use karbon::error::{AppError, AppResult};
+use karbon::error::AppError;
 use karbon::http::AppState;
 use karbon::security::AuthGuard;
-use serde_json::Value;
-
 use crate::entity::audio_lyrics::lyrics::SaveFormat;
 use crate::service::tags::{lyrics_service, metadata_lookup, rename_service, tag_batch, tag_editor, tag_image};
 use crate::repository::library::library_dirs_repository::LibraryDirRepository;
@@ -22,21 +20,13 @@ use crate::request::tags::tags::{
     PatternRequest, RenameApplyRequest, RenamePreviewRequest, SourceQuery, WriteBatchRequest, WriteEachRequest,
     WriteTagsRequest,
 };
-use crate::security::guard::{ActiveProfil, ensure_library, ensure_path};
+use crate::security::guard::{ActiveProfil, ensure_library, ensure_path, ensure_paths};
 use crate::validator::{path, url};
 use crate::utils::http::command_reply::{Reply, json, invalid, ok, refused};
 use crate::utils::http::uploaded_file::{uploaded_file, Upload};
 
 /// Poids maximal d'une image envoyée.
 const IMAGE_MAX_BYTES: usize = 20 * 1024 * 1024;
-
-/// Tous les fichiers doivent être dans les bibliothèques du profil.
-async fn ensure_paths(state: &AppState, profil: &ActiveProfil, paths: &[String]) -> AppResult<()> {
-    for file in paths {
-        ensure_path(state, profil, file).await?;
-    }
-    Ok(())
-}
 
 /// Lecture bloquante (fichier, image) hors de la boucle asynchrone.
 async fn blocking<T: Send + 'static>(task: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
@@ -66,7 +56,15 @@ impl TagsController {
     #[karbon::get("/writable")]
     async fn writable(State(state): State<AppState>, profil: ActiveProfil, Query(q): Query<PathQuery>) -> Reply {
         ensure_path(&state, &profil, &q.path).await?;
-        ok(tag_editor::can_write_tags(q.path))
+        ok(tag_editor::can_write_tags(&q.path))
+    }
+
+    /// Parmi ces fichiers, ceux qui savent recevoir des tags. Aucun n'est ouvert : une sélection
+    /// peut compter des milliers de morceaux.
+    #[karbon::post("/writable")]
+    async fn writable_paths(State(state): State<AppState>, profil: ActiveProfil, Json(payload): Json<PathsRequest>) -> Reply {
+        ensure_paths(&state, &profil, &payload.paths).await?;
+        ok(payload.paths.into_iter().filter(|path| tag_editor::can_write_tags(path)).collect::<Vec<_>>())
     }
 
     /// L'atelier : tags et vignette de chaque fichier, en une passe.
@@ -81,7 +79,7 @@ impl TagsController {
     async fn write(State(state): State<AppState>, profil: ActiveProfil, auth: AuthGuard, Json(payload): Json<WriteTagsRequest>) -> Reply {
         auth.require_role("ROLE_ADMIN")?;
         ensure_path(&state, &profil, &payload.path).await?;
-        json(tag_editor::write_track_tags(state.db.pool(), payload.path, payload.edit).await)
+        json(tag_editor::write_track_tags(state.db.pool(), profil.id, payload.path, payload.edit).await)
     }
 
     /// Les mêmes tags sur plusieurs fichiers ; rend l'identifiant du lot.
@@ -104,8 +102,8 @@ impl TagsController {
     /// Progression d'un lot : dernier avancement, puis bilan une fois fini.
     #[karbon::get("/batch/{job_id}")]
     async fn batch(_profil: ActiveProfil, Path(job_id): Path<String>) -> Reply {
-        let of_job = |event: &str| crate::app::events::latest(event).filter(|e| e.get("job_id").and_then(Value::as_str) == Some(job_id.as_str()));
-        ok(serde_json::json!({ "progress": of_job("batch-progress"), "done": of_job("batch-done") }))
+        let (progress, done) = tag_batch::batch_status(&job_id);
+        ok(serde_json::json!({ "progress": progress, "done": done }))
     }
 
     #[karbon::delete("/batch/{job_id}")]
@@ -215,7 +213,7 @@ impl TagsController {
     #[karbon::get("/lyrics/translations")]
     async fn lyrics_translations(State(state): State<AppState>, profil: ActiveProfil, Query(q): Query<PathQuery>) -> Reply {
         ensure_path(&state, &profil, &q.path).await?;
-        let found = crate::core::audio_lyrics::sidecar::read_translations(&q.path);
+        let found = blocking(move || Ok(crate::core::audio_lyrics::sidecar::read_translations(&q.path))).await.map_err(AppError::Internal)?;
         ok(found.into_iter().map(|(lang, content)| serde_json::json!({ "lang": lang, "content": content })).collect::<Vec<_>>())
     }
 
@@ -265,5 +263,51 @@ impl TagsController {
     #[karbon::post("/metadata/albums/{album_id}/match")]
     async fn metadata_match(_profil: ActiveProfil, Path(album_id): Path<String>, Json(payload): Json<MatchAlbumRequest>) -> Reply {
         json(metadata_lookup::metadata_match_album(payload.source, album_id, payload.tracks).await)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::body::{Body, to_bytes};
+    use axum::http::{Request, StatusCode};
+    use serde_json::{Value, json};
+    use tower::ServiceExt;
+
+    use super::*;
+    use crate::request::client::ClientInfo;
+    use crate::service::auth::AuthService;
+    use crate::test_support::TestServer;
+
+    async fn writable(state: &AppState, token: &str, paths: Value) -> (StatusCode, Value) {
+        let request = Request::post("/tags/writable")
+            .header("content-type", "application/json")
+            .header("authorization", format!("Bearer {token}"))
+            .body(Body::from(json!({ "paths": paths }).to_string()))
+            .unwrap();
+        let router = axum::Router::new().nest(TagsController::prefix(), TagsController::router()).with_state(state.clone());
+        let response = router.oneshot(request).await.unwrap();
+        let status = response.status();
+        let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    /// Les fichiers n'existent pas sur le disque : la réponse ne tient qu'à leur nom.
+    #[tokio::test]
+    async fn the_writable_files_of_a_selection_are_sorted_without_opening_them() {
+        let server = TestServer::with_admin().await;
+        let (state, pool) = (&server.state, server.state.db.pool());
+        let profil = server.add_profil("user-1", "Moi").await;
+        sqlx::query("INSERT INTO library (id, profil_id, name) VALUES (1, ?, 'B')").bind(profil).execute(pool).await.unwrap();
+        for (id, path) in [("f1", "/m/a.flac"), ("f2", "/m/b.iso"), ("f3", "/m/c.mp3")] {
+            sqlx::query("INSERT INTO library_files (id, library_id, path, filename, extension, size) VALUES (?, 1, ?, 'x', 'x', 1)").bind(id).bind(path).execute(pool).await.unwrap();
+        }
+        let token = AuthService::open_session(state, "user-1", "david", &ClientInfo::default()).await.unwrap().access_token;
+
+        let (status, body) = writable(state, &token, json!(["/m/c.mp3", "/m/b.iso", "/m/a.flac"])).await;
+        assert_eq!((status, &body["data"]), (StatusCode::OK, &json!(["/m/c.mp3", "/m/a.flac"])));
+
+        let (status, _) = writable(state, &token, json!(["/m/a.flac", "/etc/passwd"])).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "un fichier hors du profil");
+        server.cleanup().await;
     }
 }

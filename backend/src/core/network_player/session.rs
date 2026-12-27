@@ -5,8 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
-
+use std::time::{Duration, Instant};
 
 use super::control::{is_unreachable, Controller, TransportState};
 use super::didl::{self, TrackMeta};
@@ -18,8 +17,9 @@ use crate::utils::files::track_path::{fs_path, is_virtual};
 
 /// Cadence d'interrogation du lecteur.
 const POLL: Duration = Duration::from_millis(500);
-/// Sans réponse pendant ce nombre de tours (~5 s), le lecteur est déclaré perdu.
-const LOST_AFTER: u32 = 10;
+/// Sans réponse pendant ce temps, le lecteur est déclaré perdu. En durée, pas en tours : débranché,
+/// chaque demande met plusieurs secondes à échouer.
+const LOST_AFTER: Duration = Duration::from_secs(10);
 
 #[derive(Clone)]
 struct Loaded {
@@ -46,6 +46,8 @@ struct State {
     user_stopped: bool,
     saw_playing: bool,
     ended_sent: bool,
+    /// Muet et introuvable sur le réseau ; il peut revenir.
+    lost: bool,
 }
 
 static STATE: Mutex<State> = Mutex::new(State {
@@ -61,7 +63,10 @@ static STATE: Mutex<State> = Mutex::new(State {
     user_stopped: false,
     saw_playing: false,
     ended_sent: false,
+    lost: false,
 });
+/// Compte les passages à la piste préparée faits par le lecteur lui-même.
+static ADVANCES: AtomicU64 = AtomicU64::new(0);
 /// Change à chaque chargement : l'ancienne boucle d'interrogation s'arrête.
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 /// Change à chaque suite annoncée : une préparation dépassée n'est pas envoyée.
@@ -76,7 +81,6 @@ fn state() -> std::sync::MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Un lecteur réseau est-il la sortie choisie ?
 /// Chemin fictif d'une radio diffusée vers le lecteur (pas un fichier).
 pub const LIVE_PATH: &str = "radio:live";
 
@@ -113,55 +117,59 @@ fn transport() -> Result<Controller, String> {
 
 /// Lance `path` sur le lecteur.
 pub async fn play(path: PathBuf) -> Result<(), String> {
-    let result = start(path).await;
+    let (ctl, generation) = begin().await?;
+    finish(start(ctl, generation, path).await)
+}
+
+/// Un nouveau morceau (ou une radio) commence : le lecteur qui jouera, et le numéro de ce chargement.
+async fn begin() -> Result<(Controller, u64), String> {
+    let chosen = controller()?;
+    // Numéro pris tout de suite : un arrêt pendant la recherche du groupe périme ce chargement.
+    let generation = GENERATION.fetch_add(1, Ordering::Relaxed) + 1;
+    // Le groupe Sonos a pu changer depuis le dernier morceau : on redemande.
+    let ctl = match super::sonos::coordinator(chosen.renderer()).await {
+        Some(coordinator) => Controller::new(coordinator),
+        None => chosen,
+    };
+    {
+        let mut s = state();
+        s.transport = Some(ctl.clone());
+        s.wanted_next = None;
+    }
+    crate::app::events::emit("playback-preparing", true);
+    Ok((ctl, generation))
+}
+
+/// Un échec efface l'attente affichée par l'interface.
+fn finish(result: Result<(), String>) -> Result<(), String> {
     if result.is_err() {
         crate::app::events::emit("playback-preparing", false);
     }
     result
 }
 
-async fn start(path: PathBuf) -> Result<(), String> {
-    let chosen = controller()?;
-    // Le groupe Sonos a pu changer depuis le dernier morceau : on redemande.
-    let ctl = match super::sonos::coordinator(chosen.renderer()).await {
-        Some(coordinator) => Controller::new(coordinator),
-        None => chosen,
-    };
-    state().transport = Some(ctl.clone());
-    let generation = GENERATION.fetch_add(1, Ordering::Relaxed) + 1;
-    crate::app::events::emit("playback-preparing", true);
+/// Ce qui joue change : l'état repart de zéro.
+fn set_current(loaded: Loaded, duration: f64) {
+    let mut s = state();
+    s.current = Some(loaded);
+    s.next = None;
+    s.position = 0.0;
+    s.duration = duration;
+    s.paused = false;
+    s.user_stopped = false;
+    s.saw_playing = false;
+    s.ended_sent = false;
+    s.lost = false;
+}
 
+async fn start(ctl: Controller, generation: u64, path: PathBuf) -> Result<(), String> {
     let (loaded, meta, didl) = prepare(&ctl, &path).await?;
     // Une lecture plus récente a été demandée pendant la préparation.
     if GENERATION.load(Ordering::Relaxed) != generation {
         return Ok(());
     }
-    {
-        let mut s = state();
-        s.current = Some(loaded.clone());
-        s.next = None;
-        s.position = 0.0;
-        s.duration = meta.duration.unwrap_or(0.0);
-        s.paused = false;
-        s.user_stopped = false;
-        s.saw_playing = false;
-        s.ended_sent = false;
-    }
-
-    let ctl = match load(&ctl, &loaded.url, &didl, generation).await {
-        Ok(()) => ctl,
-        // Injoignable : retrouvé sur le réseau (adresse ou port changés), un nouvel essai.
-        Err(e) if is_unreachable(&e) => {
-            tracing::warn!("📡 {} injoignable ({e}), recherche sur le réseau", ctl.renderer().name);
-            let fresh = rediscover(&ctl).await.ok_or(e)?;
-            load(&fresh, &loaded.url, &didl, generation).await?;
-            fresh
-        }
-        Err(e) => return Err(e),
-    };
-    if GENERATION.load(Ordering::Relaxed) != generation {
-        return Ok(());
-    }
+    set_current(loaded.clone(), meta.duration.unwrap_or(0.0));
+    let Some(ctl) = load_or_rediscover(ctl, &loaded.url, &didl, generation).await? else { return Ok(()) };
     tracing::info!("📡 Lecture sur {} : {}", ctl.renderer().name, path.display());
 
     // Suite annoncée pendant le chargement : préparée maintenant, si l'enchaînement est voulu.
@@ -175,6 +183,30 @@ async fn start(path: PathBuf) -> Result<(), String> {
 
     tokio::spawn(poll(ctl, generation));
     Ok(())
+}
+
+/// Charge l'adresse et la joue ; injoignable, le lecteur est cherché sur le réseau (adresse ou
+/// port changés) pour un nouvel essai. Rend le lecteur qui joue, `None` si un arrêt ou une
+/// autre lecture ont été demandés entre-temps.
+async fn load_or_rediscover(ctl: Controller, url: &str, didl: &str, generation: u64) -> Result<Option<Controller>, String> {
+    let ctl = match load(&ctl, url, didl, generation).await {
+        Ok(()) => ctl,
+        Err(e) if is_unreachable(&e) => {
+            tracing::warn!("📡 {} injoignable ({e}), recherche sur le réseau", ctl.renderer().name);
+            let fresh = rediscover(&ctl).await.ok_or(e)?;
+            load(&fresh, url, didl, generation).await?;
+            fresh
+        }
+        Err(e) => return Err(e),
+    };
+    if GENERATION.load(Ordering::Relaxed) == generation {
+        return Ok(Some(ctl));
+    }
+    // L'arrêt a pu arriver au lecteur avant notre « lecture » : il est redit.
+    if state().user_stopped {
+        let _ = ctl.stop().await;
+    }
+    Ok(None)
 }
 
 /// Adresse puis lecture. Certains lecteurs refusent une nouvelle adresse en pleine lecture :
@@ -218,15 +250,11 @@ async fn rediscover(ctl: &Controller) -> Option<Controller> {
 /// Radio sur le lecteur : il lit lui-même le flux (ni différé, ni titre ICY côté RustMusic).
 /// Un Sonos veut ses radios MP3 en `x-rincon-mp3radio://` (il gère alors le flux sans fin).
 pub async fn play_stream(url: &str, station: &str, codec: Option<&str>, logo: Option<&str>) -> Result<(), String> {
-    let chosen = controller()?;
-    let ctl = match super::sonos::coordinator(chosen.renderer()).await {
-        Some(coordinator) => Controller::new(coordinator),
-        None => chosen,
-    };
-    state().transport = Some(ctl.clone());
-    let generation = GENERATION.fetch_add(1, Ordering::Relaxed) + 1;
-    crate::app::events::emit("playback-preparing", true);
+    let (ctl, generation) = begin().await?;
+    finish(start_stream(ctl, generation, url, station, codec, logo).await)
+}
 
+async fn start_stream(ctl: Controller, generation: u64, url: &str, station: &str, codec: Option<&str>, logo: Option<&str>) -> Result<(), String> {
     let codec = codec.unwrap_or("mp3").to_ascii_lowercase();
     let sonos = ctl.renderer().manufacturer.to_ascii_lowercase().contains("sonos");
     let uri = match url.split_once("://") {
@@ -242,24 +270,11 @@ pub async fn play_stream(url: &str, station: &str, codec: Option<&str>, logo: Op
         _ => "audio/mpeg",
     };
     let didl = super::didl::broadcast(station, &uri, mime, logo);
-    {
-        let mut s = state();
-        s.current = Some(Loaded { path: PathBuf::from(LIVE_PATH), url: uri.clone() });
-        s.next = None;
-        s.wanted_next = None;
-        s.position = 0.0;
-        s.duration = 0.0;
-        s.paused = false;
-        s.user_stopped = false;
-        s.saw_playing = false;
-        s.ended_sent = false;
+    if GENERATION.load(Ordering::Relaxed) != generation {
+        return Ok(());
     }
-    if let Err(e) = ctl.set_uri(&uri, &didl).await {
-        tracing::debug!("📡 Nouvelle adresse refusée, arrêt puis nouvel essai : {e}");
-        let _ = ctl.stop().await;
-        ctl.set_uri(&uri, &didl).await?;
-    }
-    ctl.play().await?;
+    set_current(Loaded { path: PathBuf::from(LIVE_PATH), url: uri.clone() }, 0.0);
+    let Some(ctl) = load_or_rediscover(ctl, &uri, &didl, generation).await? else { return Ok(()) };
     tracing::info!("📡 Radio sur {} : {station}", ctl.renderer().name);
     tokio::spawn(poll(ctl, generation));
     Ok(())
@@ -342,11 +357,14 @@ async fn choose_format(ctl: &Controller, path: &Path, channels: Option<u32>) -> 
     let known = state().sinks.clone();
     let sinks = match known {
         Some(s) => s,
-        None => {
-            let s = ctl.sink_protocols().await;
-            state().sinks = Some(s.clone());
-            s
-        }
+        // Sans réponse : le fichier est tenté tel quel, et la liste redemandée au suivant.
+        None => match ctl.sink_protocols().await {
+            Ok(sinks) => {
+                state().sinks = Some(sinks.clone());
+                sinks
+            }
+            Err(_) => Vec::new(),
+        },
     };
     let path = path.to_string_lossy();
     let ext = Path::new(fs_path(&path)).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
@@ -361,7 +379,7 @@ async fn choose_format(ctl: &Controller, path: &Path, channels: Option<u32>) -> 
 /// comme le flux converti (un 5.1 est alors converti et réduit en stéréo) ; une liste
 /// muette laisse passer le fichier tel quel, et le flux converti reste en stéréo.
 fn conversion_for(sinks: &[String], ext: &str, whole_file: bool, channels: Option<u32>) -> Result<Option<Conversion>, ()> {
-    let mime = crate::core::dlna_server::library::sqlite_provider::guess_mime_from_extension(ext);
+    let mime = crate::utils::files::audio_formats::mime_of_extension(ext).to_string();
     let declared = ClientFormats::from_words(sinks.iter().filter_map(|p| p.split(':').nth(2)));
     let fits = channels.is_none_or(|c| declared.max_channels().is_none_or(|max| c <= u32::from(max)));
     if whole_file && fits && supports(sinks, &mime) {
@@ -440,13 +458,28 @@ pub async fn seek(seconds: f64) -> Result<(), String> {
     Ok(())
 }
 
-/// (position, durée) en secondes, pour la barre de progression.
-/// Morceau en cours, fin atteinte, pause : ce que suit la file du serveur.
-pub fn snapshot() -> (Option<PathBuf>, bool, bool) {
-    let s = state();
-    (s.current.as_ref().map(|c| c.path.clone()), s.ended_sent, s.paused)
+/// Ce que suit la file du serveur.
+pub struct Snapshot {
+    /// Fin atteinte, ou piste jamais partie.
+    pub ended: bool,
+    pub paused: bool,
+    /// Le lecteur a disparu du réseau.
+    pub lost: bool,
+    /// Voir [`advances`].
+    pub advances: u64,
 }
 
+pub fn snapshot() -> Snapshot {
+    let s = state();
+    Snapshot { ended: s.ended_sent, paused: s.paused, lost: s.lost, advances: advances() }
+}
+
+/// Passages à la piste préparée faits par le lecteur lui-même, depuis le lancement.
+pub fn advances() -> u64 {
+    ADVANCES.load(Ordering::Relaxed)
+}
+
+/// (position, durée) en secondes, pour la barre de progression.
 pub fn progress() -> (f64, f64) {
     let s = state();
     (s.position, s.duration)
@@ -462,7 +495,9 @@ pub async fn set_volume(volume: u8) -> Result<(), String> {
 
 /// Suit le lecteur : position, enchaînement fait par lui, fin de piste.
 async fn poll(mut ctl: Controller, generation: u64) {
-    let mut failures = 0u32;
+    // Première demande restée sans réponse, et lecteur déjà déclaré perdu.
+    let mut silent_since: Option<Instant> = None;
+    let mut lost = false;
     let mut idle = 0u32;
     let mut stopped = 0u32;
     let mut last_state = None;
@@ -472,22 +507,29 @@ async fn poll(mut ctl: Controller, generation: u64) {
             return;
         }
         // L'une après l'autre : certains lecteurs supportent mal deux requêtes à la fois.
-        let transport = ctl.transport_state().await;
-        let position = ctl.position().await;
-        let (Ok(transport), Ok(position)) = (transport, position) else {
-            failures += 1;
-            if failures == LOST_AFTER {
+        let answers = match ctl.transport_state().await {
+            Ok(transport) => ctl.position().await.map(|position| (transport, position)),
+            Err(e) => Err(e),
+        };
+        let Ok((transport, position)) = answers else {
+            let since = *silent_since.get_or_insert_with(Instant::now);
+            if !lost && since.elapsed() >= LOST_AFTER {
+                lost = true;
                 tracing::warn!("📡 {} ne répond plus, recherche sur le réseau", ctl.renderer().name);
                 if let Some(fresh) = rediscover(&ctl).await {
                     ctl = fresh;
-                    failures = 0;
+                    (silent_since, lost) = (None, false);
                     continue;
                 }
-                crate::app::events::emit("network-player-lost", ctl.renderer().name.clone());
+                // Un autre morceau a pu être demandé pendant la recherche.
+                let mut s = state();
+                if GENERATION.load(Ordering::Relaxed) == generation {
+                    s.lost = true;
+                }
             }
             continue;
         };
-        failures = 0;
+        (silent_since, lost) = (None, false);
         if last_state != Some(transport) {
             tracing::info!("📡 {} : {transport:?} ({:.0} s)", ctl.renderer().name, position.elapsed.unwrap_or(0.0));
             last_state = Some(transport);
@@ -499,6 +541,7 @@ async fn poll(mut ctl: Controller, generation: u64) {
         let mut events: Vec<(&str, String)> = Vec::new();
         {
             let mut s = state();
+            s.lost = false;
             // Le lecteur est passé à la piste préparée : c'est un enchaînement.
             let advanced = s.next.as_ref().is_some_and(|n| uri_matches(&position.track_uri, &n.url));
             if advanced {
@@ -509,6 +552,7 @@ async fn poll(mut ctl: Controller, generation: u64) {
                 s.wanted_next = None;
                 s.ended_sent = false;
                 s.duration = 0.0;
+                ADVANCES.fetch_add(1, Ordering::Relaxed);
             }
             if let Some(e) = position.elapsed {
                 s.position = e;
@@ -550,6 +594,7 @@ async fn poll(mut ctl: Controller, generation: u64) {
                 TransportState::Stopped | TransportState::NoMedia if !s.saw_playing && !s.user_stopped => {
                     idle += 1;
                     if idle == NEVER_STARTED_AFTER {
+                        s.ended_sent = true;
                         events.push(("playback-preparing", "false".into()));
                         events.push(("network-player-error", format!("{} n'a pas démarré la lecture", ctl.renderer().name)));
                     }
