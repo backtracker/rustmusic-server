@@ -1,0 +1,3610 @@
+{
+  "shared_count": 2394,
+  "divergent_21": [
+    {
+      "key": "artist_view.decades",
+      "desktop_en": "Artist's decades",
+      "server_en": "Decades",
+      "desktop_zh": "艺人的年代"
+    },
+    {
+      "key": "genres_view.picked_n",
+      "desktop_en": "{n} picked",
+      "server_en": "{n} selected",
+      "desktop_zh": "已选 {n} 个"
+    },
+    {
+      "key": "genres_view.picked_one",
+      "desktop_en": "{n} picked",
+      "server_en": "1 selected",
+      "desktop_zh": "已选 {n} 个"
+    },
+    {
+      "key": "lyrics.download",
+      "desktop_en": "Download as text (.txt)",
+      "server_en": "Download lyrics",
+      "desktop_zh": "下载为文本 (.txt)"
+    },
+    {
+      "key": "lyrics.print",
+      "desktop_en": "Print lyrics",
+      "server_en": "Print",
+      "desktop_zh": "打印歌词"
+    },
+    {
+      "key": "lyrics.print_align_left",
+      "desktop_en": "Align left",
+      "server_en": "Left",
+      "desktop_zh": "左对齐"
+    },
+    {
+      "key": "lyrics.print_show_title",
+      "desktop_en": "Title",
+      "server_en": "Title and artist",
+      "desktop_zh": "标题"
+    },
+    {
+      "key": "lyrics.save",
+      "desktop_en": "Save next to the track",
+      "server_en": "Save lyrics",
+      "desktop_zh": "保存到曲目旁"
+    },
+    {
+      "key": "playlists_view.import_m3u_hint",
+      "desktop_en": ".m3u / .m3u8 lists from foobar2000, VLC, Winamp…",
+      "server_en": ".m3u, .m3u8 or .xspf lists from VLC, foobar2000, Winamp…",
+      "desktop_zh": "来自 foobar2000、VLC、Winamp 等的 .m3u / .m3u8 列表…"
+    },
+    {
+      "key": "profil.admin_badge",
+      "desktop_en": "Admin",
+      "server_en": "admin",
+      "desktop_zh": "管理员"
+    },
+    {
+      "key": "profil.avatar_choose",
+      "desktop_en": "Import an image",
+      "server_en": "Upload an image",
+      "desktop_zh": "导入图片"
+    },
+    {
+      "key": "profil.create_desc",
+      "desktop_en": "Name, avatar and color of the new profile.",
+      "server_en": "Create a profile to personalize your experience",
+      "desktop_zh": "新个人资料的名称、头像和颜色。"
+    },
+    {
+      "key": "profil.manage_desc",
+      "desktop_en": "Choose a profile to edit it.",
+      "server_en": "Pick a profile to edit it.",
+      "desktop_zh": "选择一个个人资料进行修改。"
+    },
+    {
+      "key": "profil.select_desc",
+      "desktop_en": "Select your profile to find your libraries and playlists.",
+      "server_en": "Select your profile to find your libraries and playlists",
+      "desktop_zh": "选择你的个人资料，找到你的音乐库和播放列表。"
+    },
+    {
+      "key": "servers.password_note_emby",
+      "desktop_en": "Your password is not stored: RustMusic only keeps the session token issued by Emby.",
+      "server_en": "Your password isn't stored: RustMusic only keeps the session token Emby hands out.",
+      "desktop_zh": "不会保存你的密码：RustMusic 只保留 Emby 颁发的会话令牌。"
+    },
+    {
+      "key": "settings.buttons_group",
+      "desktop_en": "Buttons shown",
+      "server_en": "Shown buttons",
+      "desktop_zh": "显示的按钮"
+    },
+    {
+      "key": "settings.buttons_group_hint",
+      "desktop_en": "Remove the ones you don't use",
+      "server_en": "Hide the buttons you don't use",
+      "desktop_zh": "隐藏不常用的按钮"
+    },
+    {
+      "key": "settings.open_buttons",
+      "desktop_en": "File and Folder",
+      "server_en": "“File” and “Folder” buttons",
+      "desktop_zh": "文件和文件夹"
+    },
+    {
+      "key": "settings.player_group_hint",
+      "desktop_en": "The playback bar at the bottom of the window",
+      "server_en": "The Now Playing pane next to the queue and lyrics",
+      "desktop_zh": "窗口底部的播放栏"
+    },
+    {
+      "key": "settings.render_mode_gpu_crashed",
+      "desktop_en": "GPU rendering crashed during a previous session: automatic mode now draws on the processor. Choose GPU to try again.",
+      "server_en": "GPU rendering crashed during a previous start: automatic mode now draws on the processor. Choose GPU to try again.",
+      "desktop_zh": "GPU 渲染在之前的一次会话中崩溃：自动模式现改用处理器绘制。选择 GPU 可再次尝试。"
+    },
+    {
+      "key": "settings.resume_playback_desc",
+      "desktop_en": "The last track picks up at the second you left it",
+      "server_en": "The last track or episode picks up at the second you left it, and the radio station you were listening to is back in the player",
+      "desktop_zh": "上一首曲目从你离开时的那一秒继续播放"
+    }
+  ],
+  "shared_placeholder_mismatch_en": [
+    {
+      "key": "genres_view.picked_one",
+      "desktop_en": "{n} picked",
+      "server_en": "1 selected",
+      "desktop_zh": "已选 {n} 个"
+    }
+  ],
+  "shared_plural_form_keys": [
+    "actions.selected_one",
+    "actions.stars_one",
+    "artist_split.live_one",
+    "composers_view.performers_one",
+    "genres_view.picked_one",
+    "home.track_one",
+    "library_head.albums_one",
+    "library_head.artists_one",
+    "library_head.covers_missing_one",
+    "library_head.decades_one",
+    "library_head.dirs_one",
+    "library_head.files_one",
+    "library_head.folders_one",
+    "library_head.genres_one",
+    "library_head.levels_one",
+    "library_head.mixes_one",
+    "library_head.no_quality_one",
+    "library_head.own_mixes_one",
+    "library_head.tracks_one",
+    "library_head.undated_one",
+    "library_head.untagged_one",
+    "mini.next_one",
+    "notify.added_to_one",
+    "notify.next_one",
+    "notify.queue_loaded_one",
+    "notify.queued_one",
+    "player.repeat_one",
+    "playlist_page.delete_confirm_one",
+    "playlists_view.count_one",
+    "playlists_view.pinned_one",
+    "podcasts.count_one",
+    "podcasts.episodes_one",
+    "podcasts.new_one",
+    "podcasts.new_short_one",
+    "podcasts.unplayed_one",
+    "quality_view.mixed_one",
+    "queue_panel.tracks_one",
+    "queue_panel.upcoming_one",
+    "radios.favorites_one",
+    "settings.backup_playlists_one",
+    "settings.export_done_liked_one",
+    "settings.export_done_settings_one",
+    "settings.export_done_tracks_one",
+    "settings.import_done_found_one",
+    "settings.import_done_missing_one",
+    "settings.import_preview_missing_one",
+    "settings.modified_many",
+    "settings.modified_one",
+    "smart.matching_one",
+    "stats.plays_one",
+    "tags.changed_one",
+    "tags.changed_other",
+    "workshop.change_many",
+    "workshop.change_one",
+    "workshop.file_many",
+    "workshop.file_one",
+    "workshop.issue_many",
+    "workshop.issue_one",
+    "workshop.track_many",
+    "workshop.track_one"
+  ],
+  "desktop_only_count": 1107,
+  "desktop_only_groups": {
+    "servers": 166,
+    "errors": 88,
+    "source": 83,
+    "settings": 70,
+    "rename": 56,
+    "workshop": 53,
+    "genres_view": 31,
+    "feedback": 30,
+    "dates": 28,
+    "fix": 27,
+    "home": 27,
+    "system": 27,
+    "countries": 26,
+    "library": 25,
+    "lyrics": 24,
+    "genre_split": 20,
+    "notify": 19,
+    "common": 17,
+    "folders_popin": 16,
+    "sources": 16,
+    "albums_view": 15,
+    "pipeline": 15,
+    "search": 13,
+    "sidebar": 13,
+    "tracks_view": 13,
+    "updater": 12,
+    "about": 9,
+    "player": 9,
+    "actions": 8,
+    "artist_split": 8,
+    "artists_view": 8,
+    "audit": 8,
+    "import_page": 8,
+    "queue_panel": 8,
+    "tray": 8,
+    "batch": 7,
+    "history": 7,
+    "menu": 7,
+    "album_view": 6,
+    "library_unavailable": 6,
+    "playlist_export": 5,
+    "stats": 5,
+    "clean": 4,
+    "library_head": 4,
+    "mix_view": 4,
+    "profil": 4,
+    "window": 4,
+    "folders_view": 3,
+    "genre_view": 3,
+    "mini": 3,
+    "network_player": 3,
+    "playlist_page": 3,
+    "radios": 3,
+    "forms": 2,
+    "home_welcome": 2,
+    "lastfm": 2,
+    "podcasts": 2,
+    "quality_view": 2,
+    "scrobble": 2,
+    "app": 1,
+    "artist_view": 1,
+    "composers_view": 1,
+    "period_view": 1,
+    "playlists_view": 1,
+    "popins": 1,
+    "sleep": 1,
+    "smart": 1,
+    "track_view": 1,
+    "whats_new": 1
+  },
+  "server_only_json_count": 375,
+  "server_only_json_groups": {
+    "settings": 53,
+    "filters": 49,
+    "album_split": 46,
+    "found_playlists": 31,
+    "genres_view": 27,
+    "versions": 23,
+    "lyrics": 22,
+    "profil": 18,
+    "track_fix": 10,
+    "mix_view": 9,
+    "quality_view": 9,
+    "player": 8,
+    "sidebar": 8,
+    "library_importing": 7,
+    "home": 6,
+    "install_done": 6,
+    "workshop": 6,
+    "home_welcome": 5,
+    "pipeline": 5,
+    "search": 5,
+    "artist_view": 4,
+    "mini": 3,
+    "queue_panel": 3,
+    "tracks_view": 3,
+    "albums_view": 2,
+    "genre_view": 2,
+    "notify": 2,
+    "period_view": 2,
+    "years_view": 1
+  },
+  "server_only_json": {
+    "album_split.by_artist": "Split by artist",
+    "album_split.by_artist_text": "Check before you confirm.",
+    "album_split.by_artist_title": "Split by artist.",
+    "album_split.confirm": "Split into {n} albums",
+    "album_split.confirm_none": "Split",
+    "album_split.done": "“{title}” split into {n} albums",
+    "album_split.done_text": "Scanning the library again will not merge them.",
+    "album_split.edited_text": "You can still move tracks.",
+    "album_split.edited_title": "Suggestion edited.",
+    "album_split.hint_n": "This album looks like {n}",
+    "album_split.hint_off": "Ignore for this album",
+    "album_split.hint_open": "See the suggestion",
+    "album_split.hint_text": "{list} share the same title, in the same folder.",
+    "album_split.hint_two": "This album looks like two",
+    "album_split.manual_text": "then send them to a new album.",
+    "album_split.manual_title": "Tick the tracks of one album,",
+    "album_split.menu_reunite": "Merge the albums back",
+    "album_split.menu_split": "Split this album…",
+    "album_split.move_to": "Move to",
+    "album_split.new_album": "New album",
+    "album_split.no_year": "no year",
+    "album_split.pick_all": "Select all",
+    "album_split.pick_none": "None",
+    "album_split.reset": "Back to the suggestion",
+    "album_split.reunited": "“{title}” is a single album again",
+    "album_split.safe": "Your files do not change. Ratings and likes are kept.",
+    "album_split.selected_n": "{n} tracks selected",
+    "album_split.selected_one": "1 track selected",
+    "album_split.several": "Several artists",
+    "album_split.subtitle_n": "Choose which album each of the {n} tracks goes to.",
+    "album_split.subtitle_one": "This album has only one track.",
+    "album_split.sure_doubled": "The artists and the years are different, and some track numbers appear twice.",
+    "album_split.sure_text": "The artists and the years are different.",
+    "album_split.sure_title": "{n} albums found.",
+    "album_split.tab_auto": "Suggestion",
+    "album_split.tab_manual": "By hand",
+    "album_split.title": "Split “{title}”",
+    "album_split.tracks_n": "{n} tracks",
+    "album_split.tracks_one": "1 track",
+    "album_split.undo": "Undo",
+    "album_split.undone": "Split undone",
+    "album_split.unsure_no_year": "The year is missing from some tags: this may be a compilation.",
+    "album_split.unsure_one_artist": "All the tracks have the same artist. Switch to “By hand” to choose.",
+    "album_split.unsure_same_year": "Tracks by different artists share the same year: this may be a compilation.",
+    "album_split.unsure_title": "No safe way to split.",
+    "album_split.unsure_unclear": "The tags are not enough to decide: this may be a compilation.",
+    "albums_view.hires": "Hi-Res",
+    "albums_view.quality_clear": "Remove the quality filter",
+    "artist_view.periods": "Decades and years",
+    "artist_view.release_years": "Release years",
+    "artist_view.whole_artist": "Show the whole artist",
+    "artist_view.year_link": "See this year",
+    "filters.clear_all": "Clear all",
+    "filters.decades": "Decades",
+    "filters.end_albums": "{n} and up",
+    "filters.favorites": "Favorites only",
+    "filters.formats": "Formats",
+    "filters.genres": "Genres",
+    "filters.genres_pick": "Pick from {n} genres",
+    "filters.genres_search": "Search a genre…",
+    "filters.genres_search_n": "Search {n} genres",
+    "filters.hidden_list": "Hidden: {list}",
+    "filters.hidden_n_more": "Hidden: {list} and {n} more",
+    "filters.hide_small_artists": "Hide small artists",
+    "filters.keep_albums": "Keeps {n} albums or more",
+    "filters.kept_artist_one": "artist kept",
+    "filters.kept_artists": "artists kept",
+    "filters.min_albums_aria": "Minimum number of albums per artist",
+    "filters.n_albums": "{n} albums",
+    "filters.n_albums_one": "1 album",
+    "filters.n_artists": "{n} artists",
+    "filters.n_artists_one": "1 artist",
+    "filters.n_chosen": "{n} selected",
+    "filters.n_tracks": "{n} tracks",
+    "filters.n_tracks_one": "1 track",
+    "filters.no_cover": "No cover",
+    "filters.no_genre_match": "No genre found",
+    "filters.no_portrait": "No portrait",
+    "filters.no_year_match": "No year found",
+    "filters.none_hidden_artists": "All artists are shown, even those with a single album.",
+    "filters.of_albums": "{n} albums of {total}",
+    "filters.of_albums_one": "1 album of {total}",
+    "filters.of_artists": "{n} artists of {total}",
+    "filters.of_artists_one": "1 artist of {total}",
+    "filters.of_tracks": "{n} tracks of {total}",
+    "filters.of_tracks_one": "1 track of {total}",
+    "filters.pill_min_albums": "Artists with {n} albums or more",
+    "filters.quality": "Quality",
+    "filters.see_album_one": "Show 1 album",
+    "filters.see_albums": "Show {n} albums",
+    "filters.see_artist_one": "Show 1 artist",
+    "filters.see_artists": "Show {n} artists",
+    "filters.see_track_one": "Show 1 track",
+    "filters.see_tracks": "Show {n} tracks",
+    "filters.show_all": "Show all ({n})",
+    "filters.show_less": "Less",
+    "filters.title": "Filters",
+    "filters.type": "Type",
+    "filters.years": "Years",
+    "filters.years_pick": "Pick from {n} years",
+    "filters.years_search_n": "Search {n} years",
+    "found_playlists.all_found": "All found",
+    "found_playlists.choose": "Choose",
+    "found_playlists.group": "Playlists to import",
+    "found_playlists.import_n": "Import {n} playlists",
+    "found_playlists.import_none": "Import",
+    "found_playlists.import_one": "Import 1 playlist",
+    "found_playlists.imported_found_n": "{n} tracks found in the library.",
+    "found_playlists.imported_found_one": "1 track found in the library.",
+    "found_playlists.imported_missing_n": "{n} tracks not found.",
+    "found_playlists.imported_missing_one": "1 track not found.",
+    "found_playlists.imported_n": "{n} playlists imported",
+    "found_playlists.imported_one": "Playlist “{name}” imported",
+    "found_playlists.later": "Later",
+    "found_playlists.menu": "Playlists found",
+    "found_playlists.menu_sub": "In the scanned folders",
+    "found_playlists.none": "None found",
+    "found_playlists.not_imported_n": "{n} playlists not imported",
+    "found_playlists.not_imported_one": "{n} playlist not imported",
+    "found_playlists.note": "The others will not be offered again, but stay available in the Manage menu.",
+    "found_playlists.open_list": "Open the playlist",
+    "found_playlists.open_lists": "See the playlists",
+    "found_playlists.reading": "Reading the playlists…",
+    "found_playlists.skipped": "{files}: unreadable file or no track found in the library.",
+    "found_playlists.some_n": "{n} found",
+    "found_playlists.some_one": "1 found",
+    "found_playlists.subtitle": "While scanning the folder “{folder}”",
+    "found_playlists.subtitle_n": "While scanning your folders",
+    "found_playlists.title_n": "{n} playlists found",
+    "found_playlists.title_one": "1 playlist found",
+    "found_playlists.toast_text": "In the folder “{folder}”, during the scan.",
+    "found_playlists.toast_text_n": "While scanning your folders.",
+    "genre_view.filtered_by": "Filtered:",
+    "genre_view.whole_genre": "Show the whole genre",
+    "genres_view.before": "Before {d}",
+    "genres_view.clear_all": "Clear all",
+    "genres_view.hidden": "hidden",
+    "genres_view.hidden_list": "Hidden: {list}",
+    "genres_view.hidden_more": "Hidden: {list} and {n} more",
+    "genres_view.kept": "genres kept",
+    "genres_view.kept_one": "genre kept",
+    "genres_view.key_choose": "choose",
+    "genres_view.key_esc": "Esc",
+    "genres_view.key_toggle": "check",
+    "genres_view.main": "Main",
+    "genres_view.min_aria": "Minimum number of tracks per genre",
+    "genres_view.min_end": "{n} and up",
+    "genres_view.min_keep": "Keeps {n} tracks or more",
+    "genres_view.min_none": "None",
+    "genres_view.n_genres": "{n} genres",
+    "genres_view.n_genres_one": "1 genre",
+    "genres_view.none_hidden": "All genres are shown, even those with a single track.",
+    "genres_view.of_total": "genres out of {total}",
+    "genres_view.of_total_one": "genre out of {total}",
+    "genres_view.pill_min": "Genres with {n} tracks or more",
+    "genres_view.search_match": "{n} genres contain “{q}”",
+    "genres_view.search_match_one": "1 genre contains “{q}”",
+    "genres_view.see_n": "See {n} genres",
+    "genres_view.see_one": "See 1 genre",
+    "genres_view.see_untagged": "See albums without a genre",
+    "genres_view.untagged_only_desc": "{n} albums whose tracks have no genre",
+    "home.ready_desc": "Start with a random track, or pick from the mixes below. Your listening will pick up here afterwards.",
+    "home.ready_kicker": "Your library is ready",
+    "home.ready_title": "{n} tracks are waiting for you.",
+    "home.shuffle_all": "Play at random",
+    "home.subtitles_hide": "Hide section subtitles",
+    "home.subtitles_show": "Show section subtitles",
+    "home_welcome.scan_count": "{current} / {total} files",
+    "home_welcome.scan_desc": "Scanning “{name}”: albums, artists and covers show up as it goes. You can already play what is ready.",
+    "home_welcome.scan_kicker": "First scan",
+    "home_welcome.scan_listing": "Looking for files…",
+    "home_welcome.scan_title": "RustMusic is sorting your music.",
+    "install_done.desc": "Your admin account is created and you are signed in on this device.",
+    "install_done.devices": "RustMusic Desktop and the mobile apps connect with a code: Settings › Mobile apps.",
+    "install_done.no_library": "Add your music from the home page whenever you like.",
+    "install_done.open": "Open RustMusic",
+    "install_done.scan": "Scanning “{name}” starts now: albums, artists and covers show up as it goes, with progress at the bottom of the screen.",
+    "install_done.title": "Congratulations, your server is ready!",
+    "library_importing.cancel": "Cancel import",
+    "library_importing.count": "{current} of {total} files",
+    "library_importing.desc": "Tracks will show up here once the import is done. Feel free to browse around, it keeps going in the background.",
+    "library_importing.found": "{n} files found",
+    "library_importing.kicker": "Importing",
+    "library_importing.listing": "Looking for files…",
+    "library_importing.title": "Sorting out “{name}”",
+    "lyrics.autosave": "Save lyrics automatically",
+    "lyrics.autosave_desc": "Lyrics found on LRCLIB are written next to the audio file when it has none, and so are word-by-word timings found for lyrics that lack them (if the format keeps words). An existing file is never replaced.",
+    "lyrics.download_hint": "Download the lyrics as text (.txt)",
+    "lyrics.format_both": ".lrc and .lyricsfile.yaml",
+    "lyrics.format_lrc": ".lrc (line by line)",
+    "lyrics.format_lyricsfile": ".lyricsfile.yaml (word by word, else .lrc)",
+    "lyrics.print_font_size": "Text size",
+    "lyrics.print_hint": "Print the lyrics",
+    "lyrics.print_preview": "Preview",
+    "lyrics.save_format": "Save format",
+    "lyrics.save_format_desc": "Any player reads .lrc; the Lyricsfile keeps word-by-word sync.",
+    "lyrics.save_hint": "Save the lyrics next to the audio file",
+    "lyrics.saved_already": "Already saved",
+    "lyrics.saved_already_desc": "A lyrics file already sits next to this track: it was not replaced.",
+    "lyrics.settings_group": "Lyrics",
+    "lyrics.settings_group_hint": "Lyrics found online on LRCLIB",
+    "lyrics.show_lines": "Show line by line",
+    "lyrics.show_words": "Show word by word",
+    "lyrics.synced_only": "Synced lyrics only",
+    "lyrics.synced_only_desc": "Text without timestamps (neither line by line nor word by word) is neither shown nor offered for saving.",
+    "lyrics.word_sync": "Word-by-word lyrics",
+    "lyrics.word_sync_desc": "When the lyrics allow it, the word being sung lights up in the accent colour. If the file only has lines, word-by-word timings are looked up once on LRCLIB.",
+    "mini.past_count": "Previous · {n} tracks",
+    "mini.past_one": "Previous · 1 track",
+    "mini.src_sidecar": ".lrc file",
+    "mix_view.composition": "In this draw",
+    "mix_view.drawn_on": "Drawn on {date} · renewed every day",
+    "mix_view.eras": "Eras",
+    "mix_view.open": "Open the mix",
+    "mix_view.page_artists_desc": "Most present in this draw",
+    "mix_view.page_empty": "This draw has no tracks.",
+    "mix_view.page_error": "Unable to load this mix",
+    "mix_view.play": "Play the mix",
+    "mix_view.undated": "Undated",
+    "notify.already_in": "Already in {name}",
+    "notify.already_there": "already there: {n}",
+    "period_view.see_albums": "See all {n} albums",
+    "period_view.whole_period": "Show the whole period",
+    "pipeline.chain_downmix": "Multichannel downmixed to stereo",
+    "pipeline.chain_dsd_pcm": "DSD converted to PCM {rate}",
+    "pipeline.chain_expanded": "Sent on {n} channels",
+    "pipeline.chain_replay_gain": "Replay Gain {db} dB",
+    "pipeline.chain_resampled": "Resampled from {rate}",
+    "player.display": "Player display",
+    "player.display_backdrop": "Background",
+    "player.display_hint": "Also in Settings › Appearance › Player.",
+    "player.display_motion": "Animation",
+    "player.genre_albums": "{g} albums",
+    "player.panel_tabs": "Panel content",
+    "player.stage_hide": "Hide the player on the left",
+    "player.stage_show": "Show the player on the left",
+    "profil.add": "Add",
+    "profil.edit_aria": "Edit profile {name}",
+    "profil.hint_choose": "Choose",
+    "profil.hint_open": "Open",
+    "profil.icon_casque": "Headphones",
+    "profil.icon_cassette": "Cassette",
+    "profil.icon_enceinte": "Speaker",
+    "profil.icon_etoile": "Star",
+    "profil.icon_lune": "Moon",
+    "profil.icon_micro": "Microphone",
+    "profil.icon_note": "Note",
+    "profil.icon_onde": "Wave",
+    "profil.icon_piano": "Piano",
+    "profil.icon_radio": "Radio",
+    "profil.icon_vinyle": "Vinyl",
+    "profil.key_enter": "Enter",
+    "profil.modify_hover": "Edit",
+    "profil.open_aria": "Open profile {name}",
+    "quality_view.composition": "In this level",
+    "quality_view.eras": "Eras",
+    "quality_view.formats": "Formats",
+    "quality_view.groups": "Groups",
+    "quality_view.in_tier": "{name} level",
+    "quality_view.page_artists_desc": "Most present at this level",
+    "quality_view.page_empty": "No tracks at this level.",
+    "quality_view.page_error": "Unable to load this level",
+    "quality_view.undated": "Undated",
+    "queue_panel.past": "Previous",
+    "queue_panel.status_playing": "Playing",
+    "queue_panel.title": "Queue",
+    "search.clear_recent": "Clear all",
+    "search.hint_browse": "browse",
+    "search.hint_open": "open",
+    "search.hint_remove": "remove",
+    "search.remove_recent": "Remove {t} from recent",
+    "settings.button_footer": "Sidebar footer",
+    "settings.button_history": "Back / Forward",
+    "settings.button_home_subtitles": "Section subtitles",
+    "settings.button_open": "File · Folder",
+    "settings.button_profile": "Profile",
+    "settings.button_profile_locked": "Always shown: it leads to the settings, where everything can be shown again",
+    "settings.button_search": "Search",
+    "settings.button_sidebar_moved": "Sidebar button hidden here: it moves to the ⋯ menu of the expanded sidebar, and to the top of the collapsed one.",
+    "settings.button_sidebar_toggle": "Collapse / expand the sidebar",
+    "settings.button_sleep": "Sleep timer",
+    "settings.button_theme": "Light / dark",
+    "settings.button_whats_new": "What's new",
+    "settings.button_within_hidden": "The sidebar footer is hidden",
+    "settings.buttons_collapsed_empty": "Nothing to show: when collapsed, the sidebar disappears entirely.",
+    "settings.buttons_current_state": "Current sidebar state",
+    "settings.buttons_topbar": "Top bar",
+    "settings.open_buttons_desc": "Play a file or folder outside a library. Also offered on the home page.",
+    "settings.output_caps_dop": "DSD (DoP)",
+    "settings.output_caps_exclusive": "Exclusive",
+    "settings.output_caps_float": "float",
+    "settings.output_caps_loading": "Querying the output…",
+    "settings.output_caps_mix": "System mixer",
+    "settings.output_caps_none": "Capabilities unavailable: output already held in exclusive mode, or no direct access (ALSA device other than hw:).",
+    "settings.output_caps_title": "What this output accepts without conversion",
+    "settings.output_release": "Release the card while paused",
+    "settings.output_release_desc": "After this long in pause, the sound card is released: other applications get it back, even in exclusive mode, and the DAC can sleep. Resuming reopens it (up to 1.6 s on some USB DACs) and goes on from the same point. Changing this setting stops current playback.",
+    "settings.output_release_never": "Never",
+    "settings.replay_gain_smart": "Smart",
+    "settings.replay_gain_smart_advice": "Ideal if you switch between albums and shuffle.",
+    "settings.replay_gain_smart_summary": "Album gain when you listen to a whole album, track gain otherwise.",
+    "settings.search_group": "Search",
+    "settings.search_group_hint": "Recent searches, offered when the field is empty",
+    "settings.search_history": "Recent searches",
+    "settings.search_history_desc": "The last tracks, albums and artists opened from search. \"Off\" clears the history.",
+    "settings.search_history_off": "Off",
+    "settings.search_history_view": "Layout",
+    "settings.search_history_view_desc": "A list with artist, album and year, or a row of tiles.",
+    "settings.search_view_list": "List",
+    "settings.search_view_tiles": "Tiles",
+    "settings.show_sleep_timer": "Sleep timer button",
+    "settings.show_sleep_timer_desc": "Shown in the top bar",
+    "settings.show_theme_toggle": "Light / dark theme button",
+    "settings.show_theme_toggle_desc": "In the top bar. The theme can also be set in Appearance.",
+    "settings.show_whats_new_button": "What's new button",
+    "settings.show_whats_new_button_desc": "The megaphone in the top bar, which opens what's new in this version",
+    "settings.tabs_hidden": "{name} tab hidden",
+    "settings.tabs_hide": "Hide this tab",
+    "settings.tabs_left": "Move left",
+    "settings.tabs_order": "Order and sections shown",
+    "settings.tabs_order_note": "Drag a section to move it, “−” to hide it. Home always comes first.",
+    "settings.tabs_organize": "Organize tabs…",
+    "settings.tabs_right": "Move right",
+    "settings.tabs_sort": "Default order",
+    "sidebar.edit_tile_hide": "Hide {name}",
+    "sidebar.edit_tile_move": "{name}: arrow keys to move, Delete to hide",
+    "sidebar.edit_tile_show": "Show {name}",
+    "sidebar.edit_tiles_done": "Done",
+    "sidebar.edit_tiles_hidden": "Hidden",
+    "sidebar.edit_tiles_hint": "Drag a tile to move it, “−” to hide it.",
+    "sidebar.edit_tiles_home": "Home stays first.",
+    "sidebar.show": "Show sidebar",
+    "track_fix.open": "Missing tags: complete this track",
+    "track_fix.open_workshop": "Open the folder in the workshop",
+    "track_fix.save_n": "Save {n} files",
+    "track_fix.saved": "Tags saved · {n} file(s)",
+    "track_fix.siblings_desc": "They get the artist, album, year and genre above when they have none; title and number come from each file name.",
+    "track_fix.siblings_title": "Also fix the {n} other incomplete tracks in this folder",
+    "track_fix.suggested": "Suggested from the file or folder name",
+    "track_fix.suggested_from_path": "{n} fields suggested from the file and folder names",
+    "track_fix.this_track": "This track",
+    "track_fix.title": "Complete this track",
+    "tracks_view.all_genres": "All genres",
+    "tracks_view.dsd": "DSD",
+    "tracks_view.genre": "Genre",
+    "versions.album_in": "Play the album in",
+    "versions.change_album": "Change the album's quality",
+    "versions.change_song": "Change this track's quality",
+    "versions.depth": "{b}-bit / {k} kHz",
+    "versions.edit": "Change",
+    "versions.group": "Albums in several qualities",
+    "versions.group_hint": "The same album in Hi-Res and in CD quality, for example.",
+    "versions.merge": "Combine the qualities of an album",
+    "versions.merge_desc": "Each track is listed once. When off, the album lists all its files.",
+    "versions.only": "This track only exists in this quality",
+    "versions.only_note_n": "{n} tracks only exist in {name}: they stay in the list and play in that quality.",
+    "versions.only_note_one": "1 track only exists in {name}: it stays in the list and plays in that quality.",
+    "versions.playing_in": "Quality of the current track",
+    "versions.policy_best": "The best one",
+    "versions.policy_best_desc": "DSD, then Hi-Res, then CD quality. This is the default.",
+    "versions.policy_cd": "CD quality at most",
+    "versions.policy_cd_desc": "Avoids DSD and 24-bit, for example to a network device.",
+    "versions.policy_light": "The lightest",
+    "versions.policy_light_desc": "The smallest file.",
+    "versions.prefer": "Preferred quality",
+    "versions.prefer_desc": "The one that plays when an album exists in several qualities. A choice made on an album is kept for that album.",
+    "versions.preferred": "Preferred: {name}",
+    "versions.song_in": "Play this track in",
+    "workshop.desc_from_path": "Empty cells get what the file name and its folders say (title, number, album, year, artist).",
+    "workshop.fix_from_path": "Fill",
+    "workshop.from_path": "Complete from file names",
+    "workshop.issue_guessable": "Empty fields that file names can fill",
+    "workshop.nothing_to_guess": "Nothing to infer from the file names",
+    "workshop.suggestion_hint": "Suggested from the file or folder name · press Enter to accept",
+    "years_view.see_year": "All albums from {y}"
+  },
+  "ts_counts": {
+    "serverStrings.ts": {
+      "fr": 265,
+      "en": 265,
+      "ru": 269
+    },
+    "ui.ts": {
+      "fr": 167,
+      "en": 167,
+      "ru": 167
+    },
+    "messages.ts": {
+      "fr": 175,
+      "en": 175,
+      "ru": 175
+    },
+    "errors.ts": {
+      "fr": 117,
+      "en": 117,
+      "ru": 117
+    }
+  },
+  "ts_catalogs": {
+    "server": {
+      "auth_email_required": {
+        "fr": "Saisissez l'adresse email de votre compte.",
+        "en": "Enter the email address of your account."
+      },
+      "auth_login_required": {
+        "fr": "Saisissez votre nom d'utilisateur ou votre email.",
+        "en": "Enter your username or email."
+      },
+      "auth_password_required": {
+        "fr": "Saisissez votre mot de passe.",
+        "en": "Enter your password."
+      },
+      "auth_password_too_short": {
+        "fr": "Le mot de passe doit contenir au moins 8 caractères.",
+        "en": "The password must be at least 8 characters long."
+      },
+      "backups": {
+        "fr": "Sauvegardes",
+        "en": "Backups"
+      },
+      "badge_transcoded": {
+        "fr": "Transcodé",
+        "en": "Transcoded"
+      },
+      "browser_mixer": {
+        "fr": "décodé par le navigateur, mixé par le système",
+        "en": "decoded by the browser, mixed by the system"
+      },
+      "browser_output": {
+        "fr": "Ce navigateur",
+        "en": "This browser"
+      },
+      "browser_output_desc": {
+        "fr": "Lecture dans cet onglet",
+        "en": "Playing in this tab"
+      },
+      "cue_desc": {
+        "fr": "Ce morceau est un passage d'un fichier plus long (feuille CUE). Le serveur n'envoie que ce passage, en FLAC, sans nouvelle perte.",
+        "en": "This track is a passage of a longer file (CUE sheet). The server sends only that passage, as FLAC, with no further loss."
+      },
+      "decoded_by_server": {
+        "fr": "Converti par le serveur",
+        "en": "Converted by the server"
+      },
+      "devices": {
+        "fr": "Appareils",
+        "en": "Devices"
+      },
+      "eq_allpass": {
+        "fr": "Passe-tout",
+        "en": "All-pass"
+      },
+      "eq_bandpass": {
+        "fr": "Passe-bande",
+        "en": "Band-pass"
+      },
+      "eq_bass_boost": {
+        "fr": "Basses +",
+        "en": "Bass +"
+      },
+      "eq_bass_cut": {
+        "fr": "Basses −",
+        "en": "Bass −"
+      },
+      "eq_highpass": {
+        "fr": "Passe-haut",
+        "en": "High-pass"
+      },
+      "eq_lowpass": {
+        "fr": "Passe-bas",
+        "en": "Low-pass"
+      },
+      "eq_notch": {
+        "fr": "Coupe-bande",
+        "en": "Notch"
+      },
+      "eq_treble_boost": {
+        "fr": "Aigus +",
+        "en": "Treble +"
+      },
+      "eq_treble_cut": {
+        "fr": "Aigus −",
+        "en": "Treble −"
+      },
+      "error_devices_unavailable": {
+        "fr": "Appareils indisponibles",
+        "en": "Devices unavailable"
+      },
+      "error_home": {
+        "fr": "Retour à l'accueil",
+        "en": "Back to home"
+      },
+      "error_library_not_found": {
+        "fr": "Bibliothèque introuvable",
+        "en": "Library not found"
+      },
+      "error_not_found": {
+        "fr": "Page introuvable",
+        "en": "Page not found"
+      },
+      "error_not_found_desc": {
+        "fr": "Cette adresse ne mène nulle part : le lien est peut-être ancien, ou l'élément a été supprimé.",
+        "en": "This address leads nowhere: the link may be outdated, or the item was deleted."
+      },
+      "error_playlist_not_found": {
+        "fr": "Playlist introuvable",
+        "en": "Playlist not found"
+      },
+      "error_retry": {
+        "fr": "Réessayer",
+        "en": "Try again"
+      },
+      "error_server_unavailable": {
+        "fr": "Serveur indisponible",
+        "en": "Server unavailable"
+      },
+      "error_settings_unavailable": {
+        "fr": "Réglages indisponibles",
+        "en": "Settings unavailable"
+      },
+      "error_title": {
+        "fr": "Une erreur est survenue",
+        "en": "Something went wrong"
+      },
+      "error_unavailable_desc": {
+        "fr": "Le serveur n'a pas pu répondre. Vérifiez qu'il est démarré, puis réessayez.",
+        "en": "The server could not answer. Check that it is running, then try again."
+      },
+      "error_users_unavailable": {
+        "fr": "Utilisateurs indisponibles",
+        "en": "Users unavailable"
+      },
+      "forgot_sent": {
+        "fr": "Si un compte existe pour {email}, un lien pour choisir un nouveau mot de passe vient de lui être envoyé. Il fonctionne une fois, pendant une heure.",
+        "en": "If an account exists for {email}, a link to choose a new password has just been sent to it. It works once, for one hour."
+      },
+      "install_browse_error": {
+        "fr": "Impossible de lister ce dossier.",
+        "en": "This folder cannot be listed."
+      },
+      "install_browse_hint": {
+        "fr": "Ouvrez un disque, puis ajoutez le dossier qui contient votre musique.",
+        "en": "Open a drive, then add the folder that holds your music."
+      },
+      "install_browse_offline": {
+        "fr": "Le serveur ne répond pas.",
+        "en": "The server is not responding."
+      },
+      "install_dsd": {
+        "fr": "DSD natif",
+        "en": "Native DSD"
+      },
+      "install_duration": {
+        "fr": "{steps} étapes · 2 min",
+        "en": "{steps} steps · 2 min"
+      },
+      "install_final_failed": {
+        "fr": "La validation finale a échoué — revenez vérifier les étapes précédentes.",
+        "en": "Final validation failed — go back and check the previous steps."
+      },
+      "install_folder": {
+        "fr": "{count} dossier",
+        "en": "{count} folder"
+      },
+      "install_folders": {
+        "fr": "{count} dossiers",
+        "en": "{count} folders"
+      },
+      "install_kicker": {
+        "fr": "Assistant d'installation",
+        "en": "Setup wizard"
+      },
+      "install_lyric_after": {
+        "fr": "note après note",
+        "en": "note by note"
+      },
+      "install_lyric_before": {
+        "fr": "Le silence retombe",
+        "en": "The silence falls"
+      },
+      "install_lyric_rest": {
+        "fr": "s'élève",
+        "en": "rises"
+      },
+      "install_lyric_sung": {
+        "fr": "La musique",
+        "en": "The music"
+      },
+      "install_paste": {
+        "fr": "Coller",
+        "en": "Paste"
+      },
+      "install_place": {
+        "fr": "{count} emplacement",
+        "en": "{count} location"
+      },
+      "install_places": {
+        "fr": "{count} emplacements",
+        "en": "{count} locations"
+      },
+      "install_sacd": {
+        "fr": "SACD multicanal",
+        "en": "Multichannel SACD"
+      },
+      "install_step_done": {
+        "fr": "Étape terminée",
+        "en": "Step completed"
+      },
+      "install_step_of": {
+        "fr": "Étape {step} sur {total}",
+        "en": "Step {step} of {total}"
+      },
+      "install_steps": {
+        "fr": "Étapes de configuration",
+        "en": "Setup steps"
+      },
+      "install_token_invalid": {
+        "fr": "Code d'installation invalide.",
+        "en": "Invalid installation code."
+      },
+      "install_token_invalid_or_done": {
+        "fr": "Code d'installation invalide ou installation déjà effectuée.",
+        "en": "Invalid installation code, or installation already completed."
+      },
+      "install_token_required": {
+        "fr": "Saisissez le code affiché dans la console du serveur.",
+        "en": "Enter the code shown in the server console."
+      },
+      "language": {
+        "fr": "Langue",
+        "en": "Language"
+      },
+      "last_scan_desc": {
+        "fr": "Dernier scan : {date}. Seuls les fichiers nouveaux ou modifiés sont relus.",
+        "en": "Last scan: {date}. Only new or modified files are read again."
+      },
+      "lib_artists_repaired": {
+        "fr": "Liens d'artistes réparés.",
+        "en": "Artist links repaired."
+      },
+      "lib_cache_cleaned": {
+        "fr": "Cache d'images nettoyé.",
+        "en": "Image cache cleaned."
+      },
+      "lib_clean_cache": {
+        "fr": "Nettoyer le cache d'images",
+        "en": "Clean image cache"
+      },
+      "lib_clean_cache_desc": {
+        "fr": "Supprime les pochettes et portraits que plus rien n'utilise",
+        "en": "Removes covers and portraits nothing uses anymore"
+      },
+      "lib_default_set": {
+        "fr": "Bibliothèque par défaut.",
+        "en": "Default library set."
+      },
+      "lib_dir_added": {
+        "fr": "Dossier ajouté : import en cours.",
+        "en": "Folder added: importing."
+      },
+      "lib_empty_ask_admin": {
+        "fr": "Cette bibliothèque est vide. Un administrateur doit y ajouter un dossier du serveur.",
+        "en": "This library is empty. An administrator needs to add a server folder to it."
+      },
+      "lib_name_saved": {
+        "fr": "Nom enregistré.",
+        "en": "Name saved."
+      },
+      "lib_repair_artists": {
+        "fr": "Réparer les liens d'artistes",
+        "en": "Repair artist links"
+      },
+      "lib_repair_artists_desc": {
+        "fr": "Rejoue le partage des artistes multiples sur les morceaux",
+        "en": "Re-applies multi-artist splitting to every track"
+      },
+      "lib_scan_started": {
+        "fr": "Scan lancé.",
+        "en": "Scan started."
+      },
+      "lib_show_more": {
+        "fr": "Afficher {n} de plus",
+        "en": "Show {n} more"
+      },
+      "lib_stats_desc": {
+        "fr": "Écoutes, formats, qualité, genres et artistes",
+        "en": "Plays, formats, quality, genres and artists"
+      },
+      "lib_tags_admin_only": {
+        "fr": "Lecture seule : seuls les administrateurs peuvent réécrire les fichiers du serveur.",
+        "en": "Read-only: only administrators can rewrite files on the server."
+      },
+      "lib_task_started": {
+        "fr": "Recherche lancée en arrière-plan.",
+        "en": "Search started in the background."
+      },
+      "local_file": {
+        "fr": "Fichier de l'appareil",
+        "en": "File from this device"
+      },
+      "logout": {
+        "fr": "Déconnexion",
+        "en": "Sign out"
+      },
+      "mail": {
+        "fr": "Envoi d'emails",
+        "en": "Email sending"
+      },
+      "mobile_apps": {
+        "fr": "Applications mobiles",
+        "en": "Mobile apps"
+      },
+      "my_account": {
+        "fr": "Mon compte",
+        "en": "My account"
+      },
+      "no_library_admin": {
+        "fr": "Un administrateur doit vous en créer une.",
+        "en": "An administrator needs to create one for you."
+      },
+      "online_features": {
+        "fr": "Fonctions en ligne",
+        "en": "Online features"
+      },
+      "open_local_hint": {
+        "fr": "Lire un fichier de cet appareil dans l'onglet",
+        "en": "Play a file from this device in the tab"
+      },
+      "pairing_action": {
+        "fr": "Connecter un appareil",
+        "en": "Connect a device"
+      },
+      "pairing_close": {
+        "fr": "Fermer",
+        "en": "Close"
+      },
+      "pairing_desc": {
+        "fr": "Un QR code à scanner avec le téléphone, ou un code à saisir dans RustMusic Desktop. Valable 5 minutes, une seule fois.",
+        "en": "A QR code to scan with your phone, or a code to type into RustMusic Desktop. Valid for 5 minutes, once."
+      },
+      "pairing_done": {
+        "fr": "Appareil connecté",
+        "en": "Device connected"
+      },
+      "pairing_done_desc": {
+        "fr": "Il apparaît dans Réglages › Appareils, où vous pouvez le déconnecter.",
+        "en": "It appears in Settings › Devices, where you can sign it out."
+      },
+      "pairing_expired": {
+        "fr": "Code expiré : générez-en un nouveau.",
+        "en": "Code expired: generate a new one."
+      },
+      "pairing_expires": {
+        "fr": "Expire dans {t}",
+        "en": "Expires in {t}"
+      },
+      "pairing_hint": {
+        "fr": "RustMusic Desktop et mobile, sans rien taper",
+        "en": "RustMusic Desktop and mobile, without typing"
+      },
+      "pairing_localhost": {
+        "fr": "Cette page est ouverte avec « localhost » : un téléphone ne pourra pas joindre le serveur. Ouvrez-la avec l'adresse réseau du serveur (par exemple http://192.168.1.20:3000).",
+        "en": "This page is open on “localhost”: a phone won't be able to reach the server. Open it with the server's network address (for example http://192.168.1.20:3000)."
+      },
+      "pairing_new": {
+        "fr": "Nouveau code",
+        "en": "New code"
+      },
+      "pairing_scan": {
+        "fr": "Scannez ce QR code avec l'application RustMusic, ou saisissez ce code dans RustMusic Desktop.",
+        "en": "Scan this QR code with the RustMusic app, or type this code into RustMusic Desktop."
+      },
+      "pairing_title": {
+        "fr": "Applications RustMusic",
+        "en": "RustMusic apps"
+      },
+      "play_on_network": {
+        "fr": "Sur l'appareil réseau",
+        "en": "On the network device"
+      },
+      "play_on_server": {
+        "fr": "Lire sur le serveur",
+        "en": "Play on the server"
+      },
+      "play_server": {
+        "fr": "Lecture sur le serveur",
+        "en": "Playback on the server"
+      },
+      "player_collapse": {
+        "fr": "Réduire le lecteur",
+        "en": "Collapse the player"
+      },
+      "player_expand": {
+        "fr": "Agrandir le lecteur",
+        "en": "Expand the player"
+      },
+      "playlist_export_no_dir": {
+        "fr": "Le dossier d'export n'est pas encore choisi : un administrateur le règle dans les réglages du serveur. La playlist partira dès qu'il le sera.",
+        "en": "No export folder yet: an administrator sets it in the server settings. The playlist will be written as soon as it is."
+      },
+      "playlist_m3u_downloaded": {
+        "fr": "Fichier .m3u téléchargé",
+        "en": ".m3u file downloaded"
+      },
+      "profiles": {
+        "fr": "Profils",
+        "en": "Profiles"
+      },
+      "radio_move_earlier": {
+        "fr": "Avancer d’une place",
+        "en": "Move earlier"
+      },
+      "radio_move_later": {
+        "fr": "Reculer d’une place",
+        "en": "Move later"
+      },
+      "radio_play_on": {
+        "fr": "Lire sur {device}",
+        "en": "Play on {device}"
+      },
+      "radio_rename": {
+        "fr": "Renommer",
+        "en": "Rename"
+      },
+      "sc_help": {
+        "fr": "Cette aide",
+        "en": "This help"
+      },
+      "sc_repeat": {
+        "fr": "Répétition",
+        "en": "Repeat"
+      },
+      "sc_theme": {
+        "fr": "Thème suivant",
+        "en": "Next theme"
+      },
+      "send_tracks_only": {
+        "fr": "Seuls les morceaux de la bibliothèque y partent",
+        "en": "Only library tracks can be sent"
+      },
+      "server": {
+        "fr": "Serveur",
+        "en": "Server"
+      },
+      "server_card": {
+        "fr": "Carte son du serveur",
+        "en": "Server sound card"
+      },
+      "server_card_desc": {
+        "fr": "Le serveur reprend la file sur sa sortie audio",
+        "en": "The server takes over the queue on its audio output"
+      },
+      "server_queue": {
+        "fr": "File du serveur",
+        "en": "Server queue"
+      },
+      "settings_2fa_off": {
+        "fr": "Un code à 6 chiffres de votre application, en plus du mot de passe.",
+        "en": "A 6-digit code from your app, on top of the password."
+      },
+      "settings_2fa_on": {
+        "fr": "Activée · {n} code(s) de secours restant(s)",
+        "en": "On · {n} recovery code(s) left"
+      },
+      "settings_account_desc": {
+        "fr": "Votre identité sur ce serveur et la sécurité de votre compte.",
+        "en": "Your identity on this server and your account's security."
+      },
+      "settings_account_hint": {
+        "fr": "Identité, mot de passe, 2FA",
+        "en": "Identity, password, 2FA"
+      },
+      "settings_apo_desc": {
+        "fr": "Collez un préréglage Equalizer APO ou AutoEQ (casque, enceintes).",
+        "en": "Paste an Equalizer APO or AutoEQ preset (headphones, speakers)."
+      },
+      "settings_apo_ignored": {
+        "fr": "Ligne {line} ignorée ({reason}) : {text}",
+        "en": "Line {line} ignored ({reason}): {text}"
+      },
+      "settings_apps_desc": {
+        "fr": "Connectez RustMusic Desktop et mobile, ou une application compatible Subsonic.",
+        "en": "Connect RustMusic Desktop and mobile, or a Subsonic-compatible app."
+      },
+      "settings_apps_hint": {
+        "fr": "Appairage, accès Subsonic",
+        "en": "Pairing, Subsonic access"
+      },
+      "settings_apps_none": {
+        "fr": "Un identifiant et un mot de passe propres à ce profil, pour DSub, Symfonium, play:Sub…",
+        "en": "A login and password for this profile, for DSub, Symfonium, play:Sub…"
+      },
+      "settings_audio_desc": {
+        "fr": "La carte son du serveur : sortie, mode bit-perfect, rééchantillonnage, volume et égaliseur.",
+        "en": "The server's sound card: output, bit-perfect mode, resampling, volume and equaliser."
+      },
+      "settings_backup_delete_confirm": {
+        "fr": "Supprimer la sauvegarde « {name} » ? Elle ne pourra plus être restaurée.",
+        "en": "Delete backup “{name}”? It can no longer be restored."
+      },
+      "settings_backups_desc": {
+        "fr": "Copies de la base du serveur, à télécharger ou restaurer.",
+        "en": "Copies of the server database, to download or restore."
+      },
+      "settings_backups_hint": {
+        "fr": "Copies de la base",
+        "en": "Database copies"
+      },
+      "settings_backups_link_desc": {
+        "fr": "Copies complètes de la base du serveur, restaurables.",
+        "en": "Full copies of the server database, restorable."
+      },
+      "settings_browser": {
+        "fr": "le navigateur",
+        "en": "the browser"
+      },
+      "settings_buffer_ms_desc": {
+        "fr": "Taille du tampon de la carte son ; 0 laisse le pilote choisir.",
+        "en": "Sound card buffer size; 0 lets the driver choose."
+      },
+      "settings_buffer_seconds_desc": {
+        "fr": "Combien de secondes sont décodées d'avance.",
+        "en": "How many seconds are decoded ahead."
+      },
+      "settings_buffers": {
+        "fr": "Mémoire tampon",
+        "en": "Buffering"
+      },
+      "settings_clean_done": {
+        "fr": "Cache d'images nettoyé.",
+        "en": "Image cache cleaned."
+      },
+      "settings_copy": {
+        "fr": "Copier",
+        "en": "Copy"
+      },
+      "settings_copy_path": {
+        "fr": "Copier le chemin",
+        "en": "Copy path"
+      },
+      "settings_data_dir_desc": {
+        "fr": "Base, pochettes, journaux et sauvegardes du serveur ; la base pèse {size}.",
+        "en": "Server database, covers, logs and backups; the database weighs {size}."
+      },
+      "settings_devices_desc": {
+        "fr": "Les appareils connectés à votre compte, et les dernières connexions.",
+        "en": "Devices signed in to your account, and recent sign-ins."
+      },
+      "settings_devices_hint": {
+        "fr": "Sessions, historique",
+        "en": "Sessions, history"
+      },
+      "settings_dlna_library": {
+        "fr": "{n} morceaux, partagés sur le réseau une fois cochée",
+        "en": "{n} tracks, shared on the network once ticked"
+      },
+      "settings_dlna_need_library": {
+        "fr": "Cochez au moins une bibliothèque à partager ci-dessous.",
+        "en": "Tick at least one library to share below."
+      },
+      "settings_effects_auto_reduced": {
+        "fr": "Ce navigateur demande moins d'animations : « Auto » les allège.",
+        "en": "This browser asks for reduced motion: “Auto” lightens effects."
+      },
+      "settings_eq_preamp": {
+        "fr": "Pré-ampli : {db} dB",
+        "en": "Preamp: {db} dB"
+      },
+      "settings_eq_presets": {
+        "fr": "Préréglages",
+        "en": "Presets"
+      },
+      "settings_export_admin_note": {
+        "fr": "Le dossier d'export et le format sont choisis par un administrateur.",
+        "en": "The export folder and format are chosen by an administrator."
+      },
+      "settings_export_dir_desc": {
+        "fr": "Un dossier sur la machine du serveur (partage réseau, NAS).",
+        "en": "A folder on the server machine (network share, NAS)."
+      },
+      "settings_general_desc": {
+        "fr": "Lecture, langue et intégration au navigateur.",
+        "en": "Playback, language and browser integration."
+      },
+      "settings_general_hint": {
+        "fr": "Lecture, navigateur, langue",
+        "en": "Playback, browser, language"
+      },
+      "settings_language_desc": {
+        "fr": "Retenue par ce navigateur ; la page se recharge.",
+        "en": "Remembered by this browser; the page reloads."
+      },
+      "settings_logs_all": {
+        "fr": "Tout",
+        "en": "All"
+      },
+      "settings_logs_count": {
+        "fr": "{n} lignes",
+        "en": "{n} lines"
+      },
+      "settings_logs_empty": {
+        "fr": "Journal vide.",
+        "en": "Log is empty."
+      },
+      "settings_logs_errors": {
+        "fr": "Erreurs",
+        "en": "Errors"
+      },
+      "settings_logs_warnings": {
+        "fr": "Avertissements",
+        "en": "Warnings"
+      },
+      "settings_mail_desc": {
+        "fr": "Les e-mails d'invitation et de mot de passe oublié.",
+        "en": "Invitation and forgotten-password e-mails."
+      },
+      "settings_mail_hint": {
+        "fr": "SMTP, adresse publique",
+        "en": "SMTP, public address"
+      },
+      "settings_media_controls_desc": {
+        "fr": "Touches multimédia du clavier, écran de verrouillage et notifications du système pilotent la lecture.",
+        "en": "Keyboard media keys, lock screen and system notifications control playback."
+      },
+      "settings_nav_account": {
+        "fr": "Compte",
+        "en": "Account"
+      },
+      "settings_nav_server": {
+        "fr": "Serveur",
+        "en": "Server"
+      },
+      "settings_network_player": {
+        "fr": "Lecteur réseau",
+        "en": "Network player"
+      },
+      "settings_never": {
+        "fr": "Jamais",
+        "en": "Never"
+      },
+      "settings_online_hint": {
+        "fr": "Podcasts, radios, suivi d'écoute",
+        "en": "Podcasts, radios, scrobbling"
+      },
+      "settings_online_server_hint": {
+        "fr": "Ce que le serveur ouvre à tous les profils",
+        "en": "What the server opens to every profile"
+      },
+      "settings_password_mismatch": {
+        "fr": "Les deux mots de passe ne correspondent pas.",
+        "en": "The two passwords don't match."
+      },
+      "settings_play_on_start_desc": {
+        "fr": "Ce que vous écoutiez (morceau, épisode ou radio) repart dès l'ouverture de la page. Le navigateur peut demander un premier clic.",
+        "en": "What you were listening to (track, episode or radio) starts as soon as the page opens. The browser may require a first click."
+      },
+      "settings_preload_desc": {
+        "fr": "Le morceau est lu en mémoire avant la lecture, jusqu'à cette taille.",
+        "en": "The track is read into memory before playback, up to this size."
+      },
+      "settings_prevent_sleep_desc": {
+        "fr": "L'écran reste allumé pendant la lecture, tant que l'onglet est affiché.",
+        "en": "The screen stays on during playback while the tab is visible."
+      },
+      "settings_profile_active": {
+        "fr": "Actif",
+        "en": "Active"
+      },
+      "settings_profile_edit": {
+        "fr": "Modifier « {name} »",
+        "en": "Edit “{name}”"
+      },
+      "settings_profiles_desc": {
+        "fr": "Chaque profil a ses bibliothèques, ses playlists et ses réglages.",
+        "en": "Each profile has its own libraries, playlists and settings."
+      },
+      "settings_profiles_hint": {
+        "fr": "Qui écoute, avatars",
+        "en": "Who's listening, avatars"
+      },
+      "settings_radio_country": {
+        "fr": "Pays des radios",
+        "en": "Radio country"
+      },
+      "settings_radio_country_desc": {
+        "fr": "Classement des stations les plus écoutées, sur la page Radios. Automatique : le pays de votre navigateur.",
+        "en": "Chart of the most listened-to stations on the Radios page. Automatic: your browser's country."
+      },
+      "settings_resampler_note": {
+        "fr": "Utilisé seulement quand le DAC refuse la fréquence du fichier. Plus la qualité est haute, plus le processeur du serveur travaille.",
+        "en": "Only used when the DAC refuses the file's sample rate. Higher quality means more work for the server's CPU."
+      },
+      "settings_saving": {
+        "fr": "Enregistrement…",
+        "en": "Saving…"
+      },
+      "settings_server_desc": {
+        "fr": "Le nom du serveur, sa version et son journal.",
+        "en": "The server's name, version and log."
+      },
+      "settings_server_hint": {
+        "fr": "Nom, mises à jour, journal",
+        "en": "Name, updates, log"
+      },
+      "settings_server_wide": {
+        "fr": "Réglage commun à tout le serveur.",
+        "en": "Applies to the whole server."
+      },
+      "settings_session_meta": {
+        "fr": "{ip} · dernière activité {date}",
+        "en": "{ip} · last active {date}"
+      },
+      "settings_shortcut_fixed": {
+        "fr": "Touche du lecteur, fixe",
+        "en": "Player key, fixed"
+      },
+      "settings_stack_server": {
+        "fr": "Serveur",
+        "en": "Server"
+      },
+      "settings_startup_hint": {
+        "fr": "Ce qui se passe à l'ouverture de la page",
+        "en": "What happens when the page opens"
+      },
+      "settings_system_default": {
+        "fr": "Périphérique par défaut du système",
+        "en": "System default device"
+      },
+      "settings_system_hint": {
+        "fr": "Ce que l'onglet montre au système et dans l'en-tête",
+        "en": "What the tab shows to the system and in the header"
+      },
+      "settings_task_started": {
+        "fr": "Lancé sur le serveur ; la barre d'état suit la progression.",
+        "en": "Started on the server; the status bar shows progress."
+      },
+      "settings_transcode_cache_desc": {
+        "fr": "Fichiers convertis (DSD, SACD, AAC…) gardés pour les téléchargements des applications, et limite des conversions simultanées.",
+        "en": "Converted files (DSD, SACD, AAC…) kept for app downloads, and the limit on simultaneous conversions."
+      },
+      "settings_transcode_cache_hint": {
+        "fr": "Téléchargements convertis",
+        "en": "Converted downloads"
+      },
+      "settings_update_available": {
+        "fr": "Version {version} disponible",
+        "en": "Version {version} available"
+      },
+      "settings_update_error": {
+        "fr": "Vérification impossible",
+        "en": "Check failed"
+      },
+      "settings_update_see": {
+        "fr": "Voir",
+        "en": "View"
+      },
+      "settings_update_uptodate": {
+        "fr": "À jour (version {version})",
+        "en": "Up to date (version {version})"
+      },
+      "settings_user_edit": {
+        "fr": "Modifier « {name} »",
+        "en": "Edit “{name}”"
+      },
+      "settings_user_meta": {
+        "fr": "{email} · dernière connexion {date}",
+        "en": "{email} · last sign-in {date}"
+      },
+      "settings_users_desc": {
+        "fr": "Les comptes qui peuvent se connecter à ce serveur.",
+        "en": "The accounts that can sign in to this server."
+      },
+      "settings_users_hint": {
+        "fr": "Comptes, invitations",
+        "en": "Accounts, invitations"
+      },
+      "settings_web_version": {
+        "fr": "Interface web du serveur",
+        "en": "Server web interface"
+      },
+      "shortcuts": {
+        "fr": "Raccourcis clavier",
+        "en": "Keyboard shortcuts"
+      },
+      "show_again_hint": {
+        "fr": "Elle se réaffiche depuis le « … » des Playlists.",
+        "en": "Show it again from the Playlists “…” menu."
+      },
+      "show_more": {
+        "fr": "Afficher {n} de plus",
+        "en": "Show {n} more"
+      },
+      "size_b": {
+        "fr": "o",
+        "en": "B"
+      },
+      "size_gb": {
+        "fr": "Go",
+        "en": "GB"
+      },
+      "size_kb": {
+        "fr": "Ko",
+        "en": "KB"
+      },
+      "size_mb": {
+        "fr": "Mo",
+        "en": "MB"
+      },
+      "size_tb": {
+        "fr": "To",
+        "en": "TB"
+      },
+      "smart_preview": {
+        "fr": "Aperçu",
+        "en": "Preview"
+      },
+      "stats_no_library": {
+        "fr": "Aucune bibliothèque pour l'instant : ajoutez-en une pour voir ses statistiques.",
+        "en": "No library yet: add one to see its statistics."
+      },
+      "stream_lossy": {
+        "fr": "Économie de données : AAC {k} kbit/s",
+        "en": "Data saver: AAC {k} kbit/s"
+      },
+      "stream_quality": {
+        "fr": "Qualité de l'écoute",
+        "en": "Listening quality"
+      },
+      "stream_quality_aac": {
+        "fr": "AAC {k} kbit/s",
+        "en": "AAC {k} kbit/s"
+      },
+      "stream_quality_auto": {
+        "fr": "Automatique (AAC 160 sur réseau mobile)",
+        "en": "Automatic (AAC 160 on mobile networks)"
+      },
+      "stream_quality_desc": {
+        "fr": "Dans ce lecteur. AAC (avec perte) consomme bien moins de données : utile en 4G. Le changement vaut pour le morceau suivant.",
+        "en": "In this player. AAC (lossy) uses far less data: useful on mobile networks. Applies from the next track."
+      },
+      "stream_quality_original": {
+        "fr": "Sans perte (fichier d'origine)",
+        "en": "Lossless (original file)"
+      },
+      "subsonic_apps": {
+        "fr": "Applications Subsonic",
+        "en": "Subsonic apps"
+      },
+      "tags_apply_n": {
+        "fr": "Appliquer ({n})",
+        "en": "Apply ({n})"
+      },
+      "tags_match_tracks": {
+        "fr": "{n} pistes",
+        "en": "{n} tracks"
+      },
+      "tags_multi_hint": {
+        "fr": "{n} fichiers : seuls les champs modifiés sont réécrits. Un champ vidé est effacé.",
+        "en": "{n} files: only changed fields are rewritten. A field you empty is erased."
+      },
+      "tags_rename_help": {
+        "fr": "Champs : {fields} · {alt} le premier renseigné · {opt} omis si vide · « / » crée des dossiers.",
+        "en": "Fields: {fields} · {alt} the first one filled in · {opt} left out if empty · “/” creates folders."
+      },
+      "tags_rename_n": {
+        "fr": "Renommer ({n})",
+        "en": "Rename ({n})"
+      },
+      "tags_rename_summary": {
+        "fr": "{ready} prêt(s) · {blocked} bloqué(s) · {unchanged} inchangé(s)",
+        "en": "{ready} ready · {blocked} blocked · {unchanged} unchanged"
+      },
+      "task_covers": {
+        "fr": "Pochettes",
+        "en": "Covers"
+      },
+      "task_portraits": {
+        "fr": "Portraits",
+        "en": "Portraits"
+      },
+      "tc_active": {
+        "fr": "Conversions en cours : {count}",
+        "en": "Conversions in progress: {count}"
+      },
+      "tc_clear": {
+        "fr": "Tout vider",
+        "en": "Clear all"
+      },
+      "tc_clear_confirm": {
+        "fr": "Vider le cache de conversion ? Les {count} fichiers convertis seront effacés et reconvertis au prochain téléchargement.",
+        "en": "Clear the conversion cache? The {count} converted files will be deleted and converted again on the next download."
+      },
+      "tc_delete_old": {
+        "fr": "Effacer les fichiers convertis de l'ancien dossier",
+        "en": "Delete the converted files in the old folder"
+      },
+      "tc_delete_old_hint": {
+        "fr": "Sinon, ils restent sur le disque, hors du cache.",
+        "en": "Otherwise they stay on disk, outside the cache."
+      },
+      "tc_dir": {
+        "fr": "Dossier du cache",
+        "en": "Cache folder"
+      },
+      "tc_dir_change": {
+        "fr": "Changer de dossier repart d'un cache vide.",
+        "en": "Changing the folder starts from an empty cache."
+      },
+      "tc_dir_hint": {
+        "fr": "Chemin absolu sur le serveur, créé au besoin. Vide : {path}",
+        "en": "Absolute path on the server, created if needed. Empty: {path}"
+      },
+      "tc_disabled": {
+        "fr": "Cache coupé : les téléchargements convertis partent au fil de l'eau, sans taille connue ni reprise.",
+        "en": "Cache off: converted downloads are streamed on the fly, with no known size and no resume."
+      },
+      "tc_empty": {
+        "fr": "Aucun fichier converti pour l'instant : ils arrivent avec les téléchargements des applications.",
+        "en": "No converted files yet: they arrive with app downloads."
+      },
+      "tc_files_hint": {
+        "fr": "Le plus récemment servi d'abord",
+        "en": "Most recently served first"
+      },
+      "tc_files_many": {
+        "fr": "{count} fichiers",
+        "en": "{count} files"
+      },
+      "tc_files_one": {
+        "fr": "{count} fichier",
+        "en": "{count} file"
+      },
+      "tc_files_title": {
+        "fr": "Fichiers convertis",
+        "en": "Converted files"
+      },
+      "tc_free": {
+        "fr": "{free} libres sur le disque",
+        "en": "{free} free on disk"
+      },
+      "tc_hits_many": {
+        "fr": "{count} utilisations",
+        "en": "{count} uses"
+      },
+      "tc_hits_one": {
+        "fr": "{count} utilisation",
+        "en": "{count} use"
+      },
+      "tc_invalid_parallel": {
+        "fr": "De 1 à 64.",
+        "en": "From 1 to 64."
+      },
+      "tc_invalid_size": {
+        "fr": "Indiquez une taille en Go (0 ou plus).",
+        "en": "Enter a size in GB (0 or more)."
+      },
+      "tc_last_used": {
+        "fr": "servi le {date}",
+        "en": "served {date}"
+      },
+      "tc_max_parallel": {
+        "fr": "Conversions simultanées",
+        "en": "Simultaneous conversions"
+      },
+      "tc_max_parallel_hint": {
+        "fr": "Lecture et téléchargements ensemble ; au-delà, on attend. Par défaut : {count}.",
+        "en": "Playback and downloads together; beyond that, requests wait. Default: {count}."
+      },
+      "tc_max_size": {
+        "fr": "Taille maximale (Go)",
+        "en": "Maximum size (GB)"
+      },
+      "tc_max_size_hint": {
+        "fr": "0 coupe le cache. Au-delà, les fichiers les moins récemment servis sont effacés.",
+        "en": "0 turns the cache off. Beyond it, the least recently served files are deleted."
+      },
+      "tc_next": {
+        "fr": "Suivants",
+        "en": "Next"
+      },
+      "tc_page": {
+        "fr": "{from}–{to} sur {total}",
+        "en": "{from}–{to} of {total}"
+      },
+      "tc_previous": {
+        "fr": "Précédents",
+        "en": "Previous"
+      },
+      "tc_remove": {
+        "fr": "Retirer du cache",
+        "en": "Remove from cache"
+      },
+      "tc_remove_confirm": {
+        "fr": "Retirer « {title} » du cache ? Il sera reconverti au prochain téléchargement.",
+        "en": "Remove “{title}” from the cache? It will be converted again on the next download."
+      },
+      "tc_settings_hint": {
+        "fr": "Dossier, taille, conversions simultanées",
+        "en": "Folder, size, simultaneous conversions"
+      },
+      "tc_settings_title": {
+        "fr": "Réglages",
+        "en": "Settings"
+      },
+      "tc_unknown_track": {
+        "fr": "Morceau inconnu",
+        "en": "Unknown track"
+      },
+      "tc_usage_of": {
+        "fr": "{used} sur {max}",
+        "en": "{used} of {max}"
+      },
+      "tc_usage_title": {
+        "fr": "Place occupée",
+        "en": "Space used"
+      },
+      "theme": {
+        "fr": "Thème",
+        "en": "Theme"
+      },
+      "transcode_cache": {
+        "fr": "Cache de conversion",
+        "en": "Conversion cache"
+      },
+      "transcoded_desc": {
+        "fr": "Le serveur convertit ce format, que le navigateur ne lit pas, en FLAC sans perte avant de l'envoyer.",
+        "en": "The server converts this format, which the browser can't play, to lossless FLAC before sending it."
+      },
+      "transport_cue": {
+        "fr": "Passage extrait et envoyé en FLAC par le serveur",
+        "en": "Passage cut out and sent as FLAC by the server"
+      },
+      "transport_direct": {
+        "fr": "Fichier envoyé tel quel",
+        "en": "File sent as is"
+      },
+      "transport_flac": {
+        "fr": "Transcodé en FLAC par le serveur",
+        "en": "Transcoded to FLAC by the server"
+      },
+      "users": {
+        "fr": "Utilisateurs",
+        "en": "Users"
+      },
+      "whats_new_hide": {
+        "fr": "Ne plus afficher à l'arrivée",
+        "en": "Don't show on arrival"
+      },
+      "wn_history": {
+        "fr": "Historique",
+        "en": "History"
+      },
+      "wn_live_title": {
+        "fr": "Titre en direct",
+        "en": "Live title"
+      },
+      "wn_offline": {
+        "fr": "Hors ligne",
+        "en": "Offline"
+      }
+    },
+    "ui": {
+      "8_caracteres_minimum": {
+        "fr": "8 caractères minimum",
+        "en": "8 characters minimum"
+      },
+      "activer_la_double_authentification": {
+        "fr": "Activer la double authentification",
+        "en": "Enable two-factor authentication"
+      },
+      "adresse_d_expedition": {
+        "fr": "Adresse d'expédition",
+        "en": "Sender address"
+      },
+      "adresse_publique_du_serveur": {
+        "fr": "Adresse publique du serveur",
+        "en": "Public server address"
+      },
+      "agrandir_l_image": {
+        "fr": "Agrandir l'image",
+        "en": "Enlarge the image"
+      },
+      "ajouter_ce_dossier": {
+        "fr": "Ajouter ce dossier",
+        "en": "Add this folder"
+      },
+      "ajuster_a_l_ecran": {
+        "fr": "Ajuster à l'écran",
+        "en": "Fit to screen"
+      },
+      "appareils_connectes": {
+        "fr": "Appareils connectés",
+        "en": "Connected devices"
+      },
+      "artiste_album": {
+        "fr": "Artiste album",
+        "en": "Artist album"
+      },
+      "aucun_appareil_choisi_reglages_appareils": {
+        "fr": "Aucun appareil choisi : Réglages › Appareils du réseau.",
+        "en": "No device selected: Settings › Network devices."
+      },
+      "aucun_lot_pour_l_instant": {
+        "fr": "Aucun lot pour l'instant.",
+        "en": "No batches yet."
+      },
+      "aucun_sous_dossier": {
+        "fr": "Aucun sous-dossier.",
+        "en": "No subfolders."
+      },
+      "aucune_connexion_enregistree": {
+        "fr": "Aucune connexion enregistrée.",
+        "en": "No sign-ins recorded."
+      },
+      "aucune_ecoute_pour_l_instant": {
+        "fr": "Aucune écoute pour l'instant.",
+        "en": "No plays yet."
+      },
+      "aucune_pochette_trouvee": {
+        "fr": "Aucune pochette trouvée.",
+        "en": "No cover found."
+      },
+      "aucune_sauvegarde_pour_l_instant": {
+        "fr": "Aucune sauvegarde pour l'instant.",
+        "en": "No backups yet."
+      },
+      "aucune_session_ouverte": {
+        "fr": "Aucune session ouverte.",
+        "en": "No open sessions."
+      },
+      "avance_de_decodage_s": {
+        "fr": "Avance de décodage (s)",
+        "en": "Decoding lead (s)"
+      },
+      "avertissements_et_erreurs_du_serveur_les": {
+        "fr": "Avertissements et erreurs du serveur, les plus récents d'abord.",
+        "en": "Server warnings and errors, most recent first."
+      },
+      "base": {
+        "fr": "Base",
+        "en": "Database"
+      },
+      "besoin_d_aide": {
+        "fr": "Besoin d'aide ?",
+        "en": "Need help?"
+      },
+      "bienvenue_sur": {
+        "fr": "Bienvenue sur",
+        "en": "Welcome to"
+      },
+      "carte_son": {
+        "fr": "Carte son",
+        "en": "Sound card"
+      },
+      "ce_compte_aura_tous_les_droits_sur_le_se": {
+        "fr": "Ce compte aura tous les droits sur le serveur : gestion des bibliothèques, des utilisateurs et des réglages.",
+        "en": "This account will have full rights on the server: managing libraries, users and settings."
+      },
+      "cet_appareil": {
+        "fr": "Cet appareil",
+        "en": "This device"
+      },
+      "changer_de_mot_de_passe_deconnecte_vos_a": {
+        "fr": "Changer de mot de passe déconnecte vos autres appareils.",
+        "en": "Changing your password signs out your other devices."
+      },
+      "changer_l_avatar": {
+        "fr": "Changer l'avatar",
+        "en": "Change avatar"
+      },
+      "changer_le_mot_de_passe": {
+        "fr": "Changer le mot de passe",
+        "en": "Change password"
+      },
+      "chaque_profil_a_ses_bibliotheques_ses_pl": {
+        "fr": "Chaque profil a ses bibliothèques, ses playlists et ses favoris. Chaque appareil garde le profil choisi.",
+        "en": "Each profile has its own libraries, playlists and favourites. Each device remembers the chosen profile."
+      },
+      "chercher_en_ligne": {
+        "fr": "Chercher en ligne",
+        "en": "Search online"
+      },
+      "chercher_les_pochettes": {
+        "fr": "Chercher les pochettes",
+        "en": "Find covers"
+      },
+      "code": {
+        "fr": "Code",
+        "en": "Code"
+      },
+      "code_affiche_par_l_application": {
+        "fr": "Code affiché par l'application",
+        "en": "Code shown by the app"
+      },
+      "code_d_installation": {
+        "fr": "Code d'installation",
+        "en": "Installation code"
+      },
+      "codes_de_secours_notez_les_maintenant_il": {
+        "fr": "Codes de secours : notez-les maintenant, ils ne seront plus affichés. Chacun remplace une fois le code de l'application.",
+        "en": "Recovery codes: write them down now, they won't be shown again. Each replaces the app code once."
+      },
+      "commencer_l_installation": {
+        "fr": "Commencer l'installation",
+        "en": "Start the installation"
+      },
+      "compte_actif": {
+        "fr": "Compte actif",
+        "en": "Active account"
+      },
+      "compte_administrateur": {
+        "fr": "Compte administrateur",
+        "en": "Administrator account"
+      },
+      "confirmation": {
+        "fr": "Confirmation",
+        "en": "Confirmation"
+      },
+      "connectez_vous_pour_retrouver_votre_bibl": {
+        "fr": "Connectez-vous pour retrouver votre bibliothèque.",
+        "en": "Sign in to find your library."
+      },
+      "connexion": {
+        "fr": "Connexion",
+        "en": "Sign in"
+      },
+      "copies_de_la_base_comptes_bibliotheques": {
+        "fr": "Copies de la base (comptes, bibliothèques, playlists, réglages), prises à chaud. Les dix plus récentes sont gardées dans le dossier backups du serveur.",
+        "en": "Copies of the database (accounts, libraries, playlists, settings), taken live. The ten most recent are kept in the server's backups folder."
+      },
+      "creer_et_importer": {
+        "fr": "Créer et importer",
+        "en": "Create and import"
+      },
+      "creer_le_compte": {
+        "fr": "Créer le compte",
+        "en": "Create the account"
+      },
+      "creer_un_acces": {
+        "fr": "Créer un accès",
+        "en": "Create access"
+      },
+      "creez_votre_profil_d_ecoute_et_indiquez": {
+        "fr": "Créez votre profil d'écoute et indiquez où vit votre musique. Vous pourrez ajouter d'autres bibliothèques plus tard.",
+        "en": "Create your listening profile and say where your music lives. You can add other libraries later."
+      },
+      "dans_l_application_choisissez_un_serveur": {
+        "fr": "Dans l'application, choisissez un serveur « Subsonic » (ou OpenSubsonic) avec l'adresse, l'identifiant et le mot de passe ci-dessus. Hors de chez vous, l'adresse doit être joignable depuis Internet (voir la documentation HTTPS).",
+        "en": "In the app, choose a \"Subsonic\" (or OpenSubsonic) server with the address, login and password above. Away from home, the address must be reachable from the Internet (see the HTTPS documentation)."
+      },
+      "date": {
+        "fr": "Date",
+        "en": "Date"
+      },
+      "deconnecter_les_applications": {
+        "fr": "Déconnecter les applications",
+        "en": "Disconnect the apps"
+      },
+      "demander_un_nouveau_lien": {
+        "fr": "Demander un nouveau lien",
+        "en": "Request a new link"
+      },
+      "deplacer_pochettes_et_lrc_avec": {
+        "fr": "Déplacer pochettes et .lrc avec",
+        "en": "Move covers and .lrc along"
+      },
+      "derniere_utilisation": {
+        "fr": "Dernière utilisation",
+        "en": "Last used"
+      },
+      "des_modifications_ne_sont_pas_enregistre": {
+        "fr": "Des modifications ne sont pas enregistrées : le renommage utilise les tags actuels des fichiers.",
+        "en": "Some changes are not saved: renaming uses the files' current tags."
+      },
+      "desactiver": {
+        "fr": "Désactiver",
+        "en": "Disable"
+      },
+      "documentation_et_communaute": {
+        "fr": "Documentation & communauté",
+        "en": "Documentation & community"
+      },
+      "dossiers_musicaux": {
+        "fr": "Dossiers musicaux",
+        "en": "Music folders"
+      },
+      "double_authentification": {
+        "fr": "Double authentification",
+        "en": "Two-factor authentication"
+      },
+      "ecoutez_ce_profil_depuis_une_application": {
+        "fr": "Écoutez ce profil depuis une application compatible Subsonic (Symfonium, DSub, play:Sub, Substreamer, Feishin…). Elle reçoit un mot de passe d'application, jamais celui de votre compte.",
+        "en": "Listen to this profile from a Subsonic-compatible app (Symfonium, DSub, play:Sub, Substreamer, Feishin…). It gets an app password, never your account password."
+      },
+      "efface_comptes_bibliotheques_playlists_e": {
+        "fr": "Efface comptes, bibliothèques, playlists et réglages au prochain redémarrage, puis relance l'assistant d'installation. Les fichiers de musique ne sont pas touchés ; une sauvegarde est prise avant.",
+        "en": "Erases accounts, libraries, playlists and settings at the next restart, then relaunches the setup wizard. Music files are not touched; a backup is taken first."
+      },
+      "effacer_le_champ": {
+        "fr": "Effacer le champ",
+        "en": "Clear the field"
+      },
+      "egaliseur": {
+        "fr": "Égaliseur",
+        "en": "Equalizer"
+      },
+      "email": {
+        "fr": "Email",
+        "en": "Email"
+      },
+      "en_plus_du_mot_de_passe_un_code_a_6_chif": {
+        "fr": "En plus du mot de passe, un code à 6 chiffres de votre application d'authentification (Aegis, Google Authenticator, 1Password…).",
+        "en": "In addition to the password, a 6-digit code from your authenticator app (Aegis, Google Authenticator, 1Password…)."
+      },
+      "enregistrer": {
+        "fr": "Enregistrer",
+        "en": "Save"
+      },
+      "envoi_d_emails": {
+        "fr": "Envoi d'emails",
+        "en": "Email sending"
+      },
+      "envoyer_le_lien": {
+        "fr": "Envoyer le lien",
+        "en": "Send the link"
+      },
+      "envoyer_un_email_de_test": {
+        "fr": "Envoyer un email de test",
+        "en": "Send a test email"
+      },
+      "envoyer_une_image": {
+        "fr": "Envoyer une image",
+        "en": "Upload an image"
+      },
+      "eviter_l_ecretage_d_apres_le_pic_du_fich": {
+        "fr": "Éviter l'écrêtage (d'après le pic du fichier)",
+        "en": "Prevent clipping (from the file's peak)"
+      },
+      "ex_admin_david_melomane": {
+        "fr": "Ex : admin, david, melomane…",
+        "en": "E.g. admin, david, musiclover…"
+      },
+      "ex_david_salon_invites": {
+        "fr": "Ex : David, Salon, Invités…",
+        "en": "E.g. David, Living room, Guests…"
+      },
+      "ex_https_musique_exemple_com": {
+        "fr": "Ex : https://musique.exemple.com",
+        "en": "E.g. https://music.example.com"
+      },
+      "ex_ma_musique_hi_res_vinyles": {
+        "fr": "Ex : Ma musique, Hi-Res, Vinyles…",
+        "en": "E.g. My music, Hi-Res, Vinyl…"
+      },
+      "ex_ma_musique_vinyles_rippes_jazz": {
+        "fr": "Ex : Ma musique, Vinyles rippés, Jazz…",
+        "en": "E.g. My music, Ripped vinyl, Jazz…"
+      },
+      "ex_prenom_nom_domaine_com": {
+        "fr": "Ex : prenom.nom@domaine.com",
+        "en": "E.g. firstname.lastname@domain.com"
+      },
+      "ex_rustmusic_du_salon_serveur_hi_fi_nas": {
+        "fr": "Ex : RustMusic du salon, Serveur Hi-Fi, NAS Musique…",
+        "en": "E.g. Living room RustMusic, Hi-Fi server, Music NAS…"
+      },
+      "ex_rustmusic_musique_exemple_com": {
+        "fr": "Ex : RustMusic <musique@exemple.com>",
+        "en": "E.g. RustMusic <music@example.com>"
+      },
+      "ex_smtp_exemple_com": {
+        "fr": "Ex : smtp.exemple.com",
+        "en": "E.g. smtp.example.com"
+      },
+      "export_et_import": {
+        "fr": "Export et import",
+        "en": "Export and import"
+      },
+      "fermer_l_image": {
+        "fr": "Fermer l'image",
+        "en": "Close the image"
+      },
+      "file_du_serveur": {
+        "fr": "File du serveur",
+        "en": "Server queue"
+      },
+      "finalisation": {
+        "fr": "Finalisation",
+        "en": "Finishing"
+      },
+      "haute_qualite": {
+        "fr": "Haute qualité",
+        "en": "High quality"
+      },
+      "historique_des_connexions": {
+        "fr": "Historique des connexions",
+        "en": "Sign-in history"
+      },
+      "importer_un_m3u": {
+        "fr": "Importer un M3U",
+        "en": "Import an M3U"
+      },
+      "importer_un_prereglage_equalizer_apo_aut": {
+        "fr": "Importer un préréglage Equalizer APO / AutoEQ",
+        "en": "Import an Equalizer APO / AutoEQ preset"
+      },
+      "indiquez_l_adresse_email_de_votre_compte": {
+        "fr": "Indiquez l'adresse email de votre compte : nous vous envoyons un lien pour choisir un nouveau mot de passe.",
+        "en": "Enter your account's email address: we'll send you a link to choose a new password."
+      },
+      "installation_du_serveur": {
+        "fr": "Installation du serveur",
+        "en": "Server installation"
+      },
+      "journal": {
+        "fr": "Journal",
+        "en": "Log"
+      },
+      "la_carte_son_de_la_machine_qui_fait_tour": {
+        "fr": "La carte son de la machine qui fait tourner RustMusic, pour écouter sur ses enceintes ou son DAC. Pilotée depuis le bouton « Serveur » du lecteur.",
+        "en": "The sound card of the machine running RustMusic, to listen on its speakers or DAC. Controlled from the player's \"Server\" button."
+      },
+      "la_derniere_version_publiee_de_rustmusic": {
+        "fr": "La dernière version publiée de RustMusic Server. La mise à jour passe par votre déploiement (nouvelle image Docker, nouveau binaire du service).",
+        "en": "The latest published version of RustMusic Server. Updating goes through your deployment (new Docker image, new service binary)."
+      },
+      "la_lecture_se_lance_depuis_le_menu_d_un": {
+        "fr": "La lecture se lance depuis le menu d'un morceau ou d'un album (« Sur l'appareil réseau ») et se pilote depuis le bouton « Serveur » du lecteur.",
+        "en": "Start playback from a track or album menu (\"On the network device\") and control it from the player's \"Server\" button."
+      },
+      "lancer_l_installation": {
+        "fr": "Lancer l'installation",
+        "en": "Run the installation"
+      },
+      "le_dac_recoit_le_fichier_sans_mixage_ni": {
+        "fr": "Le DAC reçoit le fichier sans mixage ni rééchantillonnage ; le DSD part en DoP s'il l'accepte, sinon converti en PCM. Repli en partagé si le périphérique refuse.",
+        "en": "The DAC receives the file without mixing or resampling; DSD goes out as DoP if accepted, otherwise converted to PCM. Falls back to shared mode if the device refuses."
+      },
+      "le_nom_affiche_sur_la_page_de_connexion": {
+        "fr": "Le nom affiché sur la page de connexion et dans le titre de l'onglet.",
+        "en": "The name shown on the sign-in page and in the tab title."
+      },
+      "le_serveur_smtp_qu_utilise_rustmusic_pou": {
+        "fr": "Le serveur SMTP qu'utilise RustMusic pour envoyer ses emails, comme les liens de réinitialisation de mot de passe.",
+        "en": "The SMTP server RustMusic uses to send its emails, such as password reset links."
+      },
+      "lecture_pause": {
+        "fr": "Lecture/pause",
+        "en": "Play/pause"
+      },
+      "les_50_dernieres_tentatives_sur_votre_co": {
+        "fr": "Les 50 dernières tentatives sur votre compte, réussies ou non.",
+        "en": "The last 50 attempts on your account, successful or not."
+      },
+      "les_comptes_qui_peuvent_se_connecter_a_c": {
+        "fr": "Les comptes qui peuvent se connecter à ce serveur.",
+        "en": "The accounts that can sign in to this server."
+      },
+      "les_navigateurs_et_applications_connecte": {
+        "fr": "Les navigateurs et applications connectés à votre compte. Révoquez ceux que vous ne reconnaissez pas.",
+        "en": "Browsers and apps connected to your account. Revoke the ones you don't recognise."
+      },
+      "les_podcasts_sont_desactives_sur_ce_serv": {
+        "fr": "Les podcasts sont désactivés sur ce serveur. Un administrateur peut les activer dans Réglages › Fonctions en ligne.",
+        "en": "Podcasts are disabled on this server. An administrator can enable them in Settings › Online features."
+      },
+      "les_radios_sont_desactivees_sur_ce_serve": {
+        "fr": "Les radios sont désactivées sur ce serveur. Un administrateur peut les activer dans Réglages › Fonctions en ligne.",
+        "en": "Radios are disabled on this server. An administrator can enable them in Settings › Online features."
+      },
+      "lien_invalide": {
+        "fr": "Lien invalide",
+        "en": "Invalid link"
+      },
+      "mises_a_jour": {
+        "fr": "Mises à jour",
+        "en": "Updates"
+      },
+      "mon_compte": {
+        "fr": "Mon compte",
+        "en": "My account"
+      },
+      "mot_de_passe_actuel": {
+        "fr": "Mot de passe actuel",
+        "en": "Current password"
+      },
+      "mot_de_passe_oublie": {
+        "fr": "Mot de passe oublié",
+        "en": "Forgotten password"
+      },
+      "mot_de_passe_oublie_2": {
+        "fr": "Mot de passe oublié ?",
+        "en": "Forgot your password?"
+      },
+      "mot_de_passe_pour_desactiver": {
+        "fr": "Mot de passe (pour désactiver)",
+        "en": "Password (to disable)"
+      },
+      "mot_de_passe_provisoire": {
+        "fr": "Mot de passe provisoire",
+        "en": "Temporary password"
+      },
+      "musique_sur_un_nas_l_avance_et_le_precha": {
+        "fr": "Musique sur un NAS : l'avance et le préchargement des morceaux suivants évitent les coupures quand le réseau ou le disque ralentit. Les morceaux s'enchaînent sans blanc (gapless) quand leur format est identique.",
+        "en": "Music on a NAS: decoding ahead and preloading the next tracks avoid dropouts when the network or disk slows down. Tracks play gaplessly when their format is identical."
+      },
+      "navigateur": {
+        "fr": "Navigateur",
+        "en": "Browser"
+      },
+      "ne_plus_utiliser": {
+        "fr": "Ne plus utiliser",
+        "en": "Stop using"
+      },
+      "nom_affiche": {
+        "fr": "Nom affiché",
+        "en": "Display name"
+      },
+      "nom_d_utilisateur": {
+        "fr": "Nom d'utilisateur",
+        "en": "Username"
+      },
+      "nom_d_utilisateur_ou_email": {
+        "fr": "Nom d'utilisateur ou email",
+        "en": "Username or email"
+      },
+      "notez_le_maintenant_il_ne_sera_plus_affi": {
+        "fr": "Notez-le maintenant : il ne sera plus affiché.",
+        "en": "Write it down now: it won't be shown again."
+      },
+      "nouveau_compte": {
+        "fr": "Nouveau compte",
+        "en": "New account"
+      },
+      "nouveau_mot_de_passe": {
+        "fr": "Nouveau mot de passe",
+        "en": "New password"
+      },
+      "original": {
+        "fr": "Original",
+        "en": "Original"
+      },
+      "parametrique_avec_attenuation_automatiqu": {
+        "fr": "Paramétrique, avec atténuation automatique pour ne jamais écrêter. Sans effet en DSD natif et en bit-perfect désactivé quand il agit.",
+        "en": "Parametric, with automatic attenuation so it never clips. No effect on native DSD, and bit-perfect is off while it acts."
+      },
+      "passer_cette_etape": {
+        "fr": "Passer cette étape",
+        "en": "Skip this step"
+      },
+      "peripherique_par_defaut_du_systeme": {
+        "fr": "Périphérique par défaut du système",
+        "en": "System default device"
+      },
+      "position": {
+        "fr": "Position",
+        "en": "Position"
+      },
+      "prechargement_en_memoire_mo": {
+        "fr": "Préchargement en mémoire (Mo)",
+        "en": "Memory preload (MB)"
+      },
+      "profil_actif_sur_cet_appareil": {
+        "fr": "Profil actif sur cet appareil",
+        "en": "Active profile on this device"
+      },
+      "profil_et_bibliotheque": {
+        "fr": "Profil & bibliothèque",
+        "en": "Profile & library"
+      },
+      "profils": {
+        "fr": "Profils",
+        "en": "Profiles"
+      },
+      "rapide": {
+        "fr": "Rapide",
+        "en": "Fast"
+      },
+      "reechantillonneur": {
+        "fr": "Rééchantillonneur",
+        "en": "Resampler"
+      },
+      "reglages_indisponibles": {
+        "fr": "Réglages indisponibles.",
+        "en": "Settings unavailable."
+      },
+      "reglages_profils_playlists_et_titres_aim": {
+        "fr": "Réglages, profils, playlists et titres aimés dans un fichier JSON, pour passer d'un serveur à l'autre ou depuis RustMusic 0.5. Les morceaux sont retrouvés par chemin, sinon par leurs tags.",
+        "en": "Settings, profiles, playlists and liked tracks in a JSON file, to move from one server to another or from RustMusic 0.5. Tracks are found by path, otherwise by their tags."
+      },
+      "reinitialisation_programmee_au_prochain": {
+        "fr": "Réinitialisation programmée au prochain redémarrage.",
+        "en": "Reset scheduled for the next restart."
+      },
+      "renvoyer_l_invitation": {
+        "fr": "Renvoyer l'invitation",
+        "en": "Resend the invitation"
+      },
+      "restaurer": {
+        "fr": "Restaurer",
+        "en": "Restore"
+      },
+      "retapez_le_meme_mot_de_passe": {
+        "fr": "Retapez le même mot de passe",
+        "en": "Type the same password again"
+      },
+      "retirer_ce_dossier": {
+        "fr": "Retirer ce dossier",
+        "en": "Remove this folder"
+      },
+      "retour_a_la_connexion": {
+        "fr": "Retour à la connexion",
+        "en": "Back to sign-in"
+      },
+      "role": {
+        "fr": "Rôle",
+        "en": "Role"
+      },
+      "saisissez_le_code_a_6_chiffres_de_votre": {
+        "fr": "Saisissez le code à 6 chiffres de votre application d'authentification, ou un code de secours.",
+        "en": "Enter the 6-digit code from your authenticator app, or a recovery code."
+      },
+      "sans_mot_de_passe_la_personne_recoit_une": {
+        "fr": "Sans mot de passe, la personne reçoit une invitation par email pour choisir le sien. Avec, il est provisoire : elle le changera à sa première connexion.",
+        "en": "Without a password, the person gets an email invitation to choose their own. With one, it is temporary: they will change it at first sign-in."
+      },
+      "sauvegarder_maintenant": {
+        "fr": "Sauvegarder maintenant",
+        "en": "Back up now"
+      },
+      "sauvegardes": {
+        "fr": "Sauvegardes",
+        "en": "Backups"
+      },
+      "scan": {
+        "fr": "Scan",
+        "en": "Scan"
+      },
+      "scan_en_cours": {
+        "fr": "Scan en cours…",
+        "en": "Scanning…"
+      },
+      "scannez_ce_qr_code_avec_votre_applicatio": {
+        "fr": "Scannez ce QR code avec votre application, ou saisissez la clé :",
+        "en": "Scan this QR code with your app, or enter the key:"
+      },
+      "serveur_installe": {
+        "fr": "Serveur installé !",
+        "en": "Server installed!"
+      },
+      "serveur_smtp": {
+        "fr": "Serveur SMTP",
+        "en": "SMTP server"
+      },
+      "statistiques_indisponibles": {
+        "fr": "Statistiques indisponibles.",
+        "en": "Statistics unavailable."
+      },
+      "supprimer_les_dossiers_vides": {
+        "fr": "Supprimer les dossiers vidés",
+        "en": "Delete emptied folders"
+      },
+      "tampon_materiel_ms_0_pilote": {
+        "fr": "Tampon matériel (ms, 0 = pilote)",
+        "en": "Hardware buffer (ms, 0 = driver)"
+      },
+      "tout_modifier": {
+        "fr": "Tout modifier",
+        "en": "Edit all"
+      },
+      "traduction": {
+        "fr": "Traduction",
+        "en": "Translation"
+      },
+      "tres_haute_qualite": {
+        "fr": "Très haute qualité",
+        "en": "Very high quality"
+      },
+      "une_restauration_sera_appliquee_au_proch": {
+        "fr": "Une restauration sera appliquée au prochain redémarrage du serveur.",
+        "en": "A restore will be applied at the next server restart."
+      },
+      "utilisateurs": {
+        "fr": "Utilisateurs",
+        "en": "Users"
+      },
+      "verifiez_le_recapitulatif_l_installation": {
+        "fr": "Vérifiez le récapitulatif : l'installation crée le compte, le profil et la bibliothèque, puis vous connecte.",
+        "en": "Check the summary: the installation creates the account, profile and library, then signs you in."
+      },
+      "verifiez_votre_boite_mail": {
+        "fr": "Vérifiez votre boîte mail",
+        "en": "Check your inbox"
+      },
+      "voir_la_publication": {
+        "fr": "Voir la publication",
+        "en": "View the release"
+      },
+      "vos_donnees_restent_chez_vous_sur_votre": {
+        "fr": "Vos données restent chez vous, sur votre propre serveur.",
+        "en": "Your data stays with you, on your own server."
+      },
+      "votre_compte_est_cree_et_vous_etes_conne": {
+        "fr": "Votre compte est créé et vous êtes connecté. Direction votre tableau de bord…",
+        "en": "Your account is created and you are signed in. Heading to your dashboard…"
+      },
+      "votre_identite_sur_ce_serveur": {
+        "fr": "Votre identité sur ce serveur.",
+        "en": "Your identity on this server."
+      },
+      "votre_mot_de_passe": {
+        "fr": "Votre mot de passe",
+        "en": "Your password"
+      },
+      "votre_mot_de_passe_est_provisoire_choisi": {
+        "fr": "Votre mot de passe est provisoire : choisissez-en un nouveau pour continuer.",
+        "en": "Your password is temporary: choose a new one to continue."
+      },
+      "votre_serveur_musical_audiophile_est_pre": {
+        "fr": "Votre serveur musical audiophile est presque prêt. Cet assistant configure l'essentiel en quelques étapes, comptez à peine deux minutes.",
+        "en": "Your audiophile music server is almost ready. This wizard sets up the essentials in a few steps, barely two minutes."
+      },
+      "zoom_arriere": {
+        "fr": "Zoom arrière",
+        "en": "Zoom out"
+      },
+      "zoom_avant": {
+        "fr": "Zoom avant",
+        "en": "Zoom in"
+      }
+    },
+    "msg": {
+      "8_caracteres_minimum": {
+        "fr": "8 caractères minimum",
+        "en": "8 characters minimum"
+      },
+      "acoustique": {
+        "fr": "Acoustique",
+        "en": "Acoustic"
+      },
+      "action_non_autorisee": {
+        "fr": "Action non autorisée.",
+        "en": "Action not allowed."
+      },
+      "actualiser": {
+        "fr": "Actualiser",
+        "en": "Refresh"
+      },
+      "administrateur": {
+        "fr": "Administrateur",
+        "en": "Administrator"
+      },
+      "affiche_dans_la_console_du_serveur_a_son": {
+        "fr": "Affiché dans la console du serveur à son démarrage.",
+        "en": "Shown in the server console at startup."
+      },
+      "afficher": {
+        "fr": "Afficher",
+        "en": "Show"
+      },
+      "afficher_le_mot_de_passe": {
+        "fr": "Afficher le mot de passe",
+        "en": "Show password"
+      },
+      "album": {
+        "fr": "Album",
+        "en": "Album"
+      },
+      "analyse_de_p0": {
+        "fr": "Analyse de {p0}",
+        "en": "Scanning {p0}"
+      },
+      "annee": {
+        "fr": "Année",
+        "en": "Year"
+      },
+      "annuaire_apple_podcasts_abonnements_veri": {
+        "fr": "Annuaire Apple Podcasts, abonnements, vérification des flux toutes les heures, téléchargements.",
+        "en": "Apple Podcasts directory, subscriptions, hourly feed checks, downloads."
+      },
+      "annuaire_radio_browser_info_et_relais_de": {
+        "fr": "Annuaire radio-browser.info et relais des flux vers le navigateur.",
+        "en": "radio-browser.info directory and stream relay to the browser."
+      },
+      "annulation_impossible": {
+        "fr": "Annulation impossible.",
+        "en": "Could not cancel."
+      },
+      "appareil_inconnu": {
+        "fr": "Appareil inconnu",
+        "en": "Unknown device"
+      },
+      "appareil_injoignable": {
+        "fr": "Appareil injoignable.",
+        "en": "Device unreachable."
+      },
+      "artiste": {
+        "fr": "Artiste",
+        "en": "Artist"
+      },
+      "artiste_album": {
+        "fr": "Artiste album",
+        "en": "Artist album"
+      },
+      "artiste_de_l_album": {
+        "fr": "Artiste de l'album",
+        "en": "Album artist"
+      },
+      "attenuation_automatique": {
+        "fr": " · atténuation automatique",
+        "en": " · automatic attenuation"
+      },
+      "au_moins_un_chiffre": {
+        "fr": "Au moins un chiffre",
+        "en": "At least one digit"
+      },
+      "aucun_lecteur_choisi": {
+        "fr": "Aucun lecteur choisi.",
+        "en": "No player selected."
+      },
+      "aucune_piste": {
+        "fr": "Aucune piste",
+        "en": "No track"
+      },
+      "aucune_pour_l_instant": {
+        "fr": "Aucune pour l'instant",
+        "en": "None yet"
+      },
+      "bibliotheque": {
+        "fr": "Bibliothèque",
+        "en": "Library"
+      },
+      "bienvenue": {
+        "fr": "Bienvenue",
+        "en": "Welcome"
+      },
+      "bloquee": {
+        "fr": "Bloquée",
+        "en": "Blocked"
+      },
+      "bon": {
+        "fr": "Bon",
+        "en": "Good"
+      },
+      "ce_compte_n_a_pas_pu_etre_supprime": {
+        "fr": "Ce compte n'a pas pu être supprimé.",
+        "en": "This account could not be deleted."
+      },
+      "ce_lien_de_reinitialisation_est_incomple": {
+        "fr": "Ce lien de réinitialisation est incomplet. Ouvrez celui reçu par email, ou demandez-en un nouveau.",
+        "en": "This reset link is incomplete. Open the one received by email, or request a new one."
+      },
+      "ce_profil_n_a_pas_pu_etre_supprime": {
+        "fr": "Ce profil n'a pas pu être supprimé.",
+        "en": "This profile could not be deleted."
+      },
+      "cette_session_n_a_pas_pu_etre_revoquee": {
+        "fr": "Cette session n'a pas pu être révoquée.",
+        "en": "This session could not be revoked."
+      },
+      "chaine_de_renommages": {
+        "fr": "chaîne de renommages",
+        "en": "chain of renames"
+      },
+      "champs_vides": {
+        "fr": "champs vides",
+        "en": "empty fields"
+      },
+      "choisissez_d_abord_un_dossier": {
+        "fr": "Choisissez d'abord un dossier.",
+        "en": "Choose a folder first."
+      },
+      "choisissez_le_mot_de_passe_de_votre_comp": {
+        "fr": "Choisissez le mot de passe de votre compte.",
+        "en": "Choose your account password."
+      },
+      "classique": {
+        "fr": "Classique",
+        "en": "Classical"
+      },
+      "cloche": {
+        "fr": "Cloche",
+        "en": "Peak"
+      },
+      "code_deja_utilise": {
+        "fr": "code déjà utilisé",
+        "en": "code already used"
+      },
+      "commentaire": {
+        "fr": "Commentaire",
+        "en": "Comment"
+      },
+      "compositeur": {
+        "fr": "Compositeur",
+        "en": "Composer"
+      },
+      "compte_administrateur": {
+        "fr": "Compte administrateur",
+        "en": "Administrator account"
+      },
+      "compte_cree_p0_changera_son_mot_de_passe": {
+        "fr": "Compte créé : {p0} changera son mot de passe à la première connexion.",
+        "en": "Account created: {p0} will change their password at first sign-in."
+      },
+      "compte_cree_une_invitation_est_partie_a": {
+        "fr": "Compte créé : une invitation est partie à {p0}.",
+        "en": "Account created: an invitation was sent to {p0}."
+      },
+      "compte_desactive": {
+        "fr": "compte désactivé",
+        "en": "account disabled"
+      },
+      "compte_enregistre": {
+        "fr": "Compte enregistré.",
+        "en": "Account saved."
+      },
+      "compte_pret": {
+        "fr": "Compte prêt",
+        "en": "Account ready"
+      },
+      "compte_verrouille": {
+        "fr": "compte verrouillé",
+        "en": "account locked"
+      },
+      "contraste_eleve": {
+        "fr": "Contraste élevé",
+        "en": "High contrast"
+      },
+      "creation_du_compte": {
+        "fr": "Création du compte",
+        "en": "Account creation"
+      },
+      "creer_le_profil": {
+        "fr": "Créer le profil",
+        "en": "Create the profile"
+      },
+      "deconnecter_toutes_les_applications_de_c": {
+        "fr": "Déconnecter toutes les applications de ce profil ?",
+        "en": "Disconnect all apps from this profile?"
+      },
+      "deja_dans_la_bibliotheque": {
+        "fr": "déjà dans la bibliothèque",
+        "en": "already in the library"
+      },
+      "destination_deja_prise": {
+        "fr": "destination déjà prise",
+        "en": "destination already taken"
+      },
+      "deux_fichiers_vers_le_meme_nom": {
+        "fr": "deux fichiers vers le même nom",
+        "en": "two files to the same name"
+      },
+      "diffusez_sur_tous_vos_appareils": {
+        "fr": "Diffusez sur tous vos appareils.",
+        "en": "Stream to all your devices."
+      },
+      "disque": {
+        "fr": "Disque",
+        "en": "Disc"
+      },
+      "disques": {
+        "fr": "Disques",
+        "en": "Discs"
+      },
+      "dossiers_musicaux": {
+        "fr": "Dossiers musicaux",
+        "en": "Music folders"
+      },
+      "douteux": {
+        "fr": "douteux",
+        "en": "doubtful"
+      },
+      "ecarte": {
+        "fr": "écarté",
+        "en": "rejected"
+      },
+      "echouee": {
+        "fr": "Échouée",
+        "en": "Failed"
+      },
+      "ecriture_des_tags": {
+        "fr": "Écriture des tags",
+        "en": "Writing tags"
+      },
+      "ecriture_impossible": {
+        "fr": "Écriture impossible.",
+        "en": "Could not write."
+      },
+      "electronique": {
+        "fr": "Électronique",
+        "en": "Electronic"
+      },
+      "email_de_test_envoye_a_p0": {
+        "fr": "Email de test envoyé à {p0}.",
+        "en": "Test email sent to {p0}."
+      },
+      "enregistre": {
+        "fr": "Enregistré",
+        "en": "Saved"
+      },
+      "enregistrement_impossible": {
+        "fr": "Enregistrement impossible.",
+        "en": "Could not save."
+      },
+      "enregistrer": {
+        "fr": "Enregistrer",
+        "en": "Save"
+      },
+      "episode_illisible": {
+        "fr": "Épisode illisible.",
+        "en": "Unreadable episode."
+      },
+      "etat_du_serveur_indisponible_session_exp": {
+        "fr": "État du serveur indisponible (session expirée ?)",
+        "en": "Server state unavailable (session expired?)"
+      },
+      "excellent": {
+        "fr": "Excellent",
+        "en": "Excellent"
+      },
+      "facultatif_vide_invitation_par_email": {
+        "fr": "Facultatif : vide = invitation par email.",
+        "en": "Optional: empty = email invitation."
+      },
+      "faible": {
+        "fr": "Faible",
+        "en": "Weak"
+      },
+      "fichiers_renommes": {
+        "fr": "{p0} fichier(s) renommé(s){p1}. Annulable depuis le journal.",
+        "en": "{p0} file(s) renamed{p1}. Can be undone from the log."
+      },
+      "finalisation": {
+        "fr": "Finalisation",
+        "en": "Finishing"
+      },
+      "format_non_reinscriptible": {
+        "fr": "Format non réinscriptible",
+        "en": "Format cannot be rewritten"
+      },
+      "gain": {
+        "fr": "Gain",
+        "en": "Gain"
+      },
+      "genre": {
+        "fr": "Genre",
+        "en": "Genre"
+      },
+      "identifiant_inconnu": {
+        "fr": "identifiant inconnu",
+        "en": "unknown login"
+      },
+      "image_refusee": {
+        "fr": "Image refusée.",
+        "en": "Image refused."
+      },
+      "image_refusee_jpeg_png_webp_20_mo_au_plu": {
+        "fr": "Image refusée (JPEG, PNG, WebP ; 20 Mo au plus).",
+        "en": "Image refused (JPEG, PNG, WebP; 20 MB max)."
+      },
+      "image_refusee_jpeg_png_webp_ou_gif_5_mo": {
+        "fr": "Image refusée : JPEG, PNG, WebP ou GIF, 5 Mo au plus.",
+        "en": "Image refused: JPEG, PNG, WebP or GIF, 5 MB max."
+      },
+      "import": {
+        "fr": "Import",
+        "en": "Import"
+      },
+      "import_impossible": {
+        "fr": "Import impossible.",
+        "en": "Import failed."
+      },
+      "import_termine": {
+        "fr": "Import terminé",
+        "en": "Import complete"
+      },
+      "impossible_de_contacter_le_serveur": {
+        "fr": "Impossible de contacter le serveur.",
+        "en": "Cannot reach the server."
+      },
+      "inchange": {
+        "fr": "Inchangé",
+        "en": "Unchanged"
+      },
+      "invitation_renvoyee_a_p0": {
+        "fr": "Invitation renvoyée à {p0}.",
+        "en": "Invitation resent to {p0}."
+      },
+      "jazz": {
+        "fr": "Jazz",
+        "en": "Jazz"
+      },
+      "l_adresse_a_laquelle_vos_utilisateurs_ou": {
+        "fr": "L'adresse à laquelle vos utilisateurs ouvrent RustMusic : elle sert aux liens envoyés par email.",
+        "en": "The address where your users open RustMusic: used for links sent by email."
+      },
+      "l_invitation_n_a_pas_pu_partir": {
+        "fr": "L'invitation n'a pas pu partir.",
+        "en": "The invitation could not be sent."
+      },
+      "la_bibliotheque": {
+        "fr": "la bibliothèque",
+        "en": "the library"
+      },
+      "laissez_vide_pour_garder_le_mot_de_passe": {
+        "fr": "Laissez vide pour garder le mot de passe enregistré.",
+        "en": "Leave empty to keep the saved password."
+      },
+      "le_nom_affiche_sur_votre_reseau_et_vos_a": {
+        "fr": "Le nom affiché sur votre réseau et vos appareils DLNA.",
+        "en": "The name shown on your network and DLNA devices."
+      },
+      "le_profil_porte_vos_favoris_playlists_et": {
+        "fr": "Le profil porte vos favoris, playlists et historique.",
+        "en": "The profile holds your favourites, playlists and history."
+      },
+      "le_serveur_ne_repond_pas_reessayez_dans": {
+        "fr": "Le serveur ne répond pas. Réessayez dans un instant.",
+        "en": "The server is not responding. Try again in a moment."
+      },
+      "lecture_bit_perfect_sans_conversion": {
+        "fr": "Lecture bit-perfect, sans conversion.",
+        "en": "Bit-perfect playback, without conversion."
+      },
+      "lecture_des_tags_impossible": {
+        "fr": "Lecture des tags impossible.",
+        "en": "Could not read the tags."
+      },
+      "lecture_impossible_de_ce_morceau": {
+        "fr": "Lecture impossible de ce morceau.",
+        "en": "Cannot play this track."
+      },
+      "les_lyrics_defilent_en_temps_reel": {
+        "fr": "Les lyrics défilent en temps réel.",
+        "en": "Lyrics scroll in real time."
+      },
+      "lettres_chiffres_tirets_et_underscores": {
+        "fr": "Lettres, chiffres, tirets et underscores.",
+        "en": "Letters, digits, dashes and underscores."
+      },
+      "loudness": {
+        "fr": "Loudness",
+        "en": "Loudness"
+      },
+      "ma_musique": {
+        "fr": "Ma musique",
+        "en": "My music"
+      },
+      "majuscules_et_minuscules": {
+        "fr": "Majuscules et minuscules",
+        "en": "Upper and lower case"
+      },
+      "masquer_le_mot_de_passe": {
+        "fr": "Masquer le mot de passe",
+        "en": "Hide password"
+      },
+      "mauvais_code": {
+        "fr": "mauvais code",
+        "en": "wrong code"
+      },
+      "mauvais_mot_de_passe": {
+        "fr": "mauvais mot de passe",
+        "en": "wrong password"
+      },
+      "melangez_majuscules_chiffres_et_caracter": {
+        "fr": "Mélangez majuscules, chiffres et caractères spéciaux.",
+        "en": "Mix upper case, digits and special characters."
+      },
+      "mot_de_passe_change_vos_autres_appareils": {
+        "fr": "Mot de passe changé. Vos autres appareils ont été déconnectés.",
+        "en": "Password changed. Your other devices have been signed out."
+      },
+      "mot_de_passe_modifie": {
+        "fr": "Mot de passe modifié",
+        "en": "Password changed"
+      },
+      "motif_invalide": {
+        "fr": "Motif invalide.",
+        "en": "Invalid pattern."
+      },
+      "moyen": {
+        "fr": "Moyen",
+        "en": "Fair"
+      },
+      "nettoyage_impossible": {
+        "fr": "Nettoyage impossible.",
+        "en": "Cleaning failed."
+      },
+      "neutre": {
+        "fr": "Neutre",
+        "en": "Flat"
+      },
+      "nom_vide": {
+        "fr": "nom vide",
+        "en": "empty name"
+      },
+      "nouveau_mot_de_passe": {
+        "fr": "Nouveau mot de passe",
+        "en": "New password"
+      },
+      "nouveau_profil": {
+        "fr": "Nouveau profil",
+        "en": "New profile"
+      },
+      "operation_impossible": {
+        "fr": "Opération impossible.",
+        "en": "Operation failed."
+      },
+      "ordinateur": {
+        "fr": "Ordinateur",
+        "en": "Computer"
+      },
+      "p0_dossier_s_le_scan_demarrera_depuis_le": {
+        "fr": "{p0} dossier(s) — le scan démarrera depuis le tableau de bord.",
+        "en": "{p0} folder(s) — the scan will start from the dashboard."
+      },
+      "p0_echec_s": {
+        "fr": ", {p0} échec(s)",
+        "en": ", {p0} failure(s)"
+      },
+      "p0_fichier_s_non_modifie_s_p1": {
+        "fr": "{p0} fichier(s) non modifié(s) : {p1}",
+        "en": "{p0} file(s) not modified: {p1}"
+      },
+      "p0_fichier_s_restaure_s": {
+        "fr": "{p0} fichier(s) restauré(s).",
+        "en": "{p0} file(s) restored."
+      },
+      "paroles_synchronisees": {
+        "fr": "Paroles synchronisées",
+        "en": "Synced lyrics"
+      },
+      "piste": {
+        "fr": "Piste",
+        "en": "Track"
+      },
+      "piste_cue": {
+        "fr": "piste d'une feuille CUE : son fichier contient tout l'album",
+        "en": "CUE sheet track: its file holds the whole album"
+      },
+      "piste_image_sacd": {
+        "fr": "piste d'une image SACD : déplacez l'image (.iso) entière",
+        "en": "SACD image track: move the whole image (.iso)"
+      },
+      "pistes": {
+        "fr": "Pistes",
+        "en": "Tracks"
+      },
+      "plateau_bas": {
+        "fr": "Plateau bas",
+        "en": "Low shelf"
+      },
+      "plateau_haut": {
+        "fr": "Plateau haut",
+        "en": "High shelf"
+      },
+      "podcasts": {
+        "fr": "Podcasts",
+        "en": "Podcasts"
+      },
+      "prereglage_illisible": {
+        "fr": "Préréglage illisible.",
+        "en": "Unreadable preset."
+      },
+      "presentation_du_serveur": {
+        "fr": "Présentation du serveur",
+        "en": "Server overview"
+      },
+      "pret_a_ecouter": {
+        "fr": "Prêt à écouter",
+        "en": "Ready to listen"
+      },
+      "profil_d_ecoute": {
+        "fr": "Profil d'écoute",
+        "en": "Listening profile"
+      },
+      "radios": {
+        "fr": "Radios",
+        "en": "Radios"
+      },
+      "rangement": {
+        "fr": "Rangement",
+        "en": "Reorganising"
+      },
+      "recherche_des_fichiers": {
+        "fr": "Recherche des fichiers",
+        "en": "Looking for files"
+      },
+      "reglages_enregistres": {
+        "fr": "Réglages enregistrés.",
+        "en": "Settings saved."
+      },
+      "renommage": {
+        "fr": "Renommage",
+        "en": "Renaming"
+      },
+      "renommage_impossible": {
+        "fr": "Renommage impossible.",
+        "en": "Renaming failed."
+      },
+      "reprend_le_nom_du_compte_etape_passee": {
+        "fr": "Reprend le nom du compte (étape passée).",
+        "en": "Uses the account name (step skipped)."
+      },
+      "restaurer_p0_la_base_actuelle_sera_rempl": {
+        "fr": "Restaurer « {p0} » ? La base actuelle sera remplacée au prochain redémarrage du serveur (elle est gardée en copie).",
+        "en": "Restore \"{p0}\"? The current database will be replaced at the next server restart (a copy is kept)."
+      },
+      "retirer_p0_ses_morceaux_quittent_la_bibl": {
+        "fr": "Retirer « {p0} » ? Ses morceaux quittent la bibliothèque (les fichiers restent sur le disque).",
+        "en": "Remove \"{p0}\"? Its tracks leave the library (the files stay on disk)."
+      },
+      "reussie": {
+        "fr": "Réussie",
+        "en": "Successful"
+      },
+      "revoquer": {
+        "fr": "Révoquer",
+        "en": "Revoke"
+      },
+      "rien_en_lecture": {
+        "fr": "Rien en lecture",
+        "en": "Nothing playing"
+      },
+      "rock": {
+        "fr": "Rock",
+        "en": "Rock"
+      },
+      "sans_email": {
+        "fr": "sans email",
+        "en": "no email"
+      },
+      "se_deconnecter": {
+        "fr": "Se déconnecter",
+        "en": "Sign out"
+      },
+      "sert_a_recuperer_votre_compte": {
+        "fr": "Sert à récupérer votre compte. Reste confidentiel.",
+        "en": "Used to recover your account. Kept private."
+      },
+      "serveur": {
+        "fr": "Serveur",
+        "en": "Server"
+      },
+      "station_injoignable": {
+        "fr": "Station injoignable.",
+        "en": "Station unreachable."
+      },
+      "supprimer_le_compte_p0": {
+        "fr": "Supprimer le compte « {p0} » ? Ses sessions sont fermées et ses profils sont supprimés pour de bon, avec leurs bibliothèques, playlists, titres aimés et épisodes téléchargés. Vos fichiers de musique ne sont pas touchés.",
+        "en": "Delete the account \"{p0}\"? Its sessions are closed and its profiles are deleted for good, with their libraries, playlists, liked tracks and downloaded episodes. Your music files are not touched."
+      },
+      "supprimer_le_compte_profil_origine": {
+        "fr": "Ce compte possède le profil d'origine du serveur, qui ne peut pas être supprimé : ce profil et son contenu passeront à votre compte.",
+        "en": "This account owns the server's original profile, which cannot be deleted: that profile and its content will move to your account."
+      },
+      "supprimer_le_profil_p0_ses_bibliotheques": {
+        "fr": "Supprimer le profil « {p0} » ? Ses bibliothèques, playlists et favoris seront supprimés.",
+        "en": "Delete the profile \"{p0}\"? Its libraries, playlists and favourites will be deleted."
+      },
+      "sur": {
+        "fr": "sûr",
+        "en": "sure"
+      },
+      "tags": {
+        "fr": "Tags",
+        "en": "Tags"
+      },
+      "tags_piste_cue": {
+        "fr": "Piste d'une feuille CUE : ses tags viennent de la feuille, ils ne se modifient pas ici",
+        "en": "CUE sheet track: its tags come from the sheet and cannot be edited here"
+      },
+      "theme_clair": {
+        "fr": "Thème clair",
+        "en": "Light theme"
+      },
+      "theme_du_systeme": {
+        "fr": "Thème du système",
+        "en": "System theme"
+      },
+      "theme_sombre": {
+        "fr": "Thème sombre",
+        "en": "Dark theme"
+      },
+      "titre": {
+        "fr": "Titre",
+        "en": "Title"
+      },
+      "tout_effacer_au_prochain_redemarrage_com": {
+        "fr": "Tout effacer au prochain redémarrage : comptes, bibliothèques, playlists, réglages ? Une sauvegarde est prise avant.",
+        "en": "Erase everything at the next restart: accounts, libraries, playlists, settings? A backup is taken first."
+      },
+      "trop_faible": {
+        "fr": "Trop faible",
+        "en": "Too weak"
+      },
+      "un_caractere_special": {
+        "fr": "Un caractère spécial",
+        "en": "One special character"
+      },
+      "un_compte_vous_a_ete_cree_choisissez_vot": {
+        "fr": "Un compte vous a été créé : choisissez votre mot de passe.",
+        "en": "An account was created for you: choose your password."
+      },
+      "un_nouveau_mot_de_passe_remplace_l_ancie": {
+        "fr": "Un nouveau mot de passe remplace l'ancien : les applications déjà connectées devront le saisir.",
+        "en": "A new password replaces the old one: already connected apps will need to enter it."
+      },
+      "valeurs_multiples": {
+        "fr": "(valeurs multiples)",
+        "en": "(multiple values)"
+      },
+      "voix": {
+        "fr": "Voix",
+        "en": "Vocal"
+      },
+      "vos_couches_multicanales_prises_en_charg": {
+        "fr": "Vos couches multicanales prises en charge.",
+        "en": "Your multichannel layers supported."
+      },
+      "votre_mot_de_passe_est_enregistre_vous_p": {
+        "fr": "Votre mot de passe est enregistré : vous pouvez vous connecter.",
+        "en": "Your password is saved: you can sign in."
+      },
+      "votre_nouveau_mot_de_passe_est_enregistr": {
+        "fr": "Votre nouveau mot de passe est enregistré. Par sécurité, toutes vos sessions ont été fermées : reconnectez-vous.",
+        "en": "Your new password is saved. For security, all your sessions have been closed: sign in again."
+      },
+      "vous_pourrez_la_creer_plus_tard_dans_les": {
+        "fr": "Vous pourrez la créer plus tard dans les réglages.",
+        "en": "You can create it later in the settings."
+      }
+    },
+    "errors": {
+      "account_disabled": {
+        "fr": "Ce compte est désactivé. Contactez l'administrateur du serveur.",
+        "en": "This account is disabled. Contact the server administrator."
+      },
+      "account_email_missing": {
+        "fr": "Votre compte n'a pas d'adresse email.",
+        "en": "Your account has no email address."
+      },
+      "account_email_required": {
+        "fr": "Saisissez l'adresse email de votre compte.",
+        "en": "Enter your account's email address."
+      },
+      "account_locked": {
+        "fr": "Trop de tentatives échouées : compte verrouillé, réessayez dans quelques minutes.",
+        "en": "Too many failed attempts: account locked, try again in a few minutes."
+      },
+      "album_not_found": {
+        "fr": "Album introuvable.",
+        "en": "Album not found."
+      },
+      "album_nothing_to_reunite": {
+        "fr": "Cet album n'a pas été séparé.",
+        "en": "This album has not been split."
+      },
+      "artist_check_running": {
+        "fr": "Une vérification est déjà en cours.",
+        "en": "A check is already running."
+      },
+      "artist_name_not_doubtful": {
+        "fr": "Ce nom ne ressemble pas à plusieurs artistes.",
+        "en": "This name doesn't look like several artists."
+      },
+      "backup_name_invalid": {
+        "fr": "Nom de sauvegarde invalide.",
+        "en": "Invalid backup name."
+      },
+      "batch_already_undone": {
+        "fr": "Ce lot a déjà été annulé.",
+        "en": "This batch has already been undone."
+      },
+      "color_missing": {
+        "fr": "Choisissez une couleur.",
+        "en": "Choose a color."
+      },
+      "conversions_busy": {
+        "fr": "Trop de conversions en cours, réessayez dans un instant.",
+        "en": "Too many conversions in progress, try again in a moment."
+      },
+      "cover_fetch_running": {
+        "fr": "Une recherche de pochettes est déjà en cours.",
+        "en": "A cover search is already running."
+      },
+      "cover_source_refused": {
+        "fr": "L'image doit venir d'une source de pochettes (Deezer, Cover Art Archive).",
+        "en": "The image must come from a cover source (Deezer, Cover Art Archive)."
+      },
+      "credentials_invalid": {
+        "fr": "Identifiant ou mot de passe incorrect.",
+        "en": "Incorrect username or password."
+      },
+      "cue_track_read_only": {
+        "fr": "Cette piste vient d'une feuille CUE : ses tags sont en lecture seule, son fichier contient tout l'album.",
+        "en": "This track comes from a CUE sheet: its tags are read-only, its file holds the whole album."
+      },
+      "current_password_incorrect": {
+        "fr": "Mot de passe actuel incorrect.",
+        "en": "Current password is incorrect."
+      },
+      "destination_outside_library": {
+        "fr": "Destination hors des dossiers de la bibliothèque.",
+        "en": "Destination outside the library folders."
+      },
+      "display_name_length": {
+        "fr": "Le nom affiché doit faire entre 2 et 128 caractères.",
+        "en": "The display name must be between 2 and 128 characters."
+      },
+      "dlna_name_empty": {
+        "fr": "Le nom du serveur DLNA ne peut pas être vide.",
+        "en": "The DLNA server name cannot be empty."
+      },
+      "download_format_unknown": {
+        "fr": "Format de téléchargement : original, auto, flac ou aac.",
+        "en": "Download format: original, auto, flac or aac."
+      },
+      "email_invalid": {
+        "fr": "Cette adresse email n'est pas valide.",
+        "en": "This email address is not valid."
+      },
+      "email_missing": {
+        "fr": "L'adresse email est obligatoire.",
+        "en": "The email address is required."
+      },
+      "email_taken": {
+        "fr": "Cette adresse email est déjà utilisée.",
+        "en": "This email address is already in use."
+      },
+      "feed_url_invalid": {
+        "fr": "Adresse de flux invalide ou injoignable.",
+        "en": "Invalid or unreachable feed address."
+      },
+      "file_missing": {
+        "fr": "Aucun fichier reçu.",
+        "en": "No file received."
+      },
+      "file_not_image": {
+        "fr": "Ce fichier n'est pas une image.",
+        "en": "This file is not an image."
+      },
+      "file_too_large_2mb": {
+        "fr": "Fichier trop volumineux (2 Mo au plus).",
+        "en": "File too large (2 MB max)."
+      },
+      "file_too_large_5mb": {
+        "fr": "Fichier trop volumineux (5 Mo au plus).",
+        "en": "File too large (5 MB max)."
+      },
+      "folder_missing": {
+        "fr": "Ce dossier n'existe pas.",
+        "en": "This folder does not exist."
+      },
+      "folder_missing_on_server": {
+        "fr": "Ce dossier n'existe pas sur le serveur.",
+        "en": "This folder does not exist on the server."
+      },
+      "folder_not_found": {
+        "fr": "Dossier introuvable.",
+        "en": "Folder not found."
+      },
+      "folder_outside_library": {
+        "fr": "Ce dossier n'est pas dans la bibliothèque.",
+        "en": "This folder is not in the library."
+      },
+      "generic_400": {
+        "fr": "Demande refusée par le serveur.",
+        "en": "The server refused the request."
+      },
+      "generic_404": {
+        "fr": "Élément introuvable sur le serveur.",
+        "en": "Item not found on the server."
+      },
+      "generic_409": {
+        "fr": "Action impossible dans l'état actuel.",
+        "en": "This action is not possible right now."
+      },
+      "generic_500": {
+        "fr": "L'opération a échoué sur le serveur. Le détail est dans son journal.",
+        "en": "The operation failed on the server. Details are in its log."
+      },
+      "generic_503": {
+        "fr": "Service momentanément indisponible, réessayez plus tard.",
+        "en": "Service temporarily unavailable, try again later."
+      },
+      "image_download_failed": {
+        "fr": "Téléchargement de l'image impossible.",
+        "en": "The image could not be downloaded."
+      },
+      "image_empty": {
+        "fr": "L'image est vide.",
+        "en": "The image is empty."
+      },
+      "image_missing": {
+        "fr": "Aucune image reçue.",
+        "en": "No image received."
+      },
+      "image_not_found": {
+        "fr": "Image introuvable.",
+        "en": "Image not found."
+      },
+      "image_too_large": {
+        "fr": "Image trop lourde.",
+        "en": "Image too large."
+      },
+      "image_too_large_20mb": {
+        "fr": "Image trop lourde (20 Mo au plus).",
+        "en": "Image too large (20 MB max)."
+      },
+      "image_url_refused": {
+        "fr": "Adresse d'image refusée : seules les images publiques en https sont acceptées.",
+        "en": "Image address refused: only public https images are accepted."
+      },
+      "import_running": {
+        "fr": "Un import est déjà en cours.",
+        "en": "An import is already running."
+      },
+      "last_admin": {
+        "fr": "Le serveur doit garder au moins un administrateur.",
+        "en": "The server must keep at least one administrator."
+      },
+      "lastfm_key_missing": {
+        "fr": "Clé d'API Last.fm manquante.",
+        "en": "Missing Last.fm API key."
+      },
+      "library_name_length": {
+        "fr": "Le nom de la bibliothèque doit faire entre 2 et 64 caractères.",
+        "en": "The library name must be between 2 and 64 characters."
+      },
+      "library_no_folder": {
+        "fr": "Aucun dossier enregistré dans cette bibliothèque.",
+        "en": "No folder registered in this library."
+      },
+      "library_scan_running": {
+        "fr": "Une analyse de bibliothèque est déjà en cours.",
+        "en": "A library scan is already running."
+      },
+      "listenbrainz_token_refused": {
+        "fr": "Jeton ListenBrainz refusé.",
+        "en": "ListenBrainz token refused."
+      },
+      "login_required": {
+        "fr": "Saisissez votre nom d'utilisateur ou votre email.",
+        "en": "Enter your username or email."
+      },
+      "lyrics_cue_track": {
+        "fr": "Cette piste vient d'une feuille CUE : elle n'a pas de fichier de paroles à elle.",
+        "en": "This track comes from a CUE sheet: it has no lyrics file of its own."
+      },
+      "lyrics_format_unknown": {
+        "fr": "Format de paroles inconnu.",
+        "en": "Unknown lyrics format."
+      },
+      "lyrics_image_track": {
+        "fr": "Cette piste fait partie d'une image disque : elle n'a pas de fichier de paroles à elle.",
+        "en": "This track is part of a disc image: it has no lyrics file of its own."
+      },
+      "lyrics_lrclib_unreachable": {
+        "fr": "LRCLIB ne répond pas, réessayez plus tard.",
+        "en": "LRCLIB is not responding, try again later."
+      },
+      "lyrics_nothing_to_save": {
+        "fr": "Pas de paroles de LRCLIB à enregistrer pour ce morceau.",
+        "en": "No LRCLIB lyrics to save for this track."
+      },
+      "lyrics_write_refused": {
+        "fr": "Impossible d'écrire le fichier de paroles à côté du morceau : le dossier est peut-être en lecture seule.",
+        "en": "Could not write the lyrics file next to the track: the folder may be read-only."
+      },
+      "mail_from_invalid": {
+        "fr": "Adresse d'expédition invalide (ex : RustMusic <musique@exemple.com>).",
+        "en": "Invalid sender address (e.g. RustMusic <music@example.com>)."
+      },
+      "music_folder_required": {
+        "fr": "Ajoutez au moins un dossier musical.",
+        "en": "Add at least one music folder."
+      },
+      "name_empty": {
+        "fr": "Le nom ne peut pas être vide.",
+        "en": "The name cannot be empty."
+      },
+      "name_length_1_128": {
+        "fr": "Le nom doit faire entre 1 et 128 caractères.",
+        "en": "The name must be between 1 and 128 characters."
+      },
+      "name_length_2_64": {
+        "fr": "Le nom doit faire entre 2 et 64 caractères.",
+        "en": "The name must be between 2 and 64 characters."
+      },
+      "no_common_format": {
+        "fr": "Aucun format commun : le lecteur doit lire au moins le FLAC, le WAVE ou l'AAC.",
+        "en": "No common format: the player must support at least FLAC, WAVE or AAC."
+      },
+      "own_account_delete": {
+        "fr": "Vous ne pouvez pas supprimer votre propre compte.",
+        "en": "You cannot delete your own account."
+      },
+      "own_admin_rights": {
+        "fr": "Vous ne pouvez pas retirer vos propres droits d'administrateur.",
+        "en": "You cannot remove your own administrator rights."
+      },
+      "pairing_apps_only": {
+        "fr": "L'appairage est réservé aux applications RustMusic.",
+        "en": "Pairing is reserved for RustMusic apps."
+      },
+      "pairing_code_unknown": {
+        "fr": "Code inconnu ou expiré : générez-en un nouveau.",
+        "en": "Unknown or expired code: generate a new one."
+      },
+      "password_incorrect": {
+        "fr": "Mot de passe incorrect.",
+        "en": "Incorrect password."
+      },
+      "password_length": {
+        "fr": "Le mot de passe doit contenir entre 8 et 128 caractères.",
+        "en": "The password must be between 8 and 128 characters."
+      },
+      "password_required": {
+        "fr": "Saisissez votre mot de passe.",
+        "en": "Enter your password."
+      },
+      "playlist_format_invalid": {
+        "fr": "Format : m3u8 ou m3u.",
+        "en": "Format: m3u8 or m3u."
+      },
+      "playlist_no_match": {
+        "fr": "Aucun titre retrouvé dans la bibliothèque : la playlist n'a pas été créée.",
+        "en": "No track found in the library: the playlist was not created."
+      },
+      "playlist_not_found": {
+        "fr": "Playlist introuvable.",
+        "en": "Playlist not found."
+      },
+      "podcast_cleanup_unknown": {
+        "fr": "Délai de ménage inconnu.",
+        "en": "Unknown cleanup delay."
+      },
+      "podcast_play_mode_unknown": {
+        "fr": "Mode de lecture inconnu.",
+        "en": "Unknown playback mode."
+      },
+      "podcast_refresh_unknown": {
+        "fr": "Fréquence inconnue.",
+        "en": "Unknown frequency."
+      },
+      "podcast_speed_range": {
+        "fr": "La vitesse va de 0,75 à 2.",
+        "en": "Speed ranges from 0.75 to 2."
+      },
+      "port_range": {
+        "fr": "Choisissez un port entre 1024 et 65535.",
+        "en": "Choose a port between 1024 and 65535."
+      },
+      "portrait_fetch_running": {
+        "fr": "Une recherche de portraits est déjà en cours.",
+        "en": "A portrait search is already running."
+      },
+      "profile_icon_unknown": {
+        "fr": "Cette icône n'existe pas.",
+        "en": "This icon does not exist."
+      },
+      "profile_name_length": {
+        "fr": "Le nom du profil doit faire entre 2 et 64 caractères.",
+        "en": "The profile name must be between 2 and 64 characters."
+      },
+      "profile_not_deletable": {
+        "fr": "Ce profil ne peut pas être supprimé.",
+        "en": "This profile cannot be deleted."
+      },
+      "public_url_invalid": {
+        "fr": "Adresse invalide : elle doit commencer par http:// ou https://.",
+        "en": "Invalid address: it must start with http:// or https://."
+      },
+      "radios_disabled": {
+        "fr": "Les radios sont désactivées.",
+        "en": "Radios are disabled."
+      },
+      "reset_link_invalid": {
+        "fr": "Ce lien est invalide ou a expiré. Demandez-en un nouveau.",
+        "en": "This link is invalid or has expired. Request a new one."
+      },
+      "role_missing": {
+        "fr": "Choisissez un rôle.",
+        "en": "Choose a role."
+      },
+      "server_name_length": {
+        "fr": "Le nom du serveur doit faire entre 2 et 64 caractères.",
+        "en": "The server name must be between 2 and 64 characters."
+      },
+      "server_url_invalid": {
+        "fr": "Adresse du serveur invalide.",
+        "en": "Invalid server address."
+      },
+      "setting_name_invalid": {
+        "fr": "Nom de préférence invalide.",
+        "en": "Invalid preference name."
+      },
+      "setting_value_too_long": {
+        "fr": "8192 caractères au plus.",
+        "en": "8192 characters max."
+      },
+      "settings_too_many": {
+        "fr": "100 préférences au plus par envoi.",
+        "en": "100 preferences max per request."
+      },
+      "smtp_host_missing": {
+        "fr": "Saisissez le nom du serveur SMTP (ex : smtp.exemple.com).",
+        "en": "Enter the SMTP server name (e.g. smtp.example.com)."
+      },
+      "smtp_not_configured": {
+        "fr": "Enregistrez d'abord le serveur SMTP et l'adresse d'expédition.",
+        "en": "Save the SMTP server and sender address first."
+      },
+      "smtp_port_range": {
+        "fr": "Le port doit être compris entre 1 et 65535 (587 ou 465 le plus souvent).",
+        "en": "The port must be between 1 and 65535 (usually 587 or 465)."
+      },
+      "smtp_user_too_long": {
+        "fr": "L'identifiant SMTP ne doit pas dépasser 255 caractères.",
+        "en": "The SMTP username must not exceed 255 characters."
+      },
+      "split_needs_two_albums": {
+        "fr": "Il faut au moins deux albums.",
+        "en": "At least two albums are needed."
+      },
+      "split_undo_expired": {
+        "fr": "Cette séparation ne peut plus être annulée. Utilisez « Réunir les albums ».",
+        "en": "This split can no longer be undone. Use “Merge the albums back”."
+      },
+      "station_already_favorite": {
+        "fr": "Ce flux est déjà dans vos radios favorites.",
+        "en": "This stream is already in your favorite radios."
+      },
+      "station_unreachable": {
+        "fr": "Flux de la station injoignable.",
+        "en": "Station stream unreachable."
+      },
+      "stream_url_invalid": {
+        "fr": "Flux de la station invalide.",
+        "en": "Invalid station stream."
+      },
+      "totp_code_incorrect": {
+        "fr": "Code incorrect : vérifiez l'heure de votre téléphone.",
+        "en": "Incorrect code: check your phone's clock."
+      },
+      "track_not_in_library": {
+        "fr": "Ce morceau n'est pas en bibliothèque.",
+        "en": "This track is not in the library."
+      },
+      "track_reference_missing": {
+        "fr": "Aucun morceau désigné.",
+        "en": "No track specified."
+      },
+      "transcode_cache_dir_relative": {
+        "fr": "Le dossier du cache doit être un chemin absolu.",
+        "en": "The cache folder must be an absolute path."
+      },
+      "transcode_cache_dir_unwritable": {
+        "fr": "Le serveur ne peut pas créer ce dossier ou y écrire.",
+        "en": "The server cannot create this folder or write to it."
+      },
+      "transcode_cache_entry_evicted": {
+        "fr": "Le fichier converti vient d'être retiré du cache, réessayez.",
+        "en": "The converted file was just removed from the cache, try again."
+      },
+      "transcode_cache_entry_not_found": {
+        "fr": "Fichier converti introuvable.",
+        "en": "Converted file not found."
+      },
+      "transcode_cache_size_too_large": {
+        "fr": "Taille maximale trop grande.",
+        "en": "Maximum size too large."
+      },
+      "transcode_cache_starting": {
+        "fr": "Le cache des conversions démarre, réessayez dans un instant.",
+        "en": "The conversion cache is starting, try again in a moment."
+      },
+      "transcode_parallel_out_of_range": {
+        "fr": "Conversions simultanées : de 1 à 64.",
+        "en": "Simultaneous conversions: from 1 to 64."
+      },
+      "two_factor_code_invalid": {
+        "fr": "Code incorrect ou expiré. Reconnectez-vous si le problème persiste.",
+        "en": "Incorrect or expired code. Sign in again if the problem persists."
+      },
+      "two_factor_code_used": {
+        "fr": "Ce code a déjà servi. Attendez le suivant dans votre application.",
+        "en": "This code has already been used. Wait for the next one in your app."
+      },
+      "user_email_missing": {
+        "fr": "Ce compte n'a pas d'adresse email.",
+        "en": "This account has no email address."
+      },
+      "username_format": {
+        "fr": "3 à 64 caractères : lettres, chiffres, tirets et underscores.",
+        "en": "3 to 64 characters: letters, digits, hyphens and underscores."
+      },
+      "username_taken": {
+        "fr": "Ce nom d'utilisateur est déjà pris.",
+        "en": "This username is already taken."
+      }
+    }
+  }
+}
