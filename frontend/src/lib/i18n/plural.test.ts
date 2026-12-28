@@ -42,7 +42,7 @@ describe("pluralKey", () => {
     });
 
     it("les autres langues : singulier pour 1 seulement, comme avant", () => {
-        for (const lang of ["fr", "en", "es", "de", "it"]) {
+        for (const lang of ["fr", "en", "es", "de", "it", "zh"]) {
             expect(pluralKey(lang, 1, "a_one", "a_n", all)).toBe("a_one");
             for (const n of [0, 2, 3, 5, 11, 21, 22]) expect(pluralKey(lang, n, "a_one", "a_n", all)).toBe("a_n");
         }

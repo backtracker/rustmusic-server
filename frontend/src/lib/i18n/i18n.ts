@@ -1,4 +1,4 @@
-// Langues de l'interface : français, anglais, espagnol, allemand, italien, russe.
+// Langues de l'interface : français, anglais, espagnol, allemand, italien, russe, chinois.
 //
 // Les dictionnaires sont ceux de RustMusic 0.5 (locales/*.json, mêmes clés),
 // complétés par les libellés propres au serveur (serverStrings.ts). Une langue n'est
@@ -20,6 +20,7 @@ export const LANGUAGES = [
     { code: "de", name: "Deutsch" },
     { code: "it", name: "Italiano" },
     { code: "ru", name: "Русский" },
+    { code: "zh", name: "中文" },
 ] as const;
 
 export type Lang = (typeof LANGUAGES)[number]["code"];
@@ -33,6 +34,7 @@ const loaders: Record<Lang, () => Promise<{ default: Dictionary }>> = {
     de: () => import("#lib/i18n/locales/de.json"),
     it: () => import("#lib/i18n/locales/it.json"),
     ru: () => import("#lib/i18n/locales/ru.json"),
+    zh: () => import("#lib/i18n/locales/zh.json"),
 };
 
 function initial(): Lang {

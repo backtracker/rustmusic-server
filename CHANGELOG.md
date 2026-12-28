@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Chinese (`zh`) interface: complete web and server catalogs, selectable in *Settings › General › Interface language*, with DLNA menu titles following the chosen language.
+
 ## [0.5.20] - 2026-12-27
 
 ### Added
