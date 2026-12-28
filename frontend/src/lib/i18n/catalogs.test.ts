@@ -7,7 +7,7 @@ import { MESSAGE_STRINGS } from "#lib/i18n/messages.ts";
 import { ERROR_STRINGS } from "#lib/i18n/errors.ts";
 
 // Chaque langue a toutes les clés : sinon le français de repli s'affiche sans bruit.
-// Le russe peut en avoir en plus, ses formes `_one`, `_few` et `_many`.
+// Seul le russe peut en avoir en plus, ses formes `_one`, `_few` et `_many`.
 
 const LOCALES = import.meta.glob<Record<string, unknown>>("./locales/*.json", { import: "default", eager: true });
 
@@ -35,16 +35,16 @@ describe("dictionnaires", () => {
         expect(Object.keys(locale("en")).filter((key) => !(key in own))).toEqual([]);
     });
 
-    it("le russe n'ajoute que des formes du nombre", () => {
+    it.each(LANGUAGES.map((l) => l.code).filter((c) => c !== "en"))("seules les formes du nombre russe s'ajoutent à en.json (%s)", (code) => {
         const en = locale("en");
-        expect(Object.keys(locale("ru")).filter((key) => !(key in en) && !isForm(key))).toEqual([]);
+        expect(Object.keys(locale(code)).filter((key) => !(key in en) && !(code === "ru" && isForm(key))), code).toEqual([]);
     });
 
-    it("le russe garde les paramètres de l'anglais (hors {n}), sans texte vide", () => {
+    it.each(LANGUAGES.map((l) => l.code).filter((c) => c !== "en"))("garde les paramètres de l'anglais (hors {n}), sans texte vide (%s)", (code) => {
         const en = locale("en");
-        const ru = locale("ru");
-        const wrong = Object.keys(en).filter((key) => !ru[key]?.trim() || placeholders(ru[key]).join() !== placeholders(en[key]).join());
-        expect(wrong).toEqual([]);
+        const own = locale(code);
+        const wrong = Object.keys(en).filter((key) => !own[key]?.trim() || placeholders(own[key]).join() !== placeholders(en[key]).join());
+        expect(wrong, code).toEqual([]);
     });
 });
 
@@ -61,10 +61,12 @@ describe("libellés propres au serveur", () => {
         }
     });
 
-    it.each(Object.keys(catalogs))("%s : le russe garde les paramètres", (name) => {
+    it.each(Object.keys(catalogs))("%s : chaque langue garde les paramètres de l'anglais", (name) => {
         const en = catalogs[name].en[name];
-        const ru = catalogs[name].ru[name];
-        const wrong = Object.keys(en).filter((key) => !ru[key]?.trim() || placeholders(ru[key]).join() !== placeholders(en[key]).join());
-        expect(wrong).toEqual([]);
+        for (const { code } of LANGUAGES.filter((l) => l.code !== "en")) {
+            const own = catalogs[name][code]?.[name] ?? {};
+            const wrong = Object.keys(en).filter((key) => !own[key]?.trim() || placeholders(own[key]).join() !== placeholders(en[key]).join());
+            expect(wrong, `${name} ${code}`).toEqual([]);
+        }
     });
 });
